@@ -1,0 +1,33 @@
+# Dependencies
+node_modules
+
+# Builds
+dist
+dist-ssr
+src-tauri/target
+src-tauri/gen/schemas
+
+# Environment: never tracked
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Test coverage
+coverage
+
+# Claude Code: skills are shared, local settings are not
+.claude/settings.local.json
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
