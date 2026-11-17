@@ -1,0 +1,21 @@
+[package]
+name = "gitzourite"
+version = "0.1.0"
+description = "GitZourite: a desktop Git client"
+license = ""
+repository = ""
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[lib]
+# Distinct from the binary's name, so the two build artefacts do not collide.
+# Only macOS is built (CLAUDE.md), so the mobile crate types are left out.
+name = "gitzourite_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.4" }
+
+[dependencies]
+tauri = { version = "2.12.5" }
