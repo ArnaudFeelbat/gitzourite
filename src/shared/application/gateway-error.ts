@@ -8,6 +8,7 @@
  * - `unauthorized`: credentials are missing or refused.
  * - `invalid-response`: an answer arrived that the adapter could not parse.
  * - `git-missing`: no `git` executable to run.
+ * - `failed`: git ran and failed for a reason only its own output explains.
  */
 export const GATEWAY_ERROR_KINDS = [
   "unavailable",
@@ -17,6 +18,7 @@ export const GATEWAY_ERROR_KINDS = [
   "unauthorized",
   "invalid-response",
   "git-missing",
+  "failed",
 ] as const
 
 export type GatewayErrorKind = (typeof GATEWAY_ERROR_KINDS)[number]
@@ -26,12 +28,22 @@ export type GatewayErrorKind = (typeof GATEWAY_ERROR_KINDS)[number]
  * and the UI maps its kind to a translated message, never showing a raw
  * message or stack.
  */
+interface GatewayErrorOptions extends ErrorOptions {
+  /**
+   * What the other side said, such as git's stderr: shown only in a
+   * collapsible details area, since it is what a developer needs.
+   */
+  readonly details?: string | null
+}
+
 export class GatewayError extends Error {
   override readonly name = "GatewayError"
   readonly kind: GatewayErrorKind
+  readonly details: string | null
 
-  constructor(kind: GatewayErrorKind, options?: ErrorOptions) {
+  constructor(kind: GatewayErrorKind, options?: GatewayErrorOptions) {
     super(`Gateway failed: ${kind}`, options)
     this.kind = kind
+    this.details = options?.details ?? null
   }
 }

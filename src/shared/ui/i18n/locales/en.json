@@ -6,7 +6,8 @@
     "rejected": "The operation was refused.",
     "unauthorized": "Your credentials are missing or were refused.",
     "invalidResponse": "An unreadable answer arrived. Report it if this happens again.",
-    "gitMissing": "Git cannot be found. Install it, then restart GitZourite."
+    "gitMissing": "Git cannot be found. Install it, then restart GitZourite.",
+    "failed": "Git failed. The details say why."
   },
   "shell": {
     "mockData": "Fictional data",

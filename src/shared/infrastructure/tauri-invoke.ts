@@ -1,0 +1,95 @@
+import { invoke, type InvokeArgs } from "@tauri-apps/api/core"
+import { z } from "zod"
+
+import { GatewayError, type GatewayErrorKind } from "@/shared/application"
+import { assertNever, fail, succeed, type Result } from "@/shared/domain"
+
+/** The kinds src-tauri/src/git/error.rs serializes, one for one. */
+const COMMAND_FAILURE_KINDS = [
+  "not-a-repository",
+  "git-missing",
+  "auth-failed",
+  "destination-exists",
+  "invalid-url",
+  "network",
+  "failed",
+] as const
+
+export type CommandFailureKind = (typeof COMMAND_FAILURE_KINDS)[number]
+
+const commandFailureSchema = z.object({
+  kind: z.enum(COMMAND_FAILURE_KINDS),
+  message: z.string(),
+  details: z.string().nullable(),
+})
+
+/**
+ * How a Rust command said it failed. The module's adapter decides which
+ * kinds are expected outcomes of its operation (a domain `Result`) and turns
+ * the rest into a GatewayError with `gatewayErrorOf`.
+ */
+export type CommandFailure = z.infer<typeof commandFailureSchema>
+
+/**
+ * Calls a Rust command and parses its answer with `schema`. A failure the
+ * command reported comes back as a value; everything else throws a
+ * GatewayError: an answer that does not parse is `invalid-response`, and a
+ * rejection that is not a command's failure (Tauri's own errors are plain
+ * strings: unknown command, refused permission) is `unavailable`.
+ */
+export async function invokeCommand<Schema extends z.ZodType>(
+  command: string,
+  args: InvokeArgs,
+  schema: Schema
+): Promise<Result<z.output<Schema>, CommandFailure>> {
+  let answer: unknown
+  try {
+    answer = await invoke<unknown>(command, args)
+  } catch (rejection: unknown) {
+    return fail(parseRejection(rejection))
+  }
+  const parsed = schema.safeParse(answer)
+  if (!parsed.success) {
+    throw new GatewayError("invalid-response", { cause: parsed.error })
+  }
+  return succeed(parsed.data)
+}
+
+function parseRejection(rejection: unknown): CommandFailure {
+  if (typeof rejection === "string" || rejection instanceof Error) {
+    throw new GatewayError("unavailable", { cause: rejection })
+  }
+  const parsed = commandFailureSchema.safeParse(rejection)
+  if (!parsed.success) {
+    throw new GatewayError("invalid-response", { cause: parsed.error })
+  }
+  return parsed.data
+}
+
+/** A command's failure, as the GatewayError the UI maps to a message. */
+export function gatewayErrorOf(failure: CommandFailure): GatewayError {
+  return new GatewayError(gatewayKindOf(failure.kind), {
+    cause: new Error(failure.message),
+    details: failure.details,
+  })
+}
+
+function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
+  switch (kind) {
+    case "not-a-repository":
+    case "invalid-url":
+      return "not-found"
+    case "git-missing":
+      return "git-missing"
+    case "auth-failed":
+      return "unauthorized"
+    case "destination-exists":
+      return "conflict"
+    case "network":
+      return "unavailable"
+    case "failed":
+      return "failed"
+    default:
+      return assertNever(kind)
+  }
+}

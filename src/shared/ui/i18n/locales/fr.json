@@ -6,7 +6,8 @@
     "rejected": "L’opération a été refusée.",
     "unauthorized": "Vos identifiants sont absents ou refusés.",
     "invalidResponse": "Une réponse illisible est arrivée. Signalez-le si cela se reproduit.",
-    "gitMissing": "Git est introuvable. Installez-le, puis relancez GitZourite."
+    "gitMissing": "Git est introuvable. Installez-le, puis relancez GitZourite.",
+    "failed": "Git a échoué. Les détails disent pourquoi."
   },
   "shell": {
     "mockData": "Données fictives",

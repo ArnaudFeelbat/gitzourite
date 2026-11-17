@@ -23,6 +23,8 @@ export function gatewayErrorTextKey(kind: GatewayErrorKind): ParseKeys {
       return "gatewayError.invalidResponse"
     case "git-missing":
       return "gatewayError.gitMissing"
+    case "failed":
+      return "gatewayError.failed"
     default:
       return assertNever(kind)
   }

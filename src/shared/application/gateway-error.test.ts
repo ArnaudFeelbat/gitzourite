@@ -15,6 +15,13 @@ describe("GatewayError", () => {
     expect(new GatewayError("unavailable", { cause }).cause).toBe(cause)
   })
 
+  it("keeps what the other side said, as details", () => {
+    expect(
+      new GatewayError("failed", { details: "fatal: early EOF" }).details
+    ).toBe("fatal: early EOF")
+    expect(new GatewayError("failed").details).toBeNull()
+  })
+
   it("is an Error, so an error boundary catches it like any other", () => {
     expect(new GatewayError("conflict")).toBeInstanceOf(Error)
   })
