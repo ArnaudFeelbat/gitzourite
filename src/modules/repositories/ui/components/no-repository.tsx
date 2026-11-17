@@ -51,7 +51,7 @@ export function NoRepository({ recents }: NoRepositoryProps) {
         <EmptyDescription>{t("empty.description")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button
             disabled={open.isPending}
             onClick={() => {
