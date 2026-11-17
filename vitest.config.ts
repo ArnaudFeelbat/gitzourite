@@ -15,7 +15,5 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
-    // Nothing to test until the first module lands; removed with the first test.
-    passWithNoTests: true,
   },
 })

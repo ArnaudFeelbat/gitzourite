@@ -4,6 +4,45 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GitZourite</title>
+    <!--
+      Puts the theme on <html> before the first paint, so the dark default does
+      not flash light while React loads. It mirrors ThemeProvider's storage key,
+      values and default (src/shared/ui/lib/theme-storage.ts), which takes over
+      once mounted.
+    -->
+    <script>
+      ;(function () {
+        var theme = "dark"
+        try {
+          var stored = localStorage.getItem("gitzourite.theme")
+          if (stored === "light" || stored === "dark" || stored === "system")
+            theme = stored
+        } catch (error) {
+          // Blocked storage: keep the default, as ThemeProvider does.
+        }
+        if (theme === "system") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light"
+        }
+        document.documentElement.classList.add(theme)
+      })()
+    </script>
+    <!--
+      The stylesheet arrives with the script in development, after the first
+      paint: until then the page takes the theme's background from here. The
+      values are --background in src/index.css.
+    -->
+    <style>
+      html.dark {
+        color-scheme: dark;
+        background-color: oklch(0.145 0 0);
+      }
+      html.light {
+        color-scheme: light;
+        background-color: oklch(1 0 0);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
