@@ -1,0 +1,63 @@
+import i18n from "i18next"
+import { initReactI18next } from "react-i18next"
+
+import {
+  DEFAULT_LANGUAGE,
+  SUPPORTED_LANGUAGES,
+  type Language,
+} from "@/shared/ui/i18n/languages"
+import { commonLocales } from "@/shared/ui/i18n/locales"
+
+/**
+ * One namespace per module, so a module's text is not a shared edit surface;
+ * `common` holds what the shell and shared components show. Listed here, in
+ * the bootstrap layer, because typing every namespace needs every module's
+ * French bundle, and shared code may not import a module.
+ */
+const NAMESPACES = {
+  common: commonLocales,
+}
+
+type Namespace = keyof typeof NAMESPACES
+
+declare module "i18next" {
+  interface CustomTypeOptions {
+    defaultNS: "common"
+    // Typed from the French bundles: `t()` accepts only a key French has.
+    resources: { [Name in Namespace]: (typeof NAMESPACES)[Name]["fr"] }
+  }
+}
+
+function bundlesIn(language: Language): Record<string, object> {
+  return Object.fromEntries(
+    Object.entries(NAMESPACES).map(([name, locales]) => [
+      name,
+      locales[language],
+    ])
+  )
+}
+
+// Registered before `init`, which emits it, so the first render is already
+// labelled: a French page left at lang="en" is read aloud with English
+// pronunciation.
+i18n.on("languageChanged", (language) => {
+  document.documentElement.lang = language
+})
+
+void i18n.use(initReactI18next).init({
+  resources: Object.fromEntries(
+    SUPPORTED_LANGUAGES.map((language) => [language, bundlesIn(language)])
+  ),
+  lng: DEFAULT_LANGUAGE,
+  fallbackLng: DEFAULT_LANGUAGE,
+  supportedLngs: [...SUPPORTED_LANGUAGES],
+  ns: Object.keys(NAMESPACES),
+  defaultNS: "common",
+  // The bundles are in memory, so the first render already has its text
+  // instead of waiting a tick for an asynchronous init.
+  initAsync: false,
+  interpolation: {
+    // React already escapes what it renders.
+    escapeValue: false,
+  },
+})

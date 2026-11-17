@@ -1,0 +1,11 @@
+{
+  "gatewayError": {
+    "unavailable": "GitZourite is not answering right now. Try again in a moment.",
+    "notFound": "What you are looking for no longer exists.",
+    "conflict": "The repository's state prevents this operation for now.",
+    "rejected": "The operation was refused.",
+    "unauthorized": "Your credentials are missing or were refused.",
+    "invalidResponse": "An unreadable answer arrived. Report it if this happens again.",
+    "gitMissing": "Git cannot be found. Install it, then restart GitZourite."
+  }
+}
