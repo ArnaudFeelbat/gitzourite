@@ -5,7 +5,7 @@ import { defineConfig } from "vite"
 
 // The port Tauri's `devUrl` points at (src-tauri/tauri.conf.json). Strict, so
 // a busy port fails loudly instead of serving on one the window never loads.
-const DEV_SERVER_PORT = 5173
+const DEV_SERVER_PORT = 1420
 
 // https://vite.dev/config/
 export default defineConfig({
