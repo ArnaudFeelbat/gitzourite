@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+dist/
+.pnpm-store/
+pnpm-lock.yaml
+# Shared skills, vendored as their authors wrote them.
+.claude/
+# Rust build output and Tauri's generated files.
+src-tauri/target/
+src-tauri/gen/

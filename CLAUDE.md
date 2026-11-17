@@ -74,8 +74,8 @@ Create a folder only when its first file exists.
 
 Dependencies point inward only, enforced by `no-restricted-imports` in `eslint.config.js`:
 
-| Layer            | May import                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Layer            | May import                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
 | `domain`         | Its own module's `domain`, `shared/domain`, pure libraries. No React, no I/O, no zod, no Tauri. |
 | `application`    | `domain`, `shared/application`, `shared/domain`. No React, no `infrastructure`.                 |
 | `infrastructure` | `application` (to implement ports), `domain`, `shared/infrastructure`. Never `ui`.              |
