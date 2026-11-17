@@ -1,8 +1,14 @@
-import { FolderOpenIcon, HistoryIcon, XIcon } from "lucide-react"
+import {
+  FolderDownIcon,
+  FolderOpenIcon,
+  HistoryIcon,
+  XIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import type { PaletteCommand, PaletteSection } from "@/shared/ui/module"
 
+import { useStartClone } from "./use-start-clone"
 import {
   useCloseRepository,
   useOpenRepository,
@@ -10,14 +16,15 @@ import {
 } from "./use-workspace"
 
 /**
- * The palette's repository entries: open one, open each recent, and close
- * the tab shown. Cmd+O and Cmd+W run the first and the last.
+ * The palette's repository entries: open one, clone one, open each recent,
+ * and close the tab shown. Cmd+O and Cmd+W run the first and the last.
  */
 export function useRepositoryPalette(): PaletteSection {
   const { t } = useTranslation("repositories")
   const workspace = useWorkspace()
   const open = useOpenRepository()
   const close = useCloseRepository()
+  const startClone = useStartClone()
 
   // An open already running owns the picker: a second one would stack.
   const openIfIdle: typeof open.mutate = (...args) => {
@@ -34,6 +41,12 @@ export function useRepositoryPalette(): PaletteSection {
     run: () => {
       openIfIdle({ kind: "pick" })
     },
+  }
+  const cloneCommand: PaletteCommand = {
+    id: "repositories:clone",
+    label: t("actions.clone"),
+    icon: FolderDownIcon,
+    run: startClone,
   }
   const recents = (workspace.data?.recents ?? []).map(
     (recent): PaletteCommand => ({
@@ -63,6 +76,6 @@ export function useRepositoryPalette(): PaletteSection {
 
   return {
     heading: t("palette.heading"),
-    commands: [openCommand, ...recents, ...closeCommands],
+    commands: [openCommand, cloneCommand, ...recents, ...closeCommands],
   }
 }

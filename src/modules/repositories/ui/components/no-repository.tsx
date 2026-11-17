@@ -1,4 +1,9 @@
-import { FolderGit2Icon, FolderOpenIcon, HistoryIcon } from "lucide-react"
+import {
+  FolderDownIcon,
+  FolderGit2Icon,
+  FolderOpenIcon,
+  HistoryIcon,
+} from "lucide-react"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -19,6 +24,7 @@ import {
 } from "@/shared/ui/components/ui/tooltip"
 
 import type { KnownRepository } from "../../domain/repository"
+import { useStartClone } from "../hooks/use-start-clone"
 import { useOpenRepository } from "../hooks/use-workspace"
 
 interface NoRepositoryProps {
@@ -29,6 +35,7 @@ interface NoRepositoryProps {
 export function NoRepository({ recents }: NoRepositoryProps) {
   const { t } = useTranslation("repositories")
   const open = useOpenRepository()
+  const startClone = useStartClone()
   const picking = open.isPending && open.variables.kind === "pick"
   const recentsHeading = useId()
 
@@ -57,6 +64,10 @@ export function NoRepository({ recents }: NoRepositoryProps) {
               <FolderOpenIcon />
             )}
             {t("actions.open")}
+          </Button>
+          <Button variant="outline" onClick={startClone}>
+            <FolderDownIcon />
+            {t("actions.clone")}
           </Button>
         </div>
         {recents.length > 0 && (

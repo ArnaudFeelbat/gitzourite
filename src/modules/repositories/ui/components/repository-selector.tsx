@@ -1,6 +1,7 @@
 import {
   ChevronDownIcon,
   FolderGit2Icon,
+  FolderDownIcon,
   FolderOpenIcon,
   HistoryIcon,
 } from "lucide-react"
@@ -19,6 +20,7 @@ import {
 } from "@/shared/ui/components/ui/dropdown-menu"
 
 import { activeTab } from "../../domain/workspace"
+import { useStartClone } from "../hooks/use-start-clone"
 import { useOpenRepository, useWorkspace } from "../hooks/use-workspace"
 
 /**
@@ -29,6 +31,7 @@ export function RepositorySelector() {
   const { t } = useTranslation("repositories")
   const workspace = useWorkspace()
   const open = useOpenRepository()
+  const startClone = useStartClone()
 
   const shown = workspace.data === undefined ? null : activeTab(workspace.data)
   const recents = workspace.data?.recents ?? []
@@ -79,6 +82,10 @@ export function RepositorySelector() {
           {t("actions.openEllipsis")}
           {/* Only macOS is built (CLAUDE.md, Scope of V1). */}
           <DropdownMenuShortcut>⌘O</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={startClone}>
+          <FolderDownIcon />
+          {t("actions.cloneEllipsis")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

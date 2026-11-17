@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
@@ -72,10 +72,9 @@ describe("RepositorySelector", () => {
     await screen.findByRole("tab", { name: "canopee" })
     await openMenu("canopee")
 
-    const recents = screen
+    const recents = within(screen.getByRole("group", { name: "Récents" }))
       .getAllByRole("menuitem")
       .map((item) => item.textContent)
-      .filter((text) => !text.startsWith("Ouvrir"))
     expect(recents).toHaveLength(10)
     expect(recents[0]).toBe("canopee")
     expect(recents).not.toContain("depot-9")

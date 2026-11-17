@@ -4,6 +4,8 @@
     "openEllipsis": "Ouvrir un dépôt…",
     "opening": "Ouverture du dépôt…",
     "openRecent": "Ouvrir {{name}}",
+    "clone": "Cloner un dépôt",
+    "cloneEllipsis": "Cloner un dépôt…",
     "closeTab": "Fermer l’onglet"
   },
   "tabs": {
@@ -53,5 +55,36 @@
   },
   "palette": {
     "heading": "Dépôts"
+  },
+  "clone": {
+    "title": "Cloner un dépôt",
+    "description": "Git copie le dépôt distant dans un nouveau dossier, puis GitZourite l’ouvre dans un onglet.",
+    "url": "URL du dépôt",
+    "parent": "Dossier de destination",
+    "noParent": "Aucun dossier choisi",
+    "chooseParent": "Choisir…",
+    "pickerTitle": "Choisissez le dossier qui accueillera le clone",
+    "name": "Nom du dossier",
+    "destination": "Le dépôt sera cloné dans {{path}}",
+    "running": "Clonage en cours : Git copie le dépôt…",
+    "submit": "Cloner",
+    "submitting": "Clonage…",
+    "cancel": "Annuler",
+    "details": "Détails",
+    "errors": {
+      "urlEmpty": "Indiquez l’URL du dépôt.",
+      "urlUnsupported": "Utilisez une URL https:// ou ssh, comme git@github.com:propriétaire/dépôt.git.",
+      "urlNoName": "Cette URL ne nomme aucun dépôt.",
+      "parentMissing": "Choisissez le dossier qui accueillera le clone.",
+      "nameEmpty": "Indiquez le nom du dossier.",
+      "nameSeparator": "Le nom ne peut pas contenir « / ».",
+      "nameReserved": "« . » et « .. » ne sont pas des noms de dossier."
+    },
+    "failures": {
+      "destinationExists": "{{path}} existe déjà et n’est pas vide. Choisissez un autre nom ou un autre dossier.",
+      "authFailed": "L’accès à ce dépôt a été refusé. Vérifiez votre clé SSH ou vos identifiants Git.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion et l’adresse.",
+      "invalidUrl": "Aucun dépôt à cette adresse, ou il vous est inaccessible."
+    }
   }
 }

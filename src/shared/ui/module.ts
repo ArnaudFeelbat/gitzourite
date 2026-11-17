@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react"
+import type { ComponentType, ReactNode } from "react"
 import type { RouteObject } from "react-router"
 
 /**
@@ -30,6 +31,11 @@ export interface PaletteSection {
 export interface GitZouriteModule {
   /** Screens of the centre panel, inside the shell. */
   readonly routes: readonly RouteObject[]
+  /**
+   * Wraps the whole shell: what the module's toolbar controls, screens and
+   * palette entries share, such as a dialog any of them opens.
+   */
+  readonly Provider?: ComponentType<{ readonly children: ReactNode }>
   /**
    * The module's palette entries. A hook, so an entry can follow the
    * module's state and call the same handler as its button.

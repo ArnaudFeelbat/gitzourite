@@ -4,6 +4,8 @@
     "openEllipsis": "Open a repository…",
     "opening": "Opening the repository…",
     "openRecent": "Open {{name}}",
+    "clone": "Clone a repository",
+    "cloneEllipsis": "Clone a repository…",
     "closeTab": "Close tab"
   },
   "tabs": {
@@ -53,5 +55,36 @@
   },
   "palette": {
     "heading": "Repositories"
+  },
+  "clone": {
+    "title": "Clone a repository",
+    "description": "Git copies the remote repository into a new folder, then GitZourite opens it in a tab.",
+    "url": "Repository URL",
+    "parent": "Destination folder",
+    "noParent": "No folder chosen",
+    "chooseParent": "Choose…",
+    "pickerTitle": "Choose the folder that will hold the clone",
+    "name": "Folder name",
+    "destination": "The repository will be cloned into {{path}}",
+    "running": "Cloning: Git is copying the repository…",
+    "submit": "Clone",
+    "submitting": "Cloning…",
+    "cancel": "Cancel",
+    "details": "Details",
+    "errors": {
+      "urlEmpty": "Enter the repository's URL.",
+      "urlUnsupported": "Use an https:// or ssh URL, such as git@github.com:owner/repo.git.",
+      "urlNoName": "This URL names no repository.",
+      "parentMissing": "Choose the folder that will hold the clone.",
+      "nameEmpty": "Enter the folder's name.",
+      "nameSeparator": "The name cannot contain “/”.",
+      "nameReserved": "“.” and “..” are not folder names."
+    },
+    "failures": {
+      "destinationExists": "{{path}} already exists and is not empty. Choose another name or folder.",
+      "authFailed": "Access to this repository was refused. Check your SSH key or Git credentials.",
+      "network": "The server cannot be reached. Check your connection and the address.",
+      "invalidUrl": "No repository at this address, or you cannot access it."
+    }
   }
 }

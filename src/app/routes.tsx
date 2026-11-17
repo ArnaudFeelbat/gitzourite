@@ -6,6 +6,7 @@ import {
 } from "@/shared/ui/components/route-error"
 
 import { AppLayout } from "./app-layout"
+import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
 
 /**
@@ -17,7 +18,11 @@ export function createAppRoutes(): RouteObject[] {
   return [
     {
       path: "/",
-      element: <AppLayout />,
+      element: (
+        <ModuleProviders>
+          <AppLayout />
+        </ModuleProviders>
+      ),
       errorElement: <StandaloneRouteError />,
       children: [
         ...GITZOURITE_MODULES.flatMap((module) => module.routes),

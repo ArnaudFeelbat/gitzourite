@@ -11,10 +11,15 @@ import { toast } from "sonner"
 
 import { useContainer } from "@/composition/container-context"
 import type { GatewayError } from "@/shared/application"
-import { succeed } from "@/shared/domain"
+import { succeed, type Result } from "@/shared/domain"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
+import type {
+  CloneFailure,
+  CloneRequest,
+} from "../../application/ports/repository-locator"
 import {
+  cloneRepository,
   openRepository,
   restoreWorkspace,
   type Opened,
@@ -218,4 +223,27 @@ export function useCloseRepository(): (path: RepositoryPath) => void {
     updateWorkspace((workspace) => closeInWorkspace(workspace, path))
     queryClient.removeQueries({ queryKey: repositoriesKeys.repository(path) })
   }
+}
+
+/**
+ * Clones a repository, then opens the clone in a tab. An expected failure
+ * comes back as the mutation's data, for the dialog to explain; any other
+ * one is its error.
+ */
+export function useCloneRepository(onOpened: () => void) {
+  const ports = useWorkspacePorts()
+  const queryClient = useQueryClient()
+  const showOpened = useShowOpened()
+  return useMutation({
+    mutationFn: (
+      request: CloneRequest
+    ): Promise<Result<Opened, CloneFailure>> =>
+      cloneRepository(ports, currentWorkspace(queryClient), request),
+    onSuccess: (outcome) => {
+      if (outcome.ok) {
+        showOpened(outcome.value)
+        onOpened()
+      }
+    },
+  })
 }
