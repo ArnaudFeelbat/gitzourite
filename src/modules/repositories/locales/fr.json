@@ -1,0 +1,57 @@
+{
+  "actions": {
+    "open": "Ouvrir un dépôt",
+    "openEllipsis": "Ouvrir un dépôt…",
+    "opening": "Ouverture du dépôt…",
+    "openRecent": "Ouvrir {{name}}",
+    "closeTab": "Fermer l’onglet"
+  },
+  "tabs": {
+    "label": "Dépôts ouverts",
+    "close": "Fermer {{name}}"
+  },
+  "selector": {
+    "none": "Aucun dépôt",
+    "recents": "Récents",
+    "noRecents": "Aucun dépôt récent"
+  },
+  "head": {
+    "none": "Aucune branche",
+    "reading": "Lecture de HEAD…",
+    "detached": "HEAD détachée {{sha}}",
+    "detachedHint": "HEAD pointe sur le commit {{sha}}, hors de toute branche.",
+    "unbornHint": "La branche {{branch}} n’a encore aucun commit.",
+    "later": "Changer de branche arrive avec la gestion des branches."
+  },
+  "empty": {
+    "title": "Aucun dépôt ouvert",
+    "description": "Ouvrez un dépôt local pour voir son historique, ses branches et ses pull requests.",
+    "recents": "Dépôts récents"
+  },
+  "open": {
+    "pickerTitle": "Choisissez le dossier d’un dépôt Git",
+    "notARepository": "Ce dossier n’est dans aucun dépôt Git."
+  },
+  "recent": {
+    "gone": "« {{name}} » n’est plus un dépôt Git : son dossier a été déplacé ou supprimé.",
+    "remove": "Retirer des récents"
+  },
+  "restore": {
+    "dropped": "Onglet fermé : « {{name}} » n’est plus un dépôt Git.",
+    "droppedHint": "Son dossier a été déplacé ou supprimé depuis le dernier lancement."
+  },
+  "workspace": {
+    "restoring": "Restauration des onglets…",
+    "failed": "Les onglets n’ont pas pu être restaurés",
+    "retry": "Réessayer"
+  },
+  "repository": {
+    "reading": "Lecture de {{name}}…",
+    "goneTitle": "« {{name}} » est introuvable",
+    "goneDescription": "{{path}} n’est plus un dépôt Git : son dossier a été déplacé ou supprimé.",
+    "historyLater": "L’historique de ce dépôt s’affichera ici."
+  },
+  "palette": {
+    "heading": "Dépôts"
+  }
+}

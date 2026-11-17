@@ -1,0 +1,221 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query"
+import i18n from "i18next"
+import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
+
+import { useContainer } from "@/composition/container-context"
+import type { GatewayError } from "@/shared/application"
+import { succeed } from "@/shared/domain"
+import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
+
+import {
+  openRepository,
+  restoreWorkspace,
+  type Opened,
+  type WorkspacePorts,
+} from "../../application/use-cases/workspace-use-cases"
+import {
+  folderOfRepository,
+  type FolderPath,
+  type RepositoryPath,
+} from "../../domain/path"
+import type { KnownRepository } from "../../domain/repository"
+import {
+  closeInWorkspace,
+  EMPTY_WORKSPACE,
+  focusInWorkspace,
+  forgetRecent,
+  type RepositoryWorkspace,
+} from "../../domain/workspace"
+import { repositoriesKeys } from "./query-keys"
+
+function useWorkspacePorts(): WorkspacePorts {
+  const { repositories } = useContainer()
+  return { locator: repositories.locator, store: repositories.workspace }
+}
+
+/**
+ * The workspace of the last launch, restored once: tabs whose repository is
+ * gone since are dropped, each with a toast that says so.
+ */
+export function useWorkspace(): UseQueryResult<RepositoryWorkspace> {
+  const { t } = useTranslation("repositories")
+  const ports = useWorkspacePorts()
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: repositoriesKeys.workspace(),
+    queryFn: async () => {
+      const restored = await restoreWorkspace(ports)
+      for (const repository of restored.repositories) {
+        queryClient.setQueryData(
+          repositoriesKeys.repository(repository.path),
+          succeed(repository)
+        )
+      }
+      for (const { name } of restored.dropped) {
+        toast.warning(t("restore.dropped", { name }), {
+          description: t("restore.droppedHint"),
+        })
+      }
+      return restored.workspace
+    },
+    // Only this window changes the workspace, and it writes the cache itself.
+    staleTime: Infinity,
+  })
+}
+
+function currentWorkspace(queryClient: QueryClient): RepositoryWorkspace {
+  return (
+    queryClient.getQueryData<RepositoryWorkspace>(
+      repositoriesKeys.workspace()
+    ) ?? EMPTY_WORKSPACE
+  )
+}
+
+/** What an open was asked for: a folder to pick, or a recent repository. */
+export type OpenTarget =
+  | { readonly kind: "pick" }
+  | { readonly kind: "recent"; readonly recent: KnownRepository }
+
+type OpenOutcome =
+  | { readonly kind: "cancelled" }
+  | { readonly kind: "opened"; readonly opened: Opened }
+  | { readonly kind: "not-a-repository"; readonly folder: FolderPath }
+
+/** Shows a GatewayError as the sentence its kind maps to. */
+export function toastGatewayError(error: GatewayError): void {
+  toast.error(i18n.t(gatewayErrorTextKey(error.kind)), {
+    ...(error.details === null ? {} : { description: error.details }),
+  })
+}
+
+/** Puts what an open or a clone gave into the cache. */
+export function useShowOpened(): (opened: Opened) => void {
+  const queryClient = useQueryClient()
+  return ({ repository, workspace }) => {
+    queryClient.setQueryData(repositoriesKeys.workspace(), workspace)
+    queryClient.setQueryData(
+      repositoriesKeys.repository(repository.path),
+      succeed(repository)
+    )
+  }
+}
+
+/**
+ * Opens a repository in a tab, or shows its tab: from the folder picker,
+ * or from the recents. A folder in no repository says so; a recent that is
+ * gone offers to be removed.
+ */
+export function useOpenRepository() {
+  const { t } = useTranslation("repositories")
+  const { repositories } = useContainer()
+  const ports = useWorkspacePorts()
+  const queryClient = useQueryClient()
+  const showOpened = useShowOpened()
+  const updateWorkspace = useUpdateWorkspace()
+
+  return useMutation({
+    mutationFn: async (target: OpenTarget): Promise<OpenOutcome> => {
+      let folder: FolderPath
+      if (target.kind === "pick") {
+        const choice = await repositories.folders.choose(
+          "open-repository",
+          t("open.pickerTitle")
+        )
+        if (choice.kind === "cancelled") {
+          return { kind: "cancelled" }
+        }
+        folder = choice.folder
+      } else {
+        folder = folderOfRepository(target.recent.path)
+      }
+      const outcome = await openRepository(
+        ports,
+        currentWorkspace(queryClient),
+        folder
+      )
+      return outcome.ok
+        ? { kind: "opened", opened: outcome.value }
+        : { kind: "not-a-repository", folder }
+    },
+    onSuccess: (outcome, target) => {
+      switch (outcome.kind) {
+        case "cancelled":
+          return
+        case "opened":
+          showOpened(outcome.opened)
+          return
+        case "not-a-repository":
+          if (target.kind === "recent") {
+            const { recent } = target
+            toast.error(t("recent.gone", { name: recent.name }), {
+              description: recent.path,
+              action: {
+                label: t("recent.remove"),
+                onClick: () => {
+                  updateWorkspace((workspace) =>
+                    forgetRecent(workspace, recent.path)
+                  )
+                },
+              },
+            })
+          } else {
+            toast.error(t("open.notARepository"), {
+              description: outcome.folder,
+            })
+          }
+      }
+    },
+    onError: toastGatewayError,
+  })
+}
+
+/**
+ * Applies a change to the workspace at once, then keeps it. A failure to
+ * keep it leaves the change on screen and says it will not survive a
+ * restart.
+ */
+export function useUpdateWorkspace(): (
+  change: (workspace: RepositoryWorkspace) => RepositoryWorkspace
+) => void {
+  const { repositories } = useContainer()
+  const queryClient = useQueryClient()
+  const { mutate } = useMutation({
+    mutationFn: (workspace: RepositoryWorkspace) =>
+      repositories.workspace.save(workspace),
+    onError: toastGatewayError,
+  })
+  return (change) => {
+    const next = change(currentWorkspace(queryClient))
+    queryClient.setQueryData(repositoriesKeys.workspace(), next)
+    mutate(next)
+  }
+}
+
+/** Shows a tab, and reads its HEAD again: it may have moved meanwhile. */
+export function useFocusRepository(): (path: RepositoryPath) => void {
+  const queryClient = useQueryClient()
+  const updateWorkspace = useUpdateWorkspace()
+  return (path) => {
+    updateWorkspace((workspace) => focusInWorkspace(workspace, path))
+    void queryClient.invalidateQueries({
+      queryKey: repositoriesKeys.repository(path),
+    })
+  }
+}
+
+/** Closes a tab; closing the shown one shows its neighbour. */
+export function useCloseRepository(): (path: RepositoryPath) => void {
+  const queryClient = useQueryClient()
+  const updateWorkspace = useUpdateWorkspace()
+  return (path) => {
+    updateWorkspace((workspace) => closeInWorkspace(workspace, path))
+    queryClient.removeQueries({ queryKey: repositoriesKeys.repository(path) })
+  }
+}

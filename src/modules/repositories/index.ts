@@ -1,0 +1,9 @@
+// The repositories module's public API: what the shell mounts, and the
+// repository every later module works on.
+export { repositoriesModule } from "./module"
+export { HeadSelector } from "./ui/components/head-selector"
+export { RepositorySelector } from "./ui/components/repository-selector"
+export { RepositoryTabs } from "./ui/components/repository-tabs"
+export { useActiveRepository } from "./ui/hooks/use-repository"
+export type { RepositoryPath } from "./domain/path"
+export type { Head, Repository } from "./domain/repository"

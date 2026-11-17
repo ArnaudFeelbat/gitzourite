@@ -19,8 +19,6 @@
   },
   "toolbar": {
     "label": "Repository actions",
-    "repository": "No repository",
-    "branch": "No branch",
     "needsRepository": "Open a repository first.",
     "pull": "Pull",
     "pullHint": "Fetch and integrate the current branch's remote commits.",
@@ -32,12 +30,8 @@
     "refresh": "Refresh",
     "refreshHint": "Read the repository's state again.",
     "commands": "Commands",
-    "branchAction": "Branch"
-  },
-  "noRepository": {
-    "title": "No repository open",
-    "description": "Open a local repository to see its history, branches and pull requests.",
-    "open": "Open a repository"
+    "branchAction": "Branch",
+    "notYet": "Not available in this version yet."
   },
   "palette": {
     "title": "Command palette",

@@ -1,0 +1,45 @@
+import { skipToken, useQuery, type UseQueryResult } from "@tanstack/react-query"
+
+import { useContainer } from "@/composition/container-context"
+import type { Result } from "@/shared/domain"
+
+import type { OpenFailure } from "../../application/ports/repository-locator"
+import { inspectKnown } from "../../application/use-cases/workspace-use-cases"
+import type { KnownRepository, Repository } from "../../domain/repository"
+import { activeTab } from "../../domain/workspace"
+import { repositoriesKeys } from "./query-keys"
+import { useWorkspace } from "./use-workspace"
+
+/**
+ * An open repository as git describes it now. Read again when the window
+ * regains focus, since HEAD moves behind the app's back; a repository that
+ * is gone since answers `not-a-repository`.
+ */
+export function useRepository(
+  known: KnownRepository | null
+): UseQueryResult<Result<Repository, OpenFailure>> {
+  const { repositories } = useContainer()
+  return useQuery({
+    queryKey: repositoriesKeys.repository(known?.path ?? null),
+    queryFn:
+      known === null
+        ? skipToken
+        : () => inspectKnown(repositories.locator, known),
+  })
+}
+
+/** The tab shown, as the workspace remembers it, or null. */
+export function useActiveTab(): KnownRepository | null {
+  const workspace = useWorkspace()
+  return workspace.data === undefined ? null : activeTab(workspace.data)
+}
+
+/**
+ * The repository of the tab shown, or null while none is open, it is being
+ * read, or it is gone. Every module that works on "the" repository starts
+ * here.
+ */
+export function useActiveRepository(): Repository | null {
+  const repository = useRepository(useActiveTab())
+  return repository.data?.ok === true ? repository.data.value : null
+}

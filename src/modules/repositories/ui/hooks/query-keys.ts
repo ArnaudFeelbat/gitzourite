@@ -1,0 +1,10 @@
+import type { RepositoryPath } from "../../domain/path"
+
+/** The repositories module's query keys; every write invalidates through it. */
+export const repositoriesKeys = {
+  all: () => ["repositories"] as const,
+  workspace: () => [...repositoriesKeys.all(), "workspace"] as const,
+  /** Null while no repository is shown, so the query waits. */
+  repository: (path: RepositoryPath | null) =>
+    [...repositoriesKeys.all(), "repository", path] as const,
+}

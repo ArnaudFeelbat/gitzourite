@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Outlet } from "react-router"
 
+import { RepositoryTabs } from "@/modules/repositories"
 import {
   ResizableHandle,
   ResizablePanel,
@@ -10,6 +11,7 @@ import {
 
 import { AppToolbar } from "./app-toolbar"
 import { CommandPalette } from "./command-palette"
+import { useModulePalette } from "./use-module-palette"
 
 // Side panels in pixels, the centre in percent of the window: the graph takes
 // what the side panels leave.
@@ -17,8 +19,13 @@ const SIDEBAR = { defaultSize: 260, minSize: 180, maxSize: 420 }
 const DETAIL = { defaultSize: 340, minSize: 240, maxSize: 560 }
 const CENTRE_MIN_SIZE = "30%"
 
-function isPaletteShortcut(event: KeyboardEvent): boolean {
-  return (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"
+const PALETTE_LETTER = "k"
+
+/** The letter pressed with Cmd (or Ctrl), lowercased, or null. */
+function shortcutLetter(event: KeyboardEvent): string | null {
+  return (event.metaKey || event.ctrlKey) && !event.altKey
+    ? event.key.toLowerCase()
+    : null
 }
 
 /**
@@ -28,23 +35,45 @@ function isPaletteShortcut(event: KeyboardEvent): boolean {
 export function AppLayout() {
   const { t } = useTranslation()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const sections = useModulePalette()
 
-  // The shortcut is a document-wide key listener, outside React's tree.
-  useEffect(() => {
-    const togglePalette = (event: KeyboardEvent) => {
-      if (isPaletteShortcut(event)) {
-        event.preventDefault()
-        setPaletteOpen((open) => !open)
-      }
+  // Reads the entries of the render the key arrives in.
+  const runShortcut = useEffectEvent((event: KeyboardEvent) => {
+    const letter = shortcutLetter(event)
+    if (letter === null) {
+      return
     }
-    document.addEventListener("keydown", togglePalette)
+    if (letter === PALETTE_LETTER) {
+      event.preventDefault()
+      setPaletteOpen((open) => !open)
+      return
+    }
+    const command = sections
+      .flatMap((section) => section.commands)
+      .find((entry) => entry.shortcut === letter)
+    if (command !== undefined) {
+      // Cmd+W closes the window too; a tab closed by it must not take the
+      // window with it. A letter no entry serves keeps its usual effect.
+      event.preventDefault()
+      setPaletteOpen(false)
+      command.run()
+    }
+  })
+
+  // The shortcuts are a document-wide key listener, outside React's tree.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      runShortcut(event)
+    }
+    document.addEventListener("keydown", onKeyDown)
     return () => {
-      document.removeEventListener("keydown", togglePalette)
+      document.removeEventListener("keydown", onKeyDown)
     }
   }, [])
 
   return (
     <div className="flex h-svh flex-col">
+      <RepositoryTabs />
       <AppToolbar
         onOpenPalette={() => {
           setPaletteOpen(true)
@@ -72,7 +101,11 @@ export function AppLayout() {
           </aside>
         </ResizablePanel>
       </ResizablePanelGroup>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        sections={sections}
+      />
     </div>
   )
 }

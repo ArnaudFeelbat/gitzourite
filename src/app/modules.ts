@@ -1,0 +1,10 @@
+import { repositoriesModule } from "@/modules/repositories"
+import type { GitZouriteModule } from "@/shared/ui/module"
+
+/**
+ * Every module, in the order the palette lists their entries. Registering
+ * one is one line here.
+ */
+export const GITZOURITE_MODULES: readonly GitZouriteModule[] = [
+  repositoriesModule,
+]

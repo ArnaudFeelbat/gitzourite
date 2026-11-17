@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { renderApp } from "@/test/render-app"
 
 describe("AppLayout with no repository open", () => {
-  it("says no repository is open, with its action disabled for now", async () => {
+  it("says no repository is open, and offers to open one", async () => {
     renderApp()
 
     expect(
@@ -13,17 +13,16 @@ describe("AppLayout with no repository open", () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: "Ouvrir un dépôt" })
-    ).toHaveAttribute("aria-disabled", "true")
+    ).toBeEnabled()
   })
 
-  it("keeps every repository action disabled, yet reachable by keyboard", async () => {
+  it("keeps every action that needs a repository disabled, yet reachable by keyboard", async () => {
     renderApp()
     const toolbar = await screen.findByRole("toolbar", {
       name: "Actions du dépôt",
     })
 
     for (const name of [
-      "Aucun dépôt",
       "Aucune branche",
       "Pull",
       "Push",

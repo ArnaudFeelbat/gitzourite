@@ -10,9 +10,11 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from "@/shared/ui/components/ui/command"
 import { useTheme, type Theme } from "@/shared/ui/hooks/use-theme"
 import { SUPPORTED_LANGUAGES } from "@/shared/ui/i18n/languages"
+import type { PaletteSection } from "@/shared/ui/module"
 
 const THEME_ENTRIES = [
   { theme: "dark", label: "palette.themeDark", Icon: MoonIcon },
@@ -27,13 +29,19 @@ const THEME_ENTRIES = [
 interface CommandPaletteProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
+  /** The modules' entries, above the shell's own. */
+  readonly sections: readonly PaletteSection[]
 }
 
 /**
- * Cmd/Ctrl+K: every screen and useful action, reachable by keyboard. Modules
- * will register their own entries here as they land.
+ * Cmd/Ctrl+K: every screen and useful action, reachable by keyboard: the
+ * modules' entries, then the theme and the language.
  */
-export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+export function CommandPalette({
+  open,
+  onOpenChange,
+  sections,
+}: CommandPaletteProps) {
   const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
 
@@ -53,6 +61,29 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         <CommandInput placeholder={t("palette.search")} />
         <CommandList>
           <CommandEmpty>{t("palette.empty")}</CommandEmpty>
+          {sections.map(({ heading, commands }) => (
+            <CommandGroup key={heading} heading={heading}>
+              {commands.map(
+                ({ id, label, icon: Icon, shortcut, run: command }) => (
+                  <CommandItem
+                    key={id}
+                    value={id}
+                    keywords={[label]}
+                    onSelect={run(command)}
+                  >
+                    <Icon />
+                    {label}
+                    {shortcut !== undefined && (
+                      // Only macOS is built (CLAUDE.md, Scope of V1).
+                      <CommandShortcut>
+                        ⌘{shortcut.toUpperCase()}
+                      </CommandShortcut>
+                    )}
+                  </CommandItem>
+                )
+              )}
+            </CommandGroup>
+          ))}
           <CommandGroup heading={t("palette.theme")}>
             {THEME_ENTRIES.map(({ theme: entry, label, Icon }) => (
               <CommandItem

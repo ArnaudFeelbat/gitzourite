@@ -2,10 +2,7 @@ import type { ParseKeys } from "i18next"
 import {
   ArrowDownToLineIcon,
   ArrowUpFromLineIcon,
-  ChevronDownIcon,
   CloudDownloadIcon,
-  FolderGit2Icon,
-  GitBranchIcon,
   GitBranchPlusIcon,
   RefreshCwIcon,
   type LucideIcon,
@@ -14,6 +11,11 @@ import type { ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
+import {
+  HeadSelector,
+  RepositorySelector,
+  useActiveRepository,
+} from "@/modules/repositories"
 import { Badge } from "@/shared/ui/components/ui/badge"
 import { Button } from "@/shared/ui/components/ui/button"
 import { Kbd } from "@/shared/ui/components/ui/kbd"
@@ -30,7 +32,8 @@ interface RepositoryAction {
   readonly Icon: LucideIcon
 }
 
-// GitKraken's order. Each stays disabled until a repository is open.
+// GitKraken's order. Each stays disabled until the module that serves it
+// lands.
 const REPOSITORY_ACTIONS: readonly RepositoryAction[] = [
   {
     label: "toolbar.pull",
@@ -66,6 +69,7 @@ interface AppToolbarProps {
 export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
   const { t } = useTranslation()
   const { dataSource } = useContainer()
+  const repositoryOpen = useActiveRepository() !== null
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
@@ -74,26 +78,8 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
         aria-label={t("toolbar.label")}
         className="flex items-center gap-1"
       >
-        <DisabledWithReason
-          trigger={
-            <Button variant="outline" disabled focusableWhenDisabled>
-              <FolderGit2Icon />
-              {t("toolbar.repository")}
-              <ChevronDownIcon data-icon="inline-end" />
-            </Button>
-          }
-          hint={null}
-        />
-        <DisabledWithReason
-          trigger={
-            <Button variant="outline" disabled focusableWhenDisabled>
-              <GitBranchIcon />
-              {t("toolbar.branch")}
-              <ChevronDownIcon data-icon="inline-end" />
-            </Button>
-          }
-          hint={null}
-        />
+        <RepositorySelector />
+        <HeadSelector />
         <Separator orientation="vertical" className="mx-1 h-6" />
         {REPOSITORY_ACTIONS.map(({ label, hint, Icon }) => (
           <DisabledWithReason
@@ -105,6 +91,9 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
               </Button>
             }
             hint={hint}
+            reason={
+              repositoryOpen ? "toolbar.notYet" : "toolbar.needsRepository"
+            }
           />
         ))}
       </div>
@@ -129,15 +118,22 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
 
 interface DisabledWithReasonProps {
   readonly trigger: ReactElement
-  /** What the control does, when its label alone does not say it. */
-  readonly hint: ParseKeys | null
+  /** What the control does. */
+  readonly hint: ParseKeys
+  /** Why it does nothing yet. */
+  readonly reason: ParseKeys
 }
 
 /**
- * A control that waits for a repository. It stays focusable, so the keyboard
- * reaches it and its tooltip says why it does nothing yet.
+ * A control that waits: for a repository, or for the module that serves
+ * it. It stays focusable, so the keyboard reaches it and its tooltip says
+ * why it does nothing yet.
  */
-function DisabledWithReason({ trigger, hint }: DisabledWithReasonProps) {
+function DisabledWithReason({
+  trigger,
+  hint,
+  reason,
+}: DisabledWithReasonProps) {
   const { t } = useTranslation()
 
   return (
@@ -145,8 +141,8 @@ function DisabledWithReason({ trigger, hint }: DisabledWithReasonProps) {
       <TooltipTrigger render={trigger} />
       <TooltipContent>
         <div className="flex max-w-64 flex-col gap-1">
-          {hint !== null && <p>{t(hint)}</p>}
-          <p>{t("toolbar.needsRepository")}</p>
+          <p>{t(hint)}</p>
+          <p>{t(reason)}</p>
         </div>
       </TooltipContent>
     </Tooltip>

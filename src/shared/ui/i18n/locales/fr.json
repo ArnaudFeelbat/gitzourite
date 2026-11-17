@@ -19,8 +19,6 @@
   },
   "toolbar": {
     "label": "Actions du dépôt",
-    "repository": "Aucun dépôt",
-    "branch": "Aucune branche",
     "needsRepository": "Ouvrez d’abord un dépôt.",
     "pull": "Pull",
     "pullHint": "Récupérer et intégrer les commits distants de la branche courante.",
@@ -32,12 +30,8 @@
     "refresh": "Actualiser",
     "refreshHint": "Relire l’état du dépôt.",
     "commands": "Commandes",
-    "branchAction": "Branch"
-  },
-  "noRepository": {
-    "title": "Aucun dépôt ouvert",
-    "description": "Ouvrez un dépôt local pour voir son historique, ses branches et ses pull requests.",
-    "open": "Ouvrir un dépôt"
+    "branchAction": "Branch",
+    "notYet": "Pas encore disponible dans cette version."
   },
   "palette": {
     "title": "Palette de commandes",

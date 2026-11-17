@@ -1,0 +1,57 @@
+{
+  "actions": {
+    "open": "Open a repository",
+    "openEllipsis": "Open a repository…",
+    "opening": "Opening the repository…",
+    "openRecent": "Open {{name}}",
+    "closeTab": "Close tab"
+  },
+  "tabs": {
+    "label": "Open repositories",
+    "close": "Close {{name}}"
+  },
+  "selector": {
+    "none": "No repository",
+    "recents": "Recent",
+    "noRecents": "No recent repository"
+  },
+  "head": {
+    "none": "No branch",
+    "reading": "Reading HEAD…",
+    "detached": "Detached HEAD {{sha}}",
+    "detachedHint": "HEAD points at commit {{sha}}, outside any branch.",
+    "unbornHint": "Branch {{branch}} has no commit yet.",
+    "later": "Switching branches comes with branch management."
+  },
+  "empty": {
+    "title": "No repository open",
+    "description": "Open a local repository to see its history, branches and pull requests.",
+    "recents": "Recent repositories"
+  },
+  "open": {
+    "pickerTitle": "Choose a Git repository's folder",
+    "notARepository": "This folder is in no Git repository."
+  },
+  "recent": {
+    "gone": "“{{name}}” is no longer a Git repository: its folder was moved or deleted.",
+    "remove": "Remove from recents"
+  },
+  "restore": {
+    "dropped": "Tab closed: “{{name}}” is no longer a Git repository.",
+    "droppedHint": "Its folder was moved or deleted since the last launch."
+  },
+  "workspace": {
+    "restoring": "Restoring tabs…",
+    "failed": "The tabs could not be restored",
+    "retry": "Try again"
+  },
+  "repository": {
+    "reading": "Reading {{name}}…",
+    "goneTitle": "“{{name}}” cannot be found",
+    "goneDescription": "{{path}} is no longer a Git repository: its folder was moved or deleted.",
+    "historyLater": "This repository's history will show here."
+  },
+  "palette": {
+    "heading": "Repositories"
+  }
+}
