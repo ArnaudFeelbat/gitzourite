@@ -1,0 +1,242 @@
+use std::fmt;
+
+use serde::Serialize;
+
+/// Why a git operation failed, in words the front end maps to a translated
+/// message or to a domain `Result`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GitErrorKind {
+    /// The folder does not exist, or is not inside a work tree.
+    NotARepository,
+    /// No `git` executable was found.
+    GitMissing,
+    /// The remote refused the credentials, or none could be read without a
+    /// prompt.
+    AuthFailed,
+    /// A clone's destination exists and is not an empty folder.
+    DestinationExists,
+    /// The URL names no repository git can reach.
+    InvalidUrl,
+    /// The remote host could not be reached.
+    Network,
+    /// Anything else; git's stderr says what.
+    Failed,
+}
+
+/// Serialized to the front end as `{ kind, message, details }`: `message`
+/// says what was attempted, `details` carries git's own stderr when there is
+/// one, for the collapsible details area.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GitError {
+    pub kind: GitErrorKind,
+    pub message: String,
+    pub details: Option<String>,
+}
+
+impl GitError {
+    pub fn new(kind: GitErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            details: None,
+        }
+    }
+
+    pub fn with_details(mut self, details: impl Into<String>) -> Self {
+        let details = details.into();
+        let trimmed = details.trim();
+        self.details = (!trimmed.is_empty()).then(|| trimmed.to_owned());
+        self
+    }
+}
+
+impl fmt::Display for GitError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{:?}: {}", self.kind, self.message)
+    }
+}
+
+impl std::error::Error for GitError {}
+
+// Matched against git's stderr under `LC_ALL=C`, so the wording is git's,
+// ssh's and curl's English. Each list holds only phrases that name the cause
+// unambiguously: a failure none of them matches stays `Failed`, with stderr
+// in its details, rather than being guessed into the wrong message.
+const NOT_A_REPOSITORY: &[&str] = &[
+    "not a git repository",
+    "this operation must be run in a work tree",
+];
+const AUTH_FAILED: &[&str] = &[
+    "authentication failed",
+    "permission denied (publickey",
+    "could not read username",
+    "could not read password",
+    "terminal prompts disabled",
+    "host key verification failed",
+    "http basic: access denied",
+    "the requested url returned error: 401",
+    "the requested url returned error: 403",
+];
+const NETWORK: &[&str] = &[
+    "could not resolve host",
+    "could not resolve hostname",
+    "connection refused",
+    "connection timed out",
+    "operation timed out",
+    "network is unreachable",
+    "failed to connect to",
+    "connection reset by peer",
+];
+const INVALID_URL: &[&str] = &[
+    "does not appear to be a git repository",
+    "repository not found",
+    // `fatal: repository '/a/path' does not exist`, for a local path.
+    "' does not exist",
+    // A scheme git has no transport for: `remote helper 'foo' aborted`.
+    "remote helper",
+    "the requested url returned error: 404",
+];
+const DESTINATION_EXISTS: &[&str] = &["already exists and is not an empty directory"];
+
+/// The kind of a failed git command, read from its stderr. Credentials come
+/// before the network: a refused login also mentions the host it reached.
+pub fn classify_stderr(stderr: &str) -> GitErrorKind {
+    let stderr = stderr.to_lowercase();
+    let mentions = |phrases: &[&str]| phrases.iter().any(|phrase| stderr.contains(phrase));
+    if mentions(NOT_A_REPOSITORY) {
+        GitErrorKind::NotARepository
+    } else if mentions(DESTINATION_EXISTS) {
+        GitErrorKind::DestinationExists
+    } else if mentions(AUTH_FAILED) {
+        GitErrorKind::AuthFailed
+    } else if mentions(NETWORK) {
+        GitErrorKind::Network
+    } else if mentions(INVALID_URL) {
+        GitErrorKind::InvalidUrl
+    } else {
+        GitErrorKind::Failed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serializes_as_kind_message_and_details() {
+        let error = GitError::new(GitErrorKind::AuthFailed, "clone failed")
+            .with_details("fatal: Authentication failed\n");
+
+        let json = serde_json::to_value(&error).unwrap();
+
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "kind": "auth-failed",
+                "message": "clone failed",
+                "details": "fatal: Authentication failed",
+            })
+        );
+    }
+
+    #[test]
+    fn leaves_details_out_when_stderr_is_blank() {
+        let error = GitError::new(GitErrorKind::Failed, "x").with_details("  \n");
+
+        assert_eq!(error.details, None);
+    }
+
+    #[test]
+    fn reads_a_folder_outside_any_repository() {
+        let stderr = "fatal: not a git repository (or any of the parent directories): .git\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::NotARepository);
+    }
+
+    #[test]
+    fn reads_a_bare_repository_as_no_work_tree() {
+        let stderr = "fatal: this operation must be run in a work tree\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::NotARepository);
+    }
+
+    #[test]
+    fn reads_refused_https_credentials() {
+        let stderr = "remote: Invalid username or token.\nfatal: Authentication failed for 'https://github.com/o/r.git/'\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::AuthFailed);
+    }
+
+    #[test]
+    fn reads_missing_https_credentials_without_a_prompt() {
+        let stderr =
+            "fatal: could not read Username for 'https://github.com': terminal prompts disabled\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::AuthFailed);
+    }
+
+    #[test]
+    fn reads_a_refused_ssh_key() {
+        let stderr = "git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::AuthFailed);
+    }
+
+    #[test]
+    fn reads_an_unknown_host_as_the_network() {
+        let stderr = "fatal: unable to access 'https://nowhere.invalid/r.git/': Could not resolve host: nowhere.invalid\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::Network);
+    }
+
+    #[test]
+    fn reads_an_unreachable_ssh_host_as_the_network() {
+        let stderr = "ssh: connect to host example.com port 22: Connection refused\nfatal: Could not read from remote repository.\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::Network);
+    }
+
+    #[test]
+    fn reads_a_path_that_holds_no_repository_as_an_invalid_url() {
+        let stderr = "fatal: '/tmp/nothing' does not appear to be a git repository\nfatal: Could not read from remote repository.\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::InvalidUrl);
+    }
+
+    #[test]
+    fn reads_a_missing_remote_repository_as_an_invalid_url() {
+        let stderr = "remote: Repository not found.\nfatal: repository 'https://github.com/o/nope.git/' not found\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::InvalidUrl);
+    }
+
+    #[test]
+    fn reads_a_missing_local_path_as_an_invalid_url() {
+        let stderr = "fatal: repository '/tmp/nothing' does not exist\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::InvalidUrl);
+    }
+
+    #[test]
+    fn reads_an_unknown_scheme_as_an_invalid_url() {
+        let stderr = "git: 'remote-foo' is not a git command. See 'git --help'.\nfatal: remote helper 'foo' aborted session\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::InvalidUrl);
+    }
+
+    #[test]
+    fn reads_a_destination_git_refused() {
+        let stderr =
+            "fatal: destination path 'repo' already exists and is not an empty directory.\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::DestinationExists);
+    }
+
+    #[test]
+    fn leaves_anything_else_as_a_plain_failure() {
+        let stderr = "fatal: early EOF\nfatal: index-pack failed\n";
+
+        assert_eq!(classify_stderr(stderr), GitErrorKind::Failed);
+    }
+}
