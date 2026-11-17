@@ -7,5 +7,57 @@
     "unauthorized": "Your credentials are missing or were refused.",
     "invalidResponse": "An unreadable answer arrived. Report it if this happens again.",
     "gitMissing": "Git cannot be found. Install it, then restart GitZourite."
+  },
+  "shell": {
+    "mockData": "Fictional data",
+    "mockDataHint": "GitZourite runs outside Tauri: the repositories shown are fictional.",
+    "sidebar": "Sidebar",
+    "sidebarEmpty": "The open repository's branches and pull requests will show here.",
+    "detail": "Detail",
+    "detailEmpty": "Select a commit to see its detail."
+  },
+  "toolbar": {
+    "label": "Repository actions",
+    "repository": "No repository",
+    "branch": "No branch",
+    "needsRepository": "Open a repository first.",
+    "pull": "Pull",
+    "pullHint": "Fetch and integrate the current branch's remote commits.",
+    "push": "Push",
+    "pushHint": "Send the current branch's commits to its remote.",
+    "branchHint": "Create a branch from the current commit.",
+    "fetch": "Fetch",
+    "fetchHint": "Download remote branches and commits without integrating anything.",
+    "refresh": "Refresh",
+    "refreshHint": "Read the repository's state again.",
+    "commands": "Commands",
+    "branchAction": "Branch"
+  },
+  "noRepository": {
+    "title": "No repository open",
+    "description": "Open a local repository to see its history, branches and pull requests.",
+    "open": "Open a repository"
+  },
+  "palette": {
+    "title": "Command palette",
+    "description": "Search for a command to run.",
+    "search": "Search for a command…",
+    "empty": "No command found.",
+    "theme": "Theme",
+    "themeDark": "Dark theme",
+    "themeLight": "Light theme",
+    "themeSystem": "System theme",
+    "language": "Language"
+  },
+  "language": {
+    "fr": "Français",
+    "en": "English"
+  },
+  "routeError": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "This address matches no GitZourite screen.",
+    "unexpectedTitle": "This screen ran into a problem",
+    "unexpectedDescription": "Reload it; if the problem comes back, report it.",
+    "reload": "Reload"
   }
 }

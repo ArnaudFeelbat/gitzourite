@@ -128,8 +128,8 @@
   body {
     @apply bg-background text-foreground;
   }
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  button:not(:disabled, [data-disabled]),
+  [role="button"]:not(:disabled, [data-disabled]) {
     cursor: pointer;
   }
   html {

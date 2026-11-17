@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest"
 import { cleanup } from "@testing-library/react"
 import i18n from "i18next"
-import { afterEach } from "vitest"
+import { afterEach, vi } from "vitest"
 
 import "@/app/i18n"
 
@@ -28,6 +28,7 @@ Element.prototype.getAnimations = () => []
 // its own cleanup. Puts back what a test can leave outside its own render.
 afterEach(async () => {
   cleanup()
+  vi.restoreAllMocks()
   await i18n.changeLanguage("fr")
   localStorage.clear()
   document.documentElement.removeAttribute("class")

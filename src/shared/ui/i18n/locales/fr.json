@@ -7,5 +7,57 @@
     "unauthorized": "Vos identifiants sont absents ou refusés.",
     "invalidResponse": "Une réponse illisible est arrivée. Signalez-le si cela se reproduit.",
     "gitMissing": "Git est introuvable. Installez-le, puis relancez GitZourite."
+  },
+  "shell": {
+    "mockData": "Données fictives",
+    "mockDataHint": "GitZourite tourne hors de Tauri : les dépôts affichés sont fictifs.",
+    "sidebar": "Barre latérale",
+    "sidebarEmpty": "Les branches et les pull requests du dépôt ouvert s’afficheront ici.",
+    "detail": "Détail",
+    "detailEmpty": "Sélectionnez un commit pour voir son détail."
+  },
+  "toolbar": {
+    "label": "Actions du dépôt",
+    "repository": "Aucun dépôt",
+    "branch": "Aucune branche",
+    "needsRepository": "Ouvrez d’abord un dépôt.",
+    "pull": "Pull",
+    "pullHint": "Récupérer et intégrer les commits distants de la branche courante.",
+    "push": "Push",
+    "pushHint": "Envoyer les commits de la branche courante vers son dépôt distant.",
+    "branchHint": "Créer une branche à partir du commit courant.",
+    "fetch": "Fetch",
+    "fetchHint": "Récupérer les branches et les commits distants sans rien intégrer.",
+    "refresh": "Actualiser",
+    "refreshHint": "Relire l’état du dépôt.",
+    "commands": "Commandes",
+    "branchAction": "Branch"
+  },
+  "noRepository": {
+    "title": "Aucun dépôt ouvert",
+    "description": "Ouvrez un dépôt local pour voir son historique, ses branches et ses pull requests.",
+    "open": "Ouvrir un dépôt"
+  },
+  "palette": {
+    "title": "Palette de commandes",
+    "description": "Cherchez une commande à lancer.",
+    "search": "Rechercher une commande…",
+    "empty": "Aucune commande trouvée.",
+    "theme": "Thème",
+    "themeDark": "Thème sombre",
+    "themeLight": "Thème clair",
+    "themeSystem": "Thème du système",
+    "language": "Langue"
+  },
+  "language": {
+    "fr": "Français",
+    "en": "English"
+  },
+  "routeError": {
+    "notFoundTitle": "Page introuvable",
+    "notFoundDescription": "Cette adresse ne correspond à aucun écran de GitZourite.",
+    "unexpectedTitle": "Cet écran a rencontré un problème",
+    "unexpectedDescription": "Rechargez-le ; si le problème revient, signalez-le.",
+    "reload": "Recharger"
   }
 }
