@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest"
+
+import { parseCloneUrl } from "../../domain/clone-url"
+import { childFolder, folderOfRepository } from "../../domain/path"
+import { EMPTY_WORKSPACE } from "../../domain/workspace"
+import {
+  instantClock,
+  MOCK_GONE_REPOSITORY,
+  MOCK_PROJECTS,
+  MOCK_REPOSITORIES,
+  MockMachine,
+} from "../../infrastructure/mock/mock-machine"
+import { MockRepositoryLocator } from "../../infrastructure/mock/mock-repository-locator"
+import { MockWorkspaceStore } from "../../infrastructure/mock/mock-workspace-store"
+import {
+  cloneRepository,
+  openRepository,
+  restoreWorkspace,
+  type WorkspacePorts,
+} from "./workspace-use-cases"
+
+const { canopee, lanterne } = MOCK_REPOSITORIES
+
+function ports(store = new MockWorkspaceStore()): WorkspacePorts {
+  return {
+    locator: new MockRepositoryLocator(new MockMachine(), instantClock),
+    store,
+  }
+}
+
+describe("openRepository", () => {
+  it("opens the repository in a tab and keeps the workspace", async () => {
+    const store = new MockWorkspaceStore()
+
+    const opened = await openRepository(
+      ports(store),
+      EMPTY_WORKSPACE,
+      childFolder(folderOfRepository(canopee.path), "src")
+    )
+
+    expect(opened.ok && opened.value.repository).toEqual(canopee)
+    expect(opened.ok && opened.value.workspace.activePath).toBe(canopee.path)
+    expect(await store.load()).toEqual(opened.ok && opened.value.workspace)
+  })
+
+  it("says a folder in no repository is not one, and keeps nothing", async () => {
+    const store = new MockWorkspaceStore()
+
+    const opened = await openRepository(
+      ports(store),
+      EMPTY_WORKSPACE,
+      MOCK_PROJECTS
+    )
+
+    expect(opened).toEqual({ ok: false, error: { kind: "not-a-repository" } })
+    expect(await store.load()).toBe(EMPTY_WORKSPACE)
+  })
+})
+
+describe("cloneRepository", () => {
+  it("opens the clone in a tab", async () => {
+    const source = parseCloneUrl("https://github.com/feelbat/foret.git")
+    if (!source.ok) throw new Error("fixture")
+
+    const cloned = await cloneRepository(ports(), EMPTY_WORKSPACE, {
+      url: source.value.url,
+      destination: childFolder(MOCK_PROJECTS, "foret"),
+    })
+
+    expect(cloned.ok && cloned.value.workspace.tabs).toEqual([
+      { path: `${MOCK_PROJECTS}/foret`, name: "foret" },
+    ])
+  })
+
+  it("passes a failed clone on, opening nothing", async () => {
+    const source = parseCloneUrl("https://github.com/feelbat/prive.git")
+    if (!source.ok) throw new Error("fixture")
+
+    const cloned = await cloneRepository(ports(), EMPTY_WORKSPACE, {
+      url: source.value.url,
+      destination: childFolder(MOCK_PROJECTS, "prive"),
+    })
+
+    expect(cloned).toMatchObject({ ok: false, error: { kind: "auth-failed" } })
+  })
+})
+
+describe("restoreWorkspace", () => {
+  it("brings the tabs back, as they are now", async () => {
+    const kept = {
+      tabs: [canopee, lanterne].map(({ path, name }) => ({ path, name })),
+      activePath: lanterne.path,
+      recents: [],
+    }
+
+    const restored = await restoreWorkspace(ports(new MockWorkspaceStore(kept)))
+
+    expect(restored).toEqual({
+      workspace: kept,
+      repositories: [canopee, lanterne],
+      dropped: [],
+    })
+  })
+
+  it("drops a tab whose repository is gone, and keeps that", async () => {
+    const store = new MockWorkspaceStore({
+      tabs: [{ path: canopee.path, name: canopee.name }, MOCK_GONE_REPOSITORY],
+      activePath: MOCK_GONE_REPOSITORY.path,
+      recents: [MOCK_GONE_REPOSITORY],
+    })
+
+    const restored = await restoreWorkspace(ports(store))
+
+    expect(restored.dropped).toEqual([MOCK_GONE_REPOSITORY])
+    expect(restored.workspace).toEqual({
+      tabs: [{ path: canopee.path, name: canopee.name }],
+      activePath: canopee.path,
+      // The recent stays: the person may still want to remove it.
+      recents: [MOCK_GONE_REPOSITORY],
+    })
+    expect(await store.load()).toEqual(restored.workspace)
+  })
+})

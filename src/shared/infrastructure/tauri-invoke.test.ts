@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { z } from "zod"
 
 import { GatewayError } from "@/shared/application"
+import { tauriRejection } from "@/test/tauri-ipc"
 
 import { gatewayErrorOf, invokeCommand } from "./tauri-invoke"
 
@@ -12,13 +13,9 @@ afterEach(() => {
   clearMocks()
 })
 
-/** Answers every command the way Tauri does when it rejects with `payload`. */
+/** Fails every command the way Tauri does, with `payload`. */
 function rejectEveryCommandWith(payload: unknown): void {
-  mockIPC(() => {
-    // Tauri rejects with what the command serialized, or with its own plain
-    // string: never an Error.
-    throw payload
-  })
+  mockIPC(() => tauriRejection(payload))
 }
 
 describe("invokeCommand", () => {

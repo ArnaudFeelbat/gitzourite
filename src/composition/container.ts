@@ -1,3 +1,9 @@
+import {
+  createRepositoryServices,
+  type RepositoryOverrides,
+  type RepositoryServices,
+} from "@/modules/repositories/composition"
+
 import type { AppConfig, DataSource } from "./config"
 
 /**
@@ -8,10 +14,20 @@ import type { AppConfig, DataSource } from "./config"
 export interface Container {
   /** Where the screens' data comes from, so the shell can say it is fictional. */
   readonly dataSource: DataSource
+  readonly repositories: RepositoryServices
 }
 
-export function createContainer(config: AppConfig): Container {
+/** Lets a test replace any adapter. */
+export interface ContainerOverrides {
+  readonly repositories?: RepositoryOverrides
+}
+
+export function createContainer(
+  config: AppConfig,
+  overrides: ContainerOverrides = {}
+): Container {
   return {
     dataSource: config.dataSource,
+    repositories: createRepositoryServices(config, overrides.repositories),
   }
 }
