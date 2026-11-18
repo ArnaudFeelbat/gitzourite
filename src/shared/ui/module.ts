@@ -81,4 +81,9 @@ export interface GitZouriteModule {
    * shell runs every module's in turn and waits for all.
    */
   readonly useRefresh?: () => () => Promise<void>
+  /**
+   * The module's part of the sidebar while a repository is open, below the
+   * part of the module registered before it.
+   */
+  readonly SidebarSection?: ComponentType
 }

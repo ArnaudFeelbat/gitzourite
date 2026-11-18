@@ -10,6 +10,7 @@ import {
 } from "@/shared/ui/components/ui/resizable"
 import { detailPanelOf } from "@/shared/ui/module"
 
+import { AppSidebar } from "./app-sidebar"
 import { AppToolbar } from "./app-toolbar"
 import { CommandPalette } from "./command-palette"
 import { useModulePalette } from "./use-module-palette"
@@ -83,12 +84,7 @@ export function AppLayout() {
       />
       <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
         <ResizablePanel {...SIDEBAR}>
-          <aside
-            aria-label={t("shell.sidebar")}
-            className="h-full bg-sidebar p-4 text-sm text-sidebar-foreground"
-          >
-            <p className="text-muted-foreground">{t("shell.sidebarEmpty")}</p>
-          </aside>
+          <AppSidebar />
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel minSize={CENTRE_MIN_SIZE}>

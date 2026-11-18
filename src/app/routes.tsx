@@ -8,6 +8,7 @@ import {
 import { AppLayout } from "./app-layout"
 import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
+import { ReloadRepositoryProvider } from "./reload-repository-provider"
 
 /**
  * The shell and every module's screens. Each screen route has its own error
@@ -19,9 +20,11 @@ export function createAppRoutes(): RouteObject[] {
     {
       path: "/",
       element: (
-        <ModuleProviders>
-          <AppLayout />
-        </ModuleProviders>
+        <ReloadRepositoryProvider>
+          <ModuleProviders>
+            <AppLayout />
+          </ModuleProviders>
+        </ReloadRepositoryProvider>
       ),
       errorElement: <StandaloneRouteError />,
       children: [

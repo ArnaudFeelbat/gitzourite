@@ -22,13 +22,12 @@ import { Button } from "@/shared/ui/components/ui/button"
 import { Kbd } from "@/shared/ui/components/ui/kbd"
 import { Separator } from "@/shared/ui/components/ui/separator"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
+import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/ui/components/ui/tooltip"
-
-import { useModuleRefresh } from "./use-module-refresh"
 
 interface RepositoryAction {
   readonly label: ParseKeys
@@ -126,7 +125,7 @@ function RefreshButton({
   readonly repositoryOpen: boolean
 }) {
   const { t } = useTranslation()
-  const refresh = useMutation({ mutationFn: useModuleRefresh() })
+  const refresh = useMutation({ mutationFn: useReloadRepository() })
   const icon = refresh.isPending ? <Spinner aria-hidden /> : <RefreshCwIcon />
 
   if (!repositoryOpen) {
