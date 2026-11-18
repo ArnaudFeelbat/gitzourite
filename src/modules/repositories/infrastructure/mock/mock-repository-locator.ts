@@ -1,4 +1,9 @@
-import { fail, succeed, type Result } from "@/shared/domain"
+import { assertNever, fail, succeed, type Result } from "@/shared/domain"
+import type { MockClock } from "@/shared/infrastructure/mock/mock-clock"
+import type {
+  MockGitRepository,
+  MockGitWorld,
+} from "@/shared/infrastructure/mock/mock-git-world"
 
 import type {
   CloneFailure,
@@ -11,8 +16,8 @@ import {
   parseRepositoryPath,
   type FolderPath,
 } from "../../domain/path"
-import type { Repository } from "../../domain/repository"
-import type { MockClock, MockMachine } from "./mock-machine"
+import type { Head, KnownRepository, Repository } from "../../domain/repository"
+import type { MockMachine } from "./mock-machine"
 
 export interface MockLatency {
   readonly inspect: number
@@ -53,14 +58,24 @@ const CLONE_FAILURES: readonly {
   },
 ]
 
-/** Repositories of the fictional machine; clones join them. */
+/**
+ * Repositories of the fictional machine, with the HEAD the shared world
+ * gives them; clones join them.
+ */
 export class MockRepositoryLocator implements RepositoryLocator {
   readonly #machine: MockMachine
+  readonly #world: MockGitWorld
   readonly #clock: MockClock
   readonly #latency: MockLatency
 
-  constructor(machine: MockMachine, clock: MockClock, latency = MOCK_LATENCY) {
+  constructor(
+    machine: MockMachine,
+    world: MockGitWorld,
+    clock: MockClock,
+    latency = MOCK_LATENCY
+  ) {
     this.#machine = machine
+    this.#world = world
     this.#clock = clock
     this.#latency = latency
   }
@@ -70,7 +85,7 @@ export class MockRepositoryLocator implements RepositoryLocator {
     const repository = this.#machine.repositoryHolding(folder)
     return repository === null
       ? fail({ kind: "not-a-repository" })
-      : succeed(repository)
+      : succeed(this.#described(repository))
   }
 
   async clone({
@@ -89,12 +104,31 @@ export class MockRepositoryLocator implements RepositoryLocator {
     if (path === null) {
       throw new Error("A destination folder is always absolute")
     }
-    const clone: Repository = {
-      path,
-      name: folderNameOf(path),
-      head: { kind: "branch", name: "main" },
-    }
+    const clone: KnownRepository = { path, name: folderNameOf(path) }
     this.#machine.add(clone)
-    return succeed(clone)
+    return succeed(this.#described(clone))
+  }
+
+  #described(repository: KnownRepository): Repository {
+    return {
+      ...repository,
+      head: headOf(this.#world.repository(repository.path)),
+    }
+  }
+}
+
+function headOf(repository: MockGitRepository): Head {
+  const { head } = repository
+  switch (head.kind) {
+    case "branch":
+      // A branch with no commit yet is unborn, as git says.
+      return repository.headSha === null
+        ? { kind: "unborn", branch: head.name }
+        : head
+    case "detached":
+    case "unborn":
+      return head
+    default:
+      return assertNever(head)
   }
 }

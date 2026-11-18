@@ -1,5 +1,9 @@
 import type { AppConfig } from "@/composition/config"
 import { assertNever } from "@/shared/domain"
+import {
+  createMockEnvironment,
+  type MockEnvironment,
+} from "@/shared/infrastructure/mock/mock-environment"
 
 import type { FolderPicker } from "./application/ports/folder-picker"
 import type { RepositoryLocator } from "./application/ports/repository-locator"
@@ -8,7 +12,6 @@ import {
   MOCK_FOLDER_CHOICES,
   MOCK_NOMINAL_WORKSPACE,
   MockMachine,
-  realClock,
 } from "./infrastructure/mock/mock-machine"
 import { MockFolderPicker } from "./infrastructure/mock/mock-folder-picker"
 import { MockRepositoryLocator } from "./infrastructure/mock/mock-repository-locator"
@@ -27,13 +30,17 @@ export type RepositoryOverrides = Partial<RepositoryServices>
 
 export function createRepositoryServices(
   config: AppConfig,
-  overrides: RepositoryOverrides = {}
+  overrides: RepositoryOverrides = {},
+  mocks: MockEnvironment = createMockEnvironment()
 ): RepositoryServices {
-  return { ...createAdapters(config), ...overrides }
+  return { ...createAdapters(config, mocks), ...overrides }
 }
 
 // The only code that names the repositories' adapters.
-function createAdapters(config: AppConfig): RepositoryServices {
+function createAdapters(
+  config: AppConfig,
+  { world, clock }: MockEnvironment
+): RepositoryServices {
   const { dataSource } = config
   switch (dataSource) {
     case "tauri":
@@ -44,7 +51,7 @@ function createAdapters(config: AppConfig): RepositoryServices {
       }
     case "mock":
       return {
-        locator: new MockRepositoryLocator(new MockMachine(), realClock),
+        locator: new MockRepositoryLocator(new MockMachine(), world, clock),
         folders: new MockFolderPicker(MOCK_FOLDER_CHOICES),
         workspace: new MockWorkspaceStore(MOCK_NOMINAL_WORKSPACE),
       }

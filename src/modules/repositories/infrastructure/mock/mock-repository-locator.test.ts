@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
+import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+
 import { describeRepositoryLocatorContract } from "../../application/ports/repository-locator.contract"
 import { parseCloneUrl, type CloneUrl } from "../../domain/clone-url"
 import { parseFolderPath, type FolderPath } from "../../domain/path"
 import {
-  instantClock,
   MOCK_GONE_REPOSITORY,
   MOCK_PROJECTS,
   MOCK_REPOSITORIES,
@@ -25,12 +27,19 @@ function url(text: string): CloneUrl {
 }
 
 function locator(): MockRepositoryLocator {
-  return new MockRepositoryLocator(new MockMachine(), instantClock)
+  return new MockRepositoryLocator(
+    new MockMachine(),
+    new MockGitWorld(),
+    instantClock
+  )
 }
 
 describeRepositoryLocatorContract(() => ({
   locator: locator(),
-  repository: MOCK_REPOSITORIES.canopee,
+  repository: {
+    ...MOCK_REPOSITORIES.canopee,
+    head: { kind: "branch", name: "feat/onglets" },
+  },
   subfolder: folder(`${MOCK_REPOSITORIES.canopee.path}/src/components`),
   outside: folder("/Users/vous/Documents"),
   missing: folder(MOCK_GONE_REPOSITORY.path),
@@ -92,6 +101,7 @@ describe("MockRepositoryLocator", () => {
     const waits: number[] = []
     const mock = new MockRepositoryLocator(
       new MockMachine(),
+      new MockGitWorld(),
       {
         sleep: (milliseconds) => {
           waits.push(milliseconds)

@@ -5,25 +5,8 @@ import {
   type RepositoryPath,
 } from "../../domain/path"
 import type { FolderPurpose } from "../../application/ports/folder-picker"
-import type { KnownRepository, Repository } from "../../domain/repository"
+import type { KnownRepository } from "../../domain/repository"
 import type { RepositoryWorkspace } from "../../domain/workspace"
-
-/** Waits, so the mocks take the time the real side would. */
-export interface MockClock {
-  sleep(milliseconds: number): Promise<void>
-}
-
-export const realClock: MockClock = {
-  sleep: (milliseconds) =>
-    new Promise((resolve) => {
-      setTimeout(resolve, milliseconds)
-    }),
-}
-
-/** For tests: every wait is over at once. */
-export const instantClock: MockClock = {
-  sleep: () => Promise.resolve(),
-}
 
 function folder(text: string): FolderPath {
   const parsed = parseFolderPath(text)
@@ -45,23 +28,19 @@ function repositoryPath(text: string): RepositoryPath {
 export const MOCK_PROJECTS = folder("/Users/vous/Projets")
 const MOCK_DOCUMENTS = folder("/Users/vous/Documents")
 
-function repositoryAt(name: string, head: Repository["head"]): Repository {
-  return {
-    path: repositoryPath(`${MOCK_PROJECTS}/${name}`),
-    name,
-    head,
-  }
+function repositoryAt(name: string): KnownRepository {
+  return { path: repositoryPath(`${MOCK_PROJECTS}/${name}`), name }
 }
 
-/** One repository per kind of HEAD, so every toolbar state can be seen. */
+/**
+ * One repository per kind of HEAD, so every toolbar state can be seen; the
+ * shared fictional world holds their commits and HEAD, chosen by name.
+ */
 export const MOCK_REPOSITORIES = {
-  gitzourite: repositoryAt("gitzourite", { kind: "branch", name: "main" }),
-  canopee: repositoryAt("canopee", { kind: "branch", name: "feat/onglets" }),
-  lanterne: repositoryAt("lanterne", {
-    kind: "detached",
-    sha: "9f3c2a1e5b7d4c8f0a6e2b1d3c5f7a9e8b0d2c4f",
-  }),
-  brouillon: repositoryAt("brouillon", { kind: "unborn", branch: "main" }),
+  gitzourite: repositoryAt("gitzourite"),
+  canopee: repositoryAt("canopee"),
+  lanterne: repositoryAt("lanterne"),
+  brouillon: repositoryAt("brouillon"),
 } as const
 
 /** A recent repository whose folder was deleted since. */
@@ -76,7 +55,7 @@ export const MOCK_GONE_REPOSITORY: KnownRepository = {
  * as it would for real.
  */
 export class MockMachine {
-  readonly #repositories = new Map<string, Repository>(
+  readonly #repositories = new Map<string, KnownRepository>(
     Object.values(MOCK_REPOSITORIES).map((repository) => [
       repository.path,
       repository,
@@ -89,7 +68,7 @@ export class MockMachine {
   ])
 
   /** The repository holding `folder`, at its root or in a subfolder. */
-  repositoryHolding(folder: FolderPath): Repository | null {
+  repositoryHolding(folder: FolderPath): KnownRepository | null {
     // Two brands of one string: compared as the paths they both are.
     const path: string = folder
     for (const repository of this.#repositories.values()) {
@@ -110,7 +89,7 @@ export class MockMachine {
     )
   }
 
-  add(repository: Repository): void {
+  add(repository: KnownRepository): void {
     this.#repositories.set(repository.path, repository)
   }
 }
@@ -142,5 +121,5 @@ export const MOCK_NOMINAL_WORKSPACE: RepositoryWorkspace = {
     MOCK_REPOSITORIES.gitzourite,
     MOCK_GONE_REPOSITORY,
     MOCK_REPOSITORIES.lanterne,
-  ].map(({ path, name }) => ({ path, name })),
+  ],
 }

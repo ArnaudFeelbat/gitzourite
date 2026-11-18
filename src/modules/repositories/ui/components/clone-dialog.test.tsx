@@ -14,15 +14,19 @@ import type {
 } from "../../application/ports/repository-locator"
 import type { FolderPath } from "../../domain/path"
 import type { Repository } from "../../domain/repository"
-import {
-  instantClock,
-  MockMachine,
-} from "../../infrastructure/mock/mock-machine"
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
+import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+
+import { MockMachine } from "../../infrastructure/mock/mock-machine"
 import { MockRepositoryLocator } from "../../infrastructure/mock/mock-repository-locator"
 
 /** A locator whose clones wait until the test lets them through. */
 class GatedLocator implements RepositoryLocator {
-  readonly #inner = new MockRepositoryLocator(new MockMachine(), instantClock)
+  readonly #inner = new MockRepositoryLocator(
+    new MockMachine(),
+    new MockGitWorld(),
+    instantClock
+  )
   readonly #gate: Promise<void>
   letThrough: () => void = () => undefined
 
@@ -191,7 +195,11 @@ describe("CloneDialog", () => {
   })
 
   it("explains a failure git did not foresee, with its words", async () => {
-    const locator = new MockRepositoryLocator(new MockMachine(), instantClock)
+    const locator = new MockRepositoryLocator(
+      new MockMachine(),
+      new MockGitWorld(),
+      instantClock
+    )
     locator.clone = () =>
       Promise.reject(
         new GatewayError("failed", { details: "fatal: index-pack failed" })

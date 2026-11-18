@@ -38,7 +38,7 @@ describe("WorkspacePage, with no repository open", () => {
       within(actions).getByRole("button", { name: "gitzourite" })
     ).toBeInTheDocument()
     expect(
-      await within(actions).findByRole("button", { name: "main" })
+      await within(actions).findByRole("button", { name: "develop" })
     ).toBeInTheDocument()
     expect(
       await screen.findByRole("listbox", { name: "Historique des commits" })
@@ -184,7 +184,7 @@ describe("WorkspacePage, restoring the last launch", () => {
     ).toBeInTheDocument()
     expect(
       await within(await toolbar()).findByRole("button", {
-        name: "HEAD détachée 9f3c2a1",
+        name: /^HEAD détachée [0-9a-f]{7}$/,
       })
     ).toBeInTheDocument()
   })

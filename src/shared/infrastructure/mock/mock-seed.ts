@@ -218,8 +218,9 @@ const seeds = new Map<string, MockRepositorySeed>()
 /**
  * How the fictional repository named `name` starts, chosen by name as the
  * repositories mock chooses outcomes: `brouillon` has no commit yet,
- * `lanterne` has a detached HEAD, any other name a history of its own,
- * seeded by the name.
+ * `lanterne` has a detached HEAD, `canopee` has a merged feature branch
+ * checked out, any other name a history of its own, seeded by the name,
+ * with `develop` checked out.
  */
 export function mockSeedNamed(name: string): MockRepositorySeed {
   const existing = seeds.get(name)
@@ -229,10 +230,30 @@ export function mockSeedNamed(name: string): MockRepositorySeed {
   const seed =
     name === "brouillon"
       ? EMPTY_SEED
-      : simulateHistory(seedOf(name), name === "lanterne")
+      : simulateHistory(seedOf(name), HEADS_BY_NAME.get(name) ?? DEVELOP)
   seeds.set(name, seed)
   return seed
 }
+
+/**
+ * Where a seeded repository's HEAD ends: on `develop`, detached a few dozen
+ * commits back, or on a feature branch already merged, kept as its author
+ * left it.
+ */
+type SeededHead =
+  | { readonly kind: "develop" }
+  | { readonly kind: "detached" }
+  | { readonly kind: "merged-feature"; readonly name: string }
+
+const DEVELOP: SeededHead = { kind: "develop" }
+
+const HEADS_BY_NAME = new Map<string, SeededHead>([
+  ["lanterne", { kind: "detached" }],
+  ["canopee", { kind: "merged-feature", name: "feat/onglets" }],
+])
+
+/** How far back a detached HEAD sits. */
+const DETACHED_DEPTH = 40
 
 const EMPTY_SEED: MockRepositorySeed = {
   commits: [],
@@ -255,7 +276,10 @@ interface Branch {
  * Some branches stay open, ahead of or behind their remote; one exists only
  * on the remote.
  */
-function simulateHistory(seed: number, detached: boolean): MockRepositorySeed {
+function simulateHistory(
+  seed: number,
+  seededHead: SeededHead
+): MockRepositorySeed {
   const random = seededRandom(seed)
   const created: MockCommit[] = []
   const tags: MockTag[] = []
@@ -313,8 +337,11 @@ function simulateHistory(seed: number, detached: boolean): MockRepositorySeed {
   let develop = main
   let merged = 0
   const open: Branch[] = []
+  // The last tip of each merged branch, for a HEAD left on one.
+  const mergedTips = new Map<string, string>()
 
   const finish = (branch: Branch) => {
+    mergedTips.set(branch.name, branch.tip)
     develop = commit(`Merge branch '${branch.name}' into develop`, [
       develop,
       branch.tip,
@@ -421,16 +448,49 @@ function simulateHistory(seed: number, detached: boolean): MockRepositorySeed {
   })
 
   const commits = [...created].reverse()
-  const head: MockHead =
-    detached && commits[40] !== undefined
-      ? { kind: "detached", sha: commits[40].sha }
-      : { kind: "branch", name: "develop" }
+  const head = headOf(seededHead, commits, mergedTips, (branch) => {
+    locals.push(branch)
+    remotes.push({ remote: ORIGIN, name: branch.name, tip: branch.tip })
+  })
   return {
     commits,
     head,
     localBranches: locals,
     remoteBranches: remotes,
     tags,
+  }
+}
+
+/**
+ * Where HEAD ends. A merged feature branch it is left on comes back, with
+ * its remote branch, through `keep`.
+ */
+function headOf(
+  seededHead: SeededHead,
+  commits: readonly MockCommit[],
+  mergedTips: ReadonlyMap<string, string>,
+  keep: (branch: MockLocalBranch) => void
+): MockHead {
+  switch (seededHead.kind) {
+    case "develop":
+      return { kind: "branch", name: "develop" }
+    case "detached": {
+      const sha = commits[DETACHED_DEPTH]?.sha
+      return sha === undefined
+        ? { kind: "branch", name: "develop" }
+        : { kind: "detached", sha }
+    }
+    case "merged-feature": {
+      const { name } = seededHead
+      const tip = mergedTips.get(name)
+      if (tip === undefined) {
+        throw new Error(`The mock merged no branch ${name}`)
+      }
+      keep({ name, tip, upstream: { remote: ORIGIN, name } })
+      return { kind: "branch", name }
+    }
+    default:
+      return assertNever(seededHead)
   }
 }
 

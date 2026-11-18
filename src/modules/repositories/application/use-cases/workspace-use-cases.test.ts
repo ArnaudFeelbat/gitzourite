@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest"
 
 import { parseCloneUrl } from "../../domain/clone-url"
 import { childFolder, folderOfRepository } from "../../domain/path"
+import type { KnownRepository } from "../../domain/repository"
 import { EMPTY_WORKSPACE } from "../../domain/workspace"
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
+import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+
 import {
-  instantClock,
   MOCK_GONE_REPOSITORY,
   MOCK_PROJECTS,
   MOCK_REPOSITORIES,
@@ -21,9 +24,18 @@ import {
 
 const { canopee, lanterne } = MOCK_REPOSITORIES
 
+/** A repository as the locator describes it, whatever its HEAD. */
+function described({ path, name }: KnownRepository) {
+  return { path, name, head: expect.anything() as unknown }
+}
+
 function ports(store = new MockWorkspaceStore()): WorkspacePorts {
   return {
-    locator: new MockRepositoryLocator(new MockMachine(), instantClock),
+    locator: new MockRepositoryLocator(
+      new MockMachine(),
+      new MockGitWorld(),
+      instantClock
+    ),
     store,
   }
 }
@@ -38,7 +50,7 @@ describe("openRepository", () => {
       childFolder(folderOfRepository(canopee.path), "src")
     )
 
-    expect(opened.ok && opened.value.repository).toEqual(canopee)
+    expect(opened.ok && opened.value.repository).toEqual(described(canopee))
     expect(opened.ok && opened.value.workspace.activePath).toBe(canopee.path)
     expect(await store.load()).toEqual(opened.ok && opened.value.workspace)
   })
@@ -88,7 +100,7 @@ describe("cloneRepository", () => {
 describe("restoreWorkspace", () => {
   it("brings the tabs back, as they are now", async () => {
     const kept = {
-      tabs: [canopee, lanterne].map(({ path, name }) => ({ path, name })),
+      tabs: [canopee, lanterne],
       activePath: lanterne.path,
       recents: [],
     }
@@ -97,7 +109,7 @@ describe("restoreWorkspace", () => {
 
     expect(restored).toEqual({
       workspace: kept,
-      repositories: [canopee, lanterne],
+      repositories: [described(canopee), described(lanterne)],
       dropped: [],
     })
   })

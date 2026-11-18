@@ -44,7 +44,11 @@ export function createContainer(
 ): Container {
   return {
     dataSource: config.dataSource,
-    repositories: createRepositoryServices(config, overrides.repositories),
+    repositories: createRepositoryServices(
+      config,
+      overrides.repositories,
+      mocks
+    ),
     history: createHistoryServices(config, overrides.history, mocks),
   }
 }
