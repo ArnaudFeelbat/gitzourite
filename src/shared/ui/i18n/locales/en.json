@@ -13,7 +13,7 @@
     "mockData": "Fictional data",
     "mockDataHint": "GitZourite runs outside Tauri: the repositories shown are fictional.",
     "sidebar": "Sidebar",
-    "sidebarEmpty": "The open repository's branches and pull requests will show here.",
+    "sidebarEmpty": "Open a repository to see its branches.",
     "detail": "Detail",
     "detailEmpty": "The detail of what you select will show here."
   },

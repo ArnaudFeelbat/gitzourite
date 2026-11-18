@@ -42,9 +42,34 @@ export interface BranchList {
   readonly remote: readonly RemoteBranch[]
 }
 
+/** A remote branch's short name, as git prints it: `origin/feat/x`. */
+export function remoteBranchLabel({
+  remote,
+  name,
+}: {
+  readonly remote: string
+  readonly name: BranchName
+}): string {
+  return `${remote}/${name}`
+}
+
 /** The branch HEAD points at, or null on a detached or unborn HEAD. */
 export function headBranch(list: BranchList): LocalBranch | null {
   return list.local.find(({ isHead }) => isHead) ?? null
+}
+
+/** The remote branches of each remote, the remotes in refname order. */
+export function remoteBranchesByRemote(
+  remote: readonly RemoteBranch[]
+): readonly {
+  readonly remote: string
+  readonly branches: readonly RemoteBranch[]
+}[] {
+  const groups = new Map<string, RemoteBranch[]>()
+  for (const branch of remote) {
+    groups.set(branch.remote, [...(groups.get(branch.remote) ?? []), branch])
+  }
+  return [...groups].map(([name, branches]) => ({ remote: name, branches }))
 }
 
 /** Where a branch with no upstream is pushed to (CLAUDE.md, Branches). */

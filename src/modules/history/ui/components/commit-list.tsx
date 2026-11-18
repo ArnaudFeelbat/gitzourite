@@ -1,5 +1,11 @@
 import { useVirtualizer } from "@tanstack/react-virtual"
-import { useEffect, useId, useRef, type KeyboardEvent } from "react"
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  type KeyboardEvent,
+} from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/ui/components/ui/button"
@@ -135,6 +141,19 @@ export function CommitList({
     if (burst.current?.last === selected) {
       burst.current = null
     }
+  }, [selected])
+
+  // A selection made elsewhere, such as a branch picked in the sidebar, is
+  // scrolled into view; the list's own moves scroll as they go, and while
+  // a burst runs `selected` lags behind the row shown.
+  // Only a change of selection scrolls: a new page keeps the scroll.
+  const revealSelection = useEffectEvent(() => {
+    if (selectedIndex !== -1 && !inBurst()) {
+      virtualizer.scrollToIndex(selectedIndex, { align: "auto" })
+    }
+  })
+  useEffect(() => {
+    revealSelection()
   }, [selected])
 
   const moveTo = (index: number) => {

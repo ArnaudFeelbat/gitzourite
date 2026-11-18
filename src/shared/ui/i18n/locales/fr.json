@@ -13,7 +13,7 @@
     "mockData": "Données fictives",
     "mockDataHint": "GitZourite tourne hors de Tauri : les dépôts affichés sont fictifs.",
     "sidebar": "Barre latérale",
-    "sidebarEmpty": "Les branches et les pull requests du dépôt ouvert s’afficheront ici.",
+    "sidebarEmpty": "Ouvrez un dépôt pour voir ses branches.",
     "detail": "Détail",
     "detailEmpty": "Le détail de ce que vous sélectionnez s’affichera ici."
   },

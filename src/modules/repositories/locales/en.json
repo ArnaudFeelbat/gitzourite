@@ -23,7 +23,7 @@
     "detached": "Detached HEAD {{sha}}",
     "detachedHint": "HEAD points at commit {{sha}}, outside any branch.",
     "unbornHint": "Branch {{branch}} has no commit yet.",
-    "later": "Switching branches comes with branch management."
+    "switchHint": "To switch branches, double-click a branch in the sidebar."
   },
   "empty": {
     "title": "No repository open",

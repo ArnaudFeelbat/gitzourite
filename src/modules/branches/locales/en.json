@@ -1,0 +1,32 @@
+{
+  "section": {
+    "label": "Branches",
+    "local": "Local",
+    "remote": "Remote",
+    "filter": "Filter branches",
+    "reading": "Reading the branches…",
+    "failed": "The branches could not be read.",
+    "retry": "Try again",
+    "none": "No branch: the repository has no commit yet.",
+    "noMatch": "No branch matches the filter."
+  },
+  "status": {
+    "current": "current branch",
+    "ahead_one": "{{count}} commit to push",
+    "ahead_other": "{{count}} commits to push",
+    "behind_one": "{{count}} commit to pull",
+    "behind_other": "{{count}} commits to pull",
+    "gone": "its remote branch was deleted"
+  },
+  "menu": {
+    "label": "Actions on {{name}}",
+    "checkout": "Checkout"
+  },
+  "checkout": {
+    "done": "{{branch}} is now the current branch.",
+    "created": "Branch {{branch}} created to track {{upstream}}, and checked out.",
+    "wouldOverwrite": "Cannot check out: your local changes would be overwritten. Commit them first.",
+    "branchExists": "A local branch {{name}} already exists but tracks something else: check it out directly."
+  },
+  "details": "Details"
+}

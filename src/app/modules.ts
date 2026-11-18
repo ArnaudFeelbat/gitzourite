@@ -1,3 +1,4 @@
+import { branchesModule } from "@/modules/branches"
 import { historyModule } from "@/modules/history"
 import { repositoriesModule } from "@/modules/repositories"
 import type { GitZouriteModule } from "@/shared/ui/module"
@@ -9,4 +10,5 @@ import type { GitZouriteModule } from "@/shared/ui/module"
 export const GITZOURITE_MODULES: readonly GitZouriteModule[] = [
   repositoriesModule,
   historyModule,
+  branchesModule,
 ]

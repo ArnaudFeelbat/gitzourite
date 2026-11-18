@@ -23,7 +23,7 @@
     "detached": "HEAD détachée {{sha}}",
     "detachedHint": "HEAD pointe sur le commit {{sha}}, hors de toute branche.",
     "unbornHint": "La branche {{branch}} n’a encore aucun commit.",
-    "later": "Changer de branche arrive avec la gestion des branches."
+    "switchHint": "Pour changer de branche, double-cliquez sur une branche de la barre latérale."
   },
   "empty": {
     "title": "Aucun dépôt ouvert",

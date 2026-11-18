@@ -15,8 +15,8 @@ import { useActiveTab, useRepository } from "../hooks/use-repository"
 
 /**
  * The toolbar's branch control: what HEAD points at in the repository
- * shown. A menu once the branches module serves it; until then it only
- * says, focusable, so its tooltip can be read.
+ * shown. It only says, focusable, so its tooltip can be read: branches are
+ * switched from the sidebar.
  */
 export function HeadSelector() {
   const { t } = useTranslation(["repositories", "common"])
@@ -57,7 +57,7 @@ export function HeadSelector() {
           <p>
             {activeTab === null
               ? t("toolbar.needsRepository", { ns: "common" })
-              : t("head.later")}
+              : t("head.switchHint")}
           </p>
         </div>
       </TooltipContent>
