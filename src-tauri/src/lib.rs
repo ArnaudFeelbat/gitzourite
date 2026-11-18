@@ -16,6 +16,13 @@ pub fn run() -> tauri::Result<()> {
             commands::history_refs,
             commands::commit_detail,
             commands::file_diff,
+            commands::list_branches,
+            commands::checkout_branch,
+            commands::create_branch,
+            commands::delete_branch,
+            commands::fetch_all,
+            commands::push_branch,
+            commands::force_push_branch,
         ])
         .run(tauri::generate_context!())
 }

@@ -1,6 +1,7 @@
 //! Helpers the integration tests share: real git in temporary folders.
 
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Runs git in `dir` with an identity and settings of its own, so the
@@ -18,6 +19,36 @@ pub fn git_at(dir: &Path, timestamp: i64, args: &[&str]) -> String {
         args,
         &[("GIT_AUTHOR_DATE", &date), ("GIT_COMMITTER_DATE", &date)],
     )
+}
+
+/// A bare repository `origin.git` in `dir` whose `main` holds one commit,
+/// and a clone of it, `clone`, on `main`. The remote is a local path: push
+/// and fetch need no network.
+pub fn origin_with_clone(dir: &Path) -> (PathBuf, PathBuf) {
+    let origin = dir.join("origin.git");
+    git_in(dir, &["init", "-q", "--bare", path_arg(&origin)]);
+    let clone = clone_of(&origin, dir, "clone");
+    commit_file(&clone, "README.md", "readme\n", "first");
+    git_in(&clone, &["push", "-q", "-u", "origin", "main"]);
+    (origin, clone)
+}
+
+/// Another clone of `origin`, in `dir/name`: someone else pushing.
+pub fn clone_of(origin: &Path, dir: &Path, name: &str) -> PathBuf {
+    let clone = dir.join(name);
+    git_in(dir, &["clone", "-q", path_arg(origin), path_arg(&clone)]);
+    clone
+}
+
+/// Writes `content` to `file` in the work tree `dir` and commits it.
+pub fn commit_file(dir: &Path, file: &str, content: &str, message: &str) {
+    fs::write(dir.join(file), content).unwrap();
+    git_in(dir, &["add", "--", file]);
+    git_in(dir, &["commit", "-q", "-m", message]);
+}
+
+fn path_arg(path: &Path) -> &str {
+    path.to_str().unwrap()
 }
 
 fn git_with(dir: &Path, args: &[&str], envs: &[(&str, &str)]) -> String {

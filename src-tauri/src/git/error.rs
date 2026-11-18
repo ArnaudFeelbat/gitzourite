@@ -23,6 +23,28 @@ pub enum GitErrorKind {
     /// The commit asked for does not exist in the repository, or the text
     /// given for it is not a commit id at all.
     NotFound,
+    /// The remote refused a push that would lose its commits (non-fast-
+    /// forward, or it holds work fetched by nobody here), or a
+    /// force-with-lease whose expected tip is no longer the remote's.
+    Rejected,
+    /// A checkout refused because it would overwrite local changes or
+    /// untracked files; git's stderr, in the details, lists them.
+    WouldOverwrite,
+    /// A branch of that name exists already, or checking out a remote
+    /// branch would need a local branch whose name is taken by one that does
+    /// not track it.
+    BranchExists,
+    /// `git check-ref-format --branch` refuses the name.
+    InvalidBranchName,
+    /// `git branch -d` refused a branch whose commits are not merged.
+    NotFullyMerged,
+    /// The branch to delete is checked out, here or in another worktree.
+    CurrentBranch,
+    /// A branch with no upstream cannot be pushed: there is no `origin`
+    /// remote to push it to.
+    NoRemote,
+    /// A force push of `main` or `master`, which the app never sends.
+    ProtectedBranch,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -148,6 +170,36 @@ mod tests {
         let json = serde_json::to_value(GitErrorKind::NotFound).unwrap();
 
         assert_eq!(json, serde_json::json!("not-found"));
+    }
+
+    #[test]
+    fn serializes_the_branch_kinds_in_kebab_case() {
+        let kinds = [
+            GitErrorKind::Rejected,
+            GitErrorKind::WouldOverwrite,
+            GitErrorKind::BranchExists,
+            GitErrorKind::InvalidBranchName,
+            GitErrorKind::NotFullyMerged,
+            GitErrorKind::CurrentBranch,
+            GitErrorKind::NoRemote,
+            GitErrorKind::ProtectedBranch,
+        ];
+
+        let json = serde_json::to_value(kinds).unwrap();
+
+        assert_eq!(
+            json,
+            serde_json::json!([
+                "rejected",
+                "would-overwrite",
+                "branch-exists",
+                "invalid-branch-name",
+                "not-fully-merged",
+                "current-branch",
+                "no-remote",
+                "protected-branch",
+            ])
+        );
     }
 
     #[test]

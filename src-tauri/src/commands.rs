@@ -3,11 +3,13 @@
 
 use std::path::PathBuf;
 
+use crate::git::branches::{self, BranchList, BranchStart, CheckedOut, CheckoutTarget};
 use crate::git::commit::{self, CommitDetail};
 use crate::git::diff::{self, DiffTarget, FileDiff};
 use crate::git::error::{GitError, GitErrorKind};
 use crate::git::history::{self, HistoryFilter, HistoryPage};
 use crate::git::refs::{self, RepositoryRefs};
+use crate::git::remote::{self, Pushed};
 use crate::git::repository::{self, Repository};
 use crate::git::runner::Git;
 
@@ -54,6 +56,71 @@ pub async fn commit_detail(path: String, sha: String) -> Result<CommitDetail, Gi
 #[tauri::command]
 pub async fn file_diff(path: String, sha: String, file: DiffTarget) -> Result<FileDiff, GitError> {
     off_main_thread(move || diff::read(&Git::locate()?, &PathBuf::from(path), &sha, &file)).await
+}
+
+/// The local and remote branches of the repository at `path`.
+#[tauri::command]
+pub async fn list_branches(path: String) -> Result<BranchList, GitError> {
+    off_main_thread(move || branches::list(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Checks out a local branch, or a remote one through its tracking branch.
+#[tauri::command]
+pub async fn checkout_branch(path: String, target: CheckoutTarget) -> Result<CheckedOut, GitError> {
+    off_main_thread(move || branches::checkout(&Git::locate()?, &PathBuf::from(path), &target))
+        .await
+}
+
+/// Makes the branch `name` at `start`, checking it out when `checkout`.
+#[tauri::command]
+pub async fn create_branch(
+    path: String,
+    name: String,
+    start: BranchStart,
+    checkout: bool,
+) -> Result<(), GitError> {
+    off_main_thread(move || {
+        branches::create(
+            &Git::locate()?,
+            &PathBuf::from(path),
+            &name,
+            &start,
+            checkout,
+        )
+    })
+    .await
+}
+
+/// Deletes the local branch `name`; `force` even when it is not merged.
+#[tauri::command]
+pub async fn delete_branch(path: String, name: String, force: bool) -> Result<(), GitError> {
+    off_main_thread(move || branches::delete(&Git::locate()?, &PathBuf::from(path), &name, force))
+        .await
+}
+
+/// Fetches every remote, pruning the branches deleted there.
+#[tauri::command]
+pub async fn fetch_all(path: String) -> Result<(), GitError> {
+    off_main_thread(move || remote::fetch_all(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Pushes the local branch `name` to its upstream, or to `origin`.
+#[tauri::command]
+pub async fn push_branch(path: String, name: String) -> Result<Pushed, GitError> {
+    off_main_thread(move || remote::push(&Git::locate()?, &PathBuf::from(path), &name)).await
+}
+
+/// Force-pushes `name` provided the remote branch is still at `expected`.
+#[tauri::command]
+pub async fn force_push_branch(
+    path: String,
+    name: String,
+    expected: String,
+) -> Result<Pushed, GitError> {
+    off_main_thread(move || {
+        remote::force_push(&Git::locate()?, &PathBuf::from(path), &name, &expected)
+    })
+    .await
 }
 
 /// Git may run for minutes (a clone over a slow network): on a blocking
