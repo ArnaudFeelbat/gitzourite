@@ -185,8 +185,9 @@ describe("BranchesSection", () => {
     const names = within(menu)
       .getAllByRole("menuitem")
       .map((item) => item.getAttribute("aria-label") ?? item.textContent)
-    expect(names.at(-1)).toBe("Merger main dans develop…")
-    expect(names.indexOf("Supprimer…")).toBeLessThan(names.length - 1)
+    expect(names.indexOf("Merger main dans develop…")).toBeGreaterThan(
+      names.indexOf("Supprimer…")
+    )
   })
 
   it("selects a branch's tip in the graph on click", async () => {

@@ -30,8 +30,7 @@
     "refresh": "Actualiser",
     "refreshHint": "Relire l’état du dépôt.",
     "commands": "Commandes",
-    "branchAction": "Branch",
-    "notYet": "Pas encore disponible dans cette version."
+    "branchAction": "Branch"
   },
   "palette": {
     "title": "Palette de commandes",

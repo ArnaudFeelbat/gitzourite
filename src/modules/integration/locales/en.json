@@ -10,7 +10,10 @@
     "unmergedFiles": "Some files are not resolved yet: resolve them first."
   },
   "menu": {
-    "merge": "Merge {{source}} into {{into}}…"
+    "merge": "Merge {{source}} into {{into}}…",
+    "pullInto": "Pull {{from}} into {{into}}…",
+    "pullIntoFastForward": "Pull {{from}} into {{into}} (fast-forward only)",
+    "pullIntoCurrent": "Pull {{from}} into the current branch…"
   },
   "palette": {
     "heading": "Integration",
@@ -70,6 +73,51 @@
       "wouldOverwrite": "Cannot merge: your local changes would be overwritten. Commit them first.",
       "notFastForward": "Cannot fast-forward: {{into}} has commits {{source}} lacks. Choose a merge commit or a squash.",
       "nothingToCommit": "Nothing to commit: {{into}} already has the changes of {{source}}."
+    }
+  },
+  "pull": {
+    "detached": "HEAD is detached: no branch to pull into. Check out a branch first.",
+    "reading": "Reading the branches…",
+    "noUpstream": "{{branch}} tracks no remote branch: nothing to pull.",
+    "upstreamGone": "The remote branch of {{branch}} was deleted: nothing to pull.",
+    "running": "A pull is already running.",
+    "toolbar": {
+      "group": "Pull and its modes",
+      "modes": "Pull mode",
+      "mode": "Current mode: {{mode}}."
+    },
+    "command": {
+      "merge": "Pull (merge)",
+      "rebase": "Pull (rebase)",
+      "fastForward": "Pull (fast-forward only)"
+    },
+    "modes": {
+      "merge": "Merge",
+      "mergeHint": "A fast-forward when possible, else a merge commit.",
+      "rebase": "Rebase",
+      "rebaseHint": "The branch's commits are replayed on top of the ones pulled.",
+      "fastForward": "Fast-forward only",
+      "fastForwardHint": "Refused when the branch has commits of its own."
+    },
+    "dialog": {
+      "title": "Pull {{from}} into {{into}}",
+      "description": "Choose how the commits pulled come in.",
+      "mode": "Pull mode",
+      "cancel": "Cancel",
+      "submit": "Pull",
+      "submitting": "Pulling…"
+    },
+    "outcome": {
+      "updated": "{{into}} updated from {{from}}.",
+      "upToDate": "{{into}} is already up to date with {{from}}.",
+      "conflicted_one": "The pull of {{from}} into {{into}} stopped on {{count}} conflict: resolve it, then continue.",
+      "conflicted_other": "The pull of {{from}} into {{into}} stopped on {{count}} conflicts: resolve them, then continue."
+    },
+    "failure": {
+      "notFastForward": "{{into}} and {{from}} have diverged: pull with merge or rebase.",
+      "wouldOverwrite": "Cannot pull: your local changes would be overwritten. Commit them first.",
+      "authFailed": "The remote refuses your credentials, or none could be read.",
+      "network": "The remote cannot be reached. Check your connection."
     }
   }
 }

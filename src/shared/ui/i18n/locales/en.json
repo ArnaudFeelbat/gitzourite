@@ -30,8 +30,7 @@
     "refresh": "Refresh",
     "refreshHint": "Read the repository's state again.",
     "commands": "Commands",
-    "branchAction": "Branch",
-    "notYet": "Not available in this version yet."
+    "branchAction": "Branch"
   },
   "palette": {
     "title": "Command palette",

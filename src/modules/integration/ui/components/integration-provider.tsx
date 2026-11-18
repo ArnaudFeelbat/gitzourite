@@ -1,17 +1,45 @@
-import type { ReactNode } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { useState, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 
-import { useActiveRepository } from "@/modules/repositories"
+import { useContainer } from "@/composition/container-context"
+import { remoteBranchLabel } from "@/modules/branches"
+import {
+  useActiveRepository,
+  type RepositoryPath,
+} from "@/modules/repositories"
+import { assertNever } from "@/shared/domain"
+import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
+import {
+  DEFAULT_PULL_MODE,
+  type PullIntoRequest,
+  type PullMode,
+} from "../../domain/pull"
 import {
   IntegrationActionsContext,
   type IntegrationActions,
+  type PullIntoStart,
 } from "../hooks/use-integration-actions"
 import {
   useDialogRequest,
   type OnRepository,
 } from "../hooks/use-dialog-request"
+import { usePullCurrent } from "../hooks/use-pull-current"
 import { currentBranchOf } from "./current-branch"
 import { MergeDialog, type MergeRequest } from "./merge-dialog"
+import { toastGatewayError } from "./outcome-toasts"
+import { PullIntoDialog } from "./pull-into-dialog"
+import { showPullOutcome, type PullEnds } from "./pull-outcome"
+
+/** A pull as sent: of the branch checked out, or into a named branch. */
+type PullOrder = {
+  readonly repository: RepositoryPath
+  readonly ends: PullEnds
+} & (
+  | { readonly kind: "current"; readonly mode: PullMode }
+  | { readonly kind: "into"; readonly request: PullIntoRequest }
+)
 
 /**
  * The integration's operations on the repository shown, for the branch
@@ -24,8 +52,58 @@ export function IntegrationProvider({
 }: {
   readonly children: ReactNode
 }) {
+  const { t } = useTranslation("integration")
+  const { integration } = useContainer()
   const repository = useActiveRepository()
+  const reload = useReloadRepository()
+  const current = usePullCurrent()
   const merging = useDialogRequest<OnRepository<MergeRequest>>()
+  const pullingInto = useDialogRequest<OnRepository<PullIntoStart>>()
+  // The toolbar's mode for the session: not kept across launches.
+  const [pullMode, setPullMode] = useState<PullMode>(DEFAULT_PULL_MODE)
+
+  const pull = useMutation({
+    mutationFn: (order: PullOrder) => {
+      switch (order.kind) {
+        case "current":
+          return integration.puller.pullCurrent(order.repository, order.mode)
+        case "into":
+          return integration.puller.pullInto(order.repository, order.request)
+        default:
+          return assertNever(order)
+      }
+    },
+    onSuccess: async (outcome, order) => {
+      pullingInto.close()
+      showPullOutcome(outcome, order.ends, t)
+      // Even a refused pull fetched first: the remote branches moved.
+      await reload()
+    },
+    onError: (error) => {
+      pullingInto.close()
+      toastGatewayError(error)
+    },
+  })
+
+  // One pull at a time: a second sent while one runs would race it on the
+  // same refs.
+  const sendPull = (order: PullOrder) => {
+    if (!pull.isPending) {
+      pull.mutate(order)
+    }
+  }
+
+  const pullInto = (
+    { repository: path, subject: start }: OnRepository<PullIntoStart>,
+    mode: PullMode
+  ) => {
+    sendPull({
+      kind: "into",
+      repository: path,
+      ends: { into: start.into, from: remoteBranchLabel(start) },
+      request: { ...start, mode },
+    })
+  }
 
   const actions: IntegrationActions = {
     startMerge: (source) => {
@@ -36,12 +114,43 @@ export function IntegrationProvider({
         })
       }
     },
+    pullMode,
+    pull: (mode) => {
+      setPullMode(mode)
+      if (repository !== null && current.kind === "ready") {
+        const { target } = current
+        sendPull({
+          kind: "current",
+          repository: repository.path,
+          ends: { into: target.into, from: remoteBranchLabel(target) },
+          mode,
+        })
+      }
+    },
+    startPullInto: (start) => {
+      if (repository === null) {
+        return
+      }
+      const request = { repository: repository.path, subject: start }
+      if (start.intoCheckedOut) {
+        pullingInto.show(request)
+      } else {
+        pullInto(request, "fast-forward")
+      }
+    },
+    pulling: pull.isPending,
   }
 
   return (
     <IntegrationActionsContext value={actions}>
       {children}
       <MergeDialog dialog={merging} />
+      <PullIntoDialog
+        dialog={pullingInto}
+        initialMode={pullMode}
+        running={pull.isPending}
+        onPull={pullInto}
+      />
     </IntegrationActionsContext>
   )
 }

@@ -10,7 +10,10 @@
     "unmergedFiles": "Des fichiers ne sont pas encore résolus : résolvez-les d’abord."
   },
   "menu": {
-    "merge": "Merger {{source}} dans {{into}}…"
+    "merge": "Merger {{source}} dans {{into}}…",
+    "pullInto": "Puller {{from}} dans {{into}}…",
+    "pullIntoFastForward": "Puller {{from}} dans {{into}} (fast-forward uniquement)",
+    "pullIntoCurrent": "Puller {{from}} dans la branche courante…"
   },
   "palette": {
     "heading": "Intégration",
@@ -70,6 +73,51 @@
       "wouldOverwrite": "Merge impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
       "notFastForward": "Fast-forward impossible : {{into}} a des commits que {{source}} n’a pas. Choisissez un merge commit ou un squash.",
       "nothingToCommit": "Rien à commiter : {{into}} contient déjà les changements de {{source}}."
+    }
+  },
+  "pull": {
+    "detached": "HEAD est détachée : aucune branche dans laquelle puller. Checkoutez une branche d’abord.",
+    "reading": "Lecture des branches…",
+    "noUpstream": "{{branch}} ne suit aucune branche distante : rien à puller.",
+    "upstreamGone": "La branche distante de {{branch}} a été supprimée : rien à puller.",
+    "running": "Un pull est déjà en cours.",
+    "toolbar": {
+      "group": "Pull et ses modes",
+      "modes": "Mode de pull",
+      "mode": "Mode actuel : {{mode}}."
+    },
+    "command": {
+      "merge": "Pull (merge)",
+      "rebase": "Pull (rebase)",
+      "fastForward": "Pull (fast-forward uniquement)"
+    },
+    "modes": {
+      "merge": "Merge",
+      "mergeHint": "Un fast-forward quand c’est possible, sinon un commit de merge.",
+      "rebase": "Rebase",
+      "rebaseHint": "Les commits de la branche sont rejoués au-dessus de ceux récupérés.",
+      "fastForward": "Fast-forward uniquement",
+      "fastForwardHint": "Refusé si la branche a des commits à elle."
+    },
+    "dialog": {
+      "title": "Puller {{from}} dans {{into}}",
+      "description": "Choisissez comment les commits récupérés arrivent.",
+      "mode": "Mode de pull",
+      "cancel": "Annuler",
+      "submit": "Puller",
+      "submitting": "Pull en cours…"
+    },
+    "outcome": {
+      "updated": "{{into}} mise à jour depuis {{from}}.",
+      "upToDate": "{{into}} est déjà à jour avec {{from}}.",
+      "conflicted_one": "Le pull de {{from}} dans {{into}} s’est arrêté sur {{count}} conflit : résolvez-le, puis continuez.",
+      "conflicted_other": "Le pull de {{from}} dans {{into}} s’est arrêté sur {{count}} conflits : résolvez-les, puis continuez."
+    },
+    "failure": {
+      "notFastForward": "{{into}} et {{from}} ont divergé : faites un pull avec merge ou rebase.",
+      "wouldOverwrite": "Pull impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
+      "authFailed": "Le dépôt distant refuse vos identifiants, ou aucun n’a pu être lu.",
+      "network": "Le dépôt distant est injoignable. Vérifiez votre connexion."
     }
   }
 }

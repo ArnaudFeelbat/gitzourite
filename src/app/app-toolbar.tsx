@@ -1,15 +1,12 @@
 import type { ParseKeys } from "i18next"
-import {
-  ArrowDownToLineIcon,
-  RefreshCwIcon,
-  type LucideIcon,
-} from "lucide-react"
+import { RefreshCwIcon } from "lucide-react"
 import { useMutation } from "@tanstack/react-query"
 import type { ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
 import { BranchToolbarActions } from "@/modules/branches"
+import { PullToolbarAction } from "@/modules/integration"
 import {
   HeadSelector,
   RepositorySelector,
@@ -26,20 +23,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/ui/components/ui/tooltip"
-
-interface RepositoryAction {
-  readonly label: ParseKeys
-  readonly hint: ParseKeys
-  readonly Icon: LucideIcon
-}
-
-// Pulling stays disabled until the module that serves it lands; Push,
-// Branch and Fetch come from the branches module, in GitKraken's order.
-const PULL: RepositoryAction = {
-  label: "toolbar.pull",
-  hint: "toolbar.pullHint",
-  Icon: ArrowDownToLineIcon,
-}
 
 interface AppToolbarProps {
   readonly onOpenPalette: () => void
@@ -60,16 +43,9 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
         <RepositorySelector />
         <HeadSelector />
         <Separator orientation="vertical" className="mx-1 h-6" />
-        <DisabledWithReason
-          trigger={
-            <Button variant="ghost" disabled focusableWhenDisabled>
-              <PULL.Icon />
-              {t(PULL.label)}
-            </Button>
-          }
-          hint={PULL.hint}
-          reason={repositoryOpen ? "toolbar.notYet" : "toolbar.needsRepository"}
-        />
+        {/* Pull from the integration; Push, Branch and Fetch from the
+            branches module, in GitKraken's order. */}
+        <PullToolbarAction />
         <BranchToolbarActions />
         <RefreshButton repositoryOpen={repositoryOpen} />
       </div>
@@ -150,9 +126,8 @@ interface DisabledWithReasonProps {
 }
 
 /**
- * A control that waits: for a repository, or for the module that serves
- * it. It stays focusable, so the keyboard reaches it and its tooltip says
- * why it does nothing yet.
+ * A control that waits for a repository. It stays focusable, so the
+ * keyboard reaches it and its tooltip says why it does nothing yet.
  */
 function DisabledWithReason({
   trigger,

@@ -1,6 +1,18 @@
 import { createContext, useContext } from "react"
 
+import type { BranchName } from "@/modules/branches"
+
 import type { MergeSource } from "../../domain/merge"
+import type { PullMode } from "../../domain/pull"
+
+/** "Pull `remote`/`name` into `into`", before the mode is known. */
+export interface PullIntoStart {
+  readonly remote: string
+  readonly name: BranchName
+  readonly into: BranchName
+  /** Whether `into` is the branch checked out. */
+  readonly intoCheckedOut: boolean
+}
 
 /**
  * The integration's operations the branch menus, the toolbar and the
@@ -10,6 +22,20 @@ import type { MergeSource } from "../../domain/merge"
 export interface IntegrationActions {
   /** Opens the merge dialog; with no source, the dialog asks for one. */
   readonly startMerge: (source: MergeSource | null) => void
+  /** How the toolbar's Pull pulls, until another mode is picked. */
+  readonly pullMode: PullMode
+  /**
+   * Pulls the branch checked out from its upstream in `mode`, which
+   * becomes the mode of the toolbar's Pull for the session.
+   */
+  readonly pull: (mode: PullMode) => void
+  /**
+   * Pulls a remote branch into a local one: into the branch checked out,
+   * once a mode is chosen in a dialog; into another, as a fast-forward at
+   * once, the only way git can move a branch not checked out.
+   */
+  readonly startPullInto: (start: PullIntoStart) => void
+  readonly pulling: boolean
 }
 
 // The provider lives in integration-provider.tsx, so that each file exports
