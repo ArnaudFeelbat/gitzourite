@@ -37,6 +37,23 @@ pub enum Reach {
     Network,
 }
 
+/// Whether git reads paths as file names only, which every command but
+/// `check-ignore` accepts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pathspecs {
+    Literal,
+    Magic,
+}
+
+impl Pathspecs {
+    fn env_value(self) -> &'static str {
+        match self {
+            Self::Literal => "1",
+            Self::Magic => "0",
+        }
+    }
+}
+
 /// The git executable, found once per run of the app.
 #[derive(Debug, Clone)]
 pub struct Git {
@@ -64,7 +81,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach)?;
+        let captured = self.capture(dir, args, reach, Pathspecs::Literal)?;
         Ok(GitOutput {
             success: captured.success,
             stdout: decode(captured.stdout, "stdout")?,
@@ -85,7 +102,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach)?;
+        let captured = self.capture(dir, args, reach, Pathspecs::Literal)?;
         Ok(GitOutput {
             success: captured.success,
             stdout: String::from_utf8_lossy(&captured.stdout).into_owned(),
@@ -127,7 +144,7 @@ impl Git {
             .into_iter()
             .map(|arg| arg.as_ref().to_owned())
             .collect();
-        let captured = self.capture(dir, &args, reach)?;
+        let captured = self.capture(dir, &args, reach, Pathspecs::Literal)?;
         if captured.success {
             return Ok(captured.stdout);
         }
@@ -142,7 +159,34 @@ impl Git {
         .with_details(captured.stderr))
     }
 
-    fn capture<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<Captured, GitError>
+    /// Like `output`, for the one command that refuses literal pathspecs:
+    /// `check-ignore`. The caller makes each path safe from pathspec magic
+    /// itself, by starting it with `./`.
+    pub fn output_with_magic<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        reach: Reach,
+    ) -> Result<GitOutput, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let captured = self.capture(dir, args, reach, Pathspecs::Magic)?;
+        Ok(GitOutput {
+            success: captured.success,
+            stdout: decode(captured.stdout, "stdout")?,
+            stderr: captured.stderr,
+        })
+    }
+
+    fn capture<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        reach: Reach,
+        pathspecs: Pathspecs,
+    ) -> Result<Captured, GitError>
     where
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
@@ -160,7 +204,7 @@ impl Git {
             .env("GIT_PAGER", "cat")
             // A path from the UI is a file name, never pathspec magic: a
             // file called `:(top)x` or `*.c` must name that one file.
-            .env("GIT_LITERAL_PATHSPECS", "1")
+            .env("GIT_LITERAL_PATHSPECS", pathspecs.env_value())
             .stdin(Stdio::null());
         if reach == Reach::Network && self.may_set_ssh_command(dir)? {
             command.env("GIT_SSH_COMMAND", NON_INTERACTIVE_SSH);

@@ -15,4 +15,4 @@ pub mod runner;
 pub mod staging;
 pub mod status;
 #[cfg(test)]
-mod testing;
+pub(crate) mod testing;

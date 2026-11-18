@@ -1,5 +1,6 @@
 mod commands;
 mod git;
+mod watcher;
 
 /// Starts the GitZourite window. Commands and plugins are registered here as
 /// the modules that need them land.
@@ -9,6 +10,8 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         // Open tabs and recent repositories.
         .plugin(tauri_plugin_store::Builder::default().build())
+        // The repositories watched for changes made outside the app.
+        .manage(watcher::Watchers::default())
         .invoke_handler(tauri::generate_handler![
             commands::inspect_repository,
             commands::clone_repository,
@@ -31,6 +34,8 @@ pub fn run() -> tauri::Result<()> {
             commands::working_file_diff,
             commands::commit_changes,
             commands::last_commit,
+            commands::watch_repository,
+            commands::unwatch_repository,
         ])
         .run(tauri::generate_context!())
 }

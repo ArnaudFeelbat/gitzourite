@@ -3,6 +3,9 @@
 
 use std::path::PathBuf;
 
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager};
+
 use crate::git::branches::{self, BranchList, BranchStart, CheckedOut, CheckoutTarget};
 use crate::git::commit::{self, CommitDetail};
 use crate::git::committing::{self, CommitMessage, Committed, LastCommit};
@@ -15,6 +18,17 @@ use crate::git::repository::{self, Repository};
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
+use crate::watcher::Watchers;
+
+/// The event a watched repository's change sends the front end.
+const REPOSITORY_CHANGED: &str = "repository-changed";
+
+/// The payload of `repository-changed`: the repository as the front end
+/// named it when it asked to watch it.
+#[derive(Debug, Clone, Serialize)]
+struct RepositoryChanged {
+    path: String,
+}
 
 /// The repository that holds `path`.
 #[tauri::command]
@@ -182,6 +196,33 @@ pub async fn commit_changes(
 #[tauri::command]
 pub async fn last_commit(path: String) -> Result<Option<LastCommit>, GitError> {
     off_main_thread(move || committing::last_commit(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Starts reporting the changes of the repository at `path` as
+/// `repository-changed` events. Watching it again changes nothing.
+#[tauri::command]
+pub async fn watch_repository(app: AppHandle, path: String) -> Result<(), GitError> {
+    off_main_thread(move || {
+        let emitter = app.clone();
+        let changed = path.clone();
+        app.state::<Watchers>()
+            .watch(&Git::locate()?, &path, move || {
+                // A window gone while the app quits has nobody to tell.
+                let _ = emitter.emit(
+                    REPOSITORY_CHANGED,
+                    RepositoryChanged {
+                        path: changed.clone(),
+                    },
+                );
+            })
+    })
+    .await
+}
+
+/// Stops reporting the changes of the repository at `path`.
+#[tauri::command]
+pub fn unwatch_repository(app: AppHandle, path: String) {
+    app.state::<Watchers>().unwatch(&path);
 }
 
 /// Git may run for minutes (a clone over a slow network): on a blocking
