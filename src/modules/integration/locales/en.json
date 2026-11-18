@@ -13,7 +13,8 @@
     "merge": "Merge {{source}} into {{into}}…",
     "pullInto": "Pull {{from}} into {{into}}…",
     "pullIntoFastForward": "Pull {{from}} into {{into}} (fast-forward only)",
-    "pullIntoCurrent": "Pull {{from}} into the current branch…"
+    "pullIntoCurrent": "Pull {{from}} into the current branch…",
+    "cherryPick": "Cherry-pick onto {{into}}…"
   },
   "palette": {
     "heading": "Integration",
@@ -118,6 +119,31 @@
       "wouldOverwrite": "Cannot pull: your local changes would be overwritten. Commit them first.",
       "authFailed": "The remote refuses your credentials, or none could be read.",
       "network": "The remote cannot be reached. Check your connection."
+    }
+  },
+  "cherryPick": {
+    "title_one": "Cherry-pick a commit onto {{into}}",
+    "title_other": "Cherry-pick {{count}} commits onto {{into}}",
+    "description": "The commits are applied one after the other, onto HEAD.",
+    "order": "Order of application, oldest first",
+    "recordOrigin": "Record the original commit (-x)",
+    "recordOriginHint": "Appends “(cherry picked from commit …)” to each message.",
+    "consequence_one": "Apply {{count}} commit onto {{into}}.",
+    "consequence_other": "Apply {{count}} commits onto {{into}}.",
+    "mergeCommit": "The selection holds a merge commit, which cannot be cherry-picked: take it out of the selection.",
+    "cancel": "Cancel",
+    "submit": "Cherry-pick",
+    "submitting": "Cherry-picking…",
+    "outcome": {
+      "done_one": "{{count}} commit applied onto {{into}}.",
+      "done_other": "{{count}} commits applied onto {{into}}.",
+      "upToDate_one": "{{into}} already holds the changes of this commit: nothing to cherry-pick.",
+      "upToDate_other": "{{into}} already holds the changes of these commits: nothing to cherry-pick.",
+      "conflicted_one": "Cherry-pick stopped on {{count}} conflict: resolve it in the work in progress.",
+      "conflicted_other": "Cherry-pick stopped on {{count}} conflicts: resolve them in the work in progress."
+    },
+    "failure": {
+      "wouldOverwrite": "Cannot cherry-pick: your local changes would be overwritten. Commit them first."
     }
   }
 }

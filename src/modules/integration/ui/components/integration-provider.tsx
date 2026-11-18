@@ -26,6 +26,10 @@ import {
   type OnRepository,
 } from "../hooks/use-dialog-request"
 import { usePullCurrent } from "../hooks/use-pull-current"
+import {
+  CherryPickDialog,
+  type CherryPickSelection,
+} from "./cherry-pick-dialog"
 import { currentBranchOf } from "./current-branch"
 import { MergeDialog, type MergeRequest } from "./merge-dialog"
 import { toastGatewayError } from "./outcome-toasts"
@@ -43,7 +47,7 @@ type PullOrder = {
 
 /**
  * The integration's operations on the repository shown, for the branch
- * menus, the toolbar and the palette alike, and the dialogs they open. Each
+ * and commit menus, the toolbar and the palette alike, and the dialogs they open. Each
  * says how it went in a toast, and reads the repository again in every
  * module once it changed it.
  */
@@ -59,6 +63,7 @@ export function IntegrationProvider({
   const current = usePullCurrent()
   const merging = useDialogRequest<OnRepository<MergeRequest>>()
   const pullingInto = useDialogRequest<OnRepository<PullIntoStart>>()
+  const cherryPicking = useDialogRequest<OnRepository<CherryPickSelection>>()
   // The toolbar's mode for the session: not kept across launches.
   const [pullMode, setPullMode] = useState<PullMode>(DEFAULT_PULL_MODE)
 
@@ -139,6 +144,14 @@ export function IntegrationProvider({
       }
     },
     pulling: pull.isPending,
+    startCherryPick: (commits) => {
+      if (repository !== null) {
+        cherryPicking.show({
+          repository: repository.path,
+          subject: { commits, into: currentBranchOf(repository.head) },
+        })
+      }
+    },
   }
 
   return (
@@ -151,6 +164,7 @@ export function IntegrationProvider({
         running={pull.isPending}
         onPull={pullInto}
       />
+      <CherryPickDialog dialog={cherryPicking} />
     </IntegrationActionsContext>
   )
 }

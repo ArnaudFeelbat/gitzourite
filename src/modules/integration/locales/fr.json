@@ -13,7 +13,8 @@
     "merge": "Merger {{source}} dans {{into}}…",
     "pullInto": "Puller {{from}} dans {{into}}…",
     "pullIntoFastForward": "Puller {{from}} dans {{into}} (fast-forward uniquement)",
-    "pullIntoCurrent": "Puller {{from}} dans la branche courante…"
+    "pullIntoCurrent": "Puller {{from}} dans la branche courante…",
+    "cherryPick": "Cherry-pick sur {{into}}…"
   },
   "palette": {
     "heading": "Intégration",
@@ -118,6 +119,31 @@
       "wouldOverwrite": "Pull impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
       "authFailed": "Le dépôt distant refuse vos identifiants, ou aucun n’a pu être lu.",
       "network": "Le dépôt distant est injoignable. Vérifiez votre connexion."
+    }
+  },
+  "cherryPick": {
+    "title_one": "Cherry-pick d’un commit sur {{into}}",
+    "title_other": "Cherry-pick de {{count}} commits sur {{into}}",
+    "description": "Les commits sont appliqués l’un après l’autre, sur HEAD.",
+    "order": "Ordre d’application, du plus ancien au plus récent",
+    "recordOrigin": "Noter le commit d’origine (-x)",
+    "recordOriginHint": "Ajoute « (cherry picked from commit …) » à la fin de chaque message.",
+    "consequence_one": "Applique {{count}} commit sur {{into}}.",
+    "consequence_other": "Applique {{count}} commits sur {{into}}.",
+    "mergeCommit": "La sélection contient un commit de merge, qui ne se cherry-picke pas : retirez-le de la sélection.",
+    "cancel": "Annuler",
+    "submit": "Cherry-pick",
+    "submitting": "Cherry-pick en cours…",
+    "outcome": {
+      "done_one": "{{count}} commit appliqué sur {{into}}.",
+      "done_other": "{{count}} commits appliqués sur {{into}}.",
+      "upToDate_one": "{{into}} contient déjà les changements de ce commit : rien à cherry-picker.",
+      "upToDate_other": "{{into}} contient déjà les changements de ces commits : rien à cherry-picker.",
+      "conflicted_one": "Le cherry-pick s’est arrêté sur {{count}} conflit : résolvez-le dans le travail en cours.",
+      "conflicted_other": "Le cherry-pick s’est arrêté sur {{count}} conflits : résolvez-les dans le travail en cours."
+    },
+    "failure": {
+      "wouldOverwrite": "Cherry-pick impossible : vos modifications locales seraient écrasées. Commitez-les d’abord."
     }
   }
 }

@@ -3,6 +3,7 @@ import type { GitZouriteModule } from "@/shared/ui/module"
 import { IntegrationProvider } from "./ui/components/integration-provider"
 import { useIntegrationRefresh } from "./ui/hooks/use-integration"
 import { useIntegrationBranchMenuActions } from "./ui/hooks/use-integration-branch-menu-actions"
+import { useIntegrationCommitMenuActions } from "./ui/hooks/use-integration-commit-menu-actions"
 import { useIntegrationPalette } from "./ui/hooks/use-integration-palette"
 
 export const integrationModule: GitZouriteModule = {
@@ -12,4 +13,5 @@ export const integrationModule: GitZouriteModule = {
   usePaletteSection: useIntegrationPalette,
   useRefresh: useIntegrationRefresh,
   useBranchMenuActions: useIntegrationBranchMenuActions,
+  useCommitMenuActions: useIntegrationCommitMenuActions,
 }

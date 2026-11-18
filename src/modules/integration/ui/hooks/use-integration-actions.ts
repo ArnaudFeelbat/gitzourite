@@ -4,6 +4,7 @@ import type { BranchName } from "@/modules/branches"
 
 import type { MergeSource } from "../../domain/merge"
 import type { PullMode } from "../../domain/pull"
+import type { PickedCommit } from "../components/cherry-pick-dialog"
 
 /** "Pull `remote`/`name` into `into`", before the mode is known. */
 export interface PullIntoStart {
@@ -36,6 +37,8 @@ export interface IntegrationActions {
    */
   readonly startPullInto: (start: PullIntoStart) => void
   readonly pulling: boolean
+  /** Opens the dialog that cherry-picks `commits` onto HEAD. */
+  readonly startCherryPick: (commits: readonly PickedCommit[]) => void
 }
 
 // The provider lives in integration-provider.tsx, so that each file exports
