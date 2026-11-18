@@ -11,6 +11,7 @@ pub mod history;
 pub mod integration;
 pub mod merging;
 pub mod operation;
+pub mod pulling;
 pub mod refs;
 pub mod remote;
 pub mod repository;

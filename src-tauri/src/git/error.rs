@@ -68,6 +68,9 @@ pub enum GitErrorKind {
     /// rebase or a revert is stopped in progress: it must be continued or
     /// aborted first.
     OperationInProgress,
+    /// A pull of the branch checked out when it has no upstream, or when
+    /// HEAD is detached or on a branch with no commit yet.
+    NoUpstream,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -254,13 +257,14 @@ mod tests {
         let kinds = [
             GitErrorKind::NotFastForward,
             GitErrorKind::OperationInProgress,
+            GitErrorKind::NoUpstream,
         ];
 
         let json = serde_json::to_value(kinds).unwrap();
 
         assert_eq!(
             json,
-            serde_json::json!(["not-fast-forward", "operation-in-progress"])
+            serde_json::json!(["not-fast-forward", "operation-in-progress", "no-upstream"])
         );
     }
 

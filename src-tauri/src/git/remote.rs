@@ -136,7 +136,7 @@ fn destination(git: &Git, dir: &Path, name: &str) -> Result<Destination, GitErro
 }
 
 /// A configuration value, or `None` when it is not set.
-fn config_value(git: &Git, dir: &Path, key: &str) -> Result<Option<String>, GitError> {
+pub(crate) fn config_value(git: &Git, dir: &Path, key: &str) -> Result<Option<String>, GitError> {
     let output = git.output(dir, ["config", "--get", key], Reach::Local)?;
     if output.success {
         let value = output.stdout.strip_suffix('\n').unwrap_or(&output.stdout);

@@ -14,6 +14,7 @@ use crate::git::error::{GitError, GitErrorKind};
 use crate::git::history::{self, HistoryFilter, HistoryPage};
 use crate::git::integration::Outcome;
 use crate::git::merging::{self, MergeMode, MergePreview, MergeSource};
+use crate::git::pulling::{self, PullMode};
 use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
 use crate::git::repository::{self, Repository};
@@ -215,6 +216,35 @@ pub async fn merge_branch(
 ) -> Result<Outcome, GitError> {
     off_main_thread(move || merging::merge(&Git::locate()?, &PathBuf::from(path), &source, &mode))
         .await
+}
+
+/// Pulls the branch checked out from its upstream.
+#[tauri::command]
+pub async fn pull_current(path: String, mode: PullMode) -> Result<Outcome, GitError> {
+    off_main_thread(move || pulling::pull_current(&Git::locate()?, &PathBuf::from(path), mode))
+        .await
+}
+
+/// Pulls `remote`'s branch `name` into the local branch `into`.
+#[tauri::command]
+pub async fn pull_branch(
+    path: String,
+    remote: String,
+    name: String,
+    into: String,
+    mode: PullMode,
+) -> Result<Outcome, GitError> {
+    off_main_thread(move || {
+        pulling::pull_branch(
+            &Git::locate()?,
+            &PathBuf::from(path),
+            &remote,
+            &name,
+            &into,
+            mode,
+        )
+    })
+    .await
 }
 
 /// Starts reporting the changes of the repository at `path` as

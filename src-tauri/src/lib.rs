@@ -36,6 +36,8 @@ pub fn run() -> tauri::Result<()> {
             commands::last_commit,
             commands::merge_preview,
             commands::merge_branch,
+            commands::pull_current,
+            commands::pull_branch,
             commands::watch_repository,
             commands::unwatch_repository,
         ])

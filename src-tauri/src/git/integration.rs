@@ -100,16 +100,29 @@ pub fn conflicts(git: &Git, dir: &Path) -> Result<Vec<Conflict>, GitError> {
 /// identity), else git's stderr. Stdout joins the details: a merge says
 /// there what went wrong.
 pub fn failure(git: &Git, dir: &Path, output: &GitOutput, attempted: &str) -> GitError {
-    let mut kind = refusal_kind(&output.stderr);
-    if kind == GitErrorKind::Failed {
-        kind = committing::commit_failure(git, dir, &output.stdout, &output.stderr).kind;
+    let error = refusal(output, attempted);
+    if error.kind != GitErrorKind::Failed {
+        return error;
     }
+    GitError {
+        kind: committing::commit_failure(git, dir, &output.stdout, &output.stderr).kind,
+        ..error
+    }
+}
+
+/// The error of a failed command that commits nothing (a fetch): one of
+/// the refusals integration commands are known for, else git's stderr.
+pub fn refusal(output: &GitOutput, attempted: &str) -> GitError {
     let details = [output.stderr.trim(), output.stdout.trim()]
         .into_iter()
         .filter(|text| !text.is_empty())
         .collect::<Vec<_>>()
         .join("\n");
-    GitError::new(kind, format!("git {attempted} failed")).with_details(details)
+    GitError::new(
+        refusal_kind(&output.stderr),
+        format!("git {attempted} failed"),
+    )
+    .with_details(details)
 }
 
 /// The kind of a failed merge, pull, fetch or cherry-pick, read from its
