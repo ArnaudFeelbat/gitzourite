@@ -1,0 +1,104 @@
+import type { CommitSha } from "@/modules/history"
+
+import type { BranchName } from "./branch-name"
+
+/** What a checkout switches to. */
+export type CheckoutTarget =
+  | { readonly kind: "local"; readonly name: BranchName }
+  /** Through the local branch tracking it, made when there is none. */
+  | {
+      readonly kind: "remote"
+      readonly remote: string
+      readonly name: BranchName
+    }
+
+export interface CheckedOut {
+  /** The local branch now checked out. */
+  readonly branch: BranchName
+  /** Whether the checkout made it, to track a remote branch. */
+  readonly created: boolean
+}
+
+/** Git's words, for the collapsible details. */
+type Details = string | null
+
+export type CheckoutFailure =
+  /** Local changes would be lost: git lists the files in `details`. */
+  | { readonly kind: "would-overwrite"; readonly details: Details }
+  /** A local branch of that name exists and tracks something else. */
+  | { readonly kind: "branch-exists"; readonly details: Details }
+
+/** Where a new branch starts. */
+export type BranchStart =
+  | { readonly kind: "head" }
+  | { readonly kind: "local"; readonly name: BranchName }
+  | {
+      readonly kind: "remote"
+      readonly remote: string
+      readonly name: BranchName
+    }
+  | { readonly kind: "commit"; readonly sha: CommitSha }
+
+export interface CreateBranchRequest {
+  readonly name: BranchName
+  readonly start: BranchStart
+  /** Switch to it once made. */
+  readonly checkout: boolean
+}
+
+export type CreateBranchFailure =
+  | { readonly kind: "invalid-name"; readonly details: Details }
+  | { readonly kind: "branch-exists"; readonly details: Details }
+  /** Switching would lose local changes; git made nothing then. */
+  | { readonly kind: "would-overwrite"; readonly details: Details }
+  /** The start point is gone, or HEAD has no commit yet. */
+  | { readonly kind: "start-not-found"; readonly details: Details }
+
+export interface DeleteBranchRequest {
+  readonly name: BranchName
+  /**
+   * Even when not merged (`git branch -D`): only after the person
+   * confirmed a second time that its commits may be lost.
+   */
+  readonly force: boolean
+}
+
+export type DeleteBranchFailure =
+  | { readonly kind: "not-fully-merged"; readonly details: Details }
+  | { readonly kind: "current-branch" }
+
+/** A network operation that could not reach the remote, or log in. */
+export type RemoteFailure =
+  | { readonly kind: "auth-failed"; readonly details: Details }
+  | { readonly kind: "network"; readonly details: Details }
+
+export type FetchFailure = RemoteFailure
+
+export interface Pushed {
+  readonly remote: string
+  /** The remote branch pushed to. */
+  readonly branch: BranchName
+  /** The push made it the local branch's upstream. */
+  readonly upstreamSet: boolean
+}
+
+export type PushFailure =
+  | RemoteFailure
+  /** Non-fast-forward: the remote has commits the branch lacks. */
+  | { readonly kind: "rejected"; readonly details: Details }
+  /** No upstream, and no `origin` to push it to. */
+  | { readonly kind: "no-remote" }
+
+export interface ForcePushRequest {
+  readonly name: BranchName
+  /** The remote branch's tip the person saw: the lease. */
+  readonly expected: CommitSha
+}
+
+export type ForcePushFailure =
+  | RemoteFailure
+  /** The remote branch moved since: the lease is stale. */
+  | { readonly kind: "rejected"; readonly details: Details }
+  | { readonly kind: "no-remote" }
+  /** main and master are never force-pushed. */
+  | { readonly kind: "protected-branch" }

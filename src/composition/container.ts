@@ -1,4 +1,9 @@
 import {
+  createBranchServices,
+  type BranchOverrides,
+  type BranchServices,
+} from "@/modules/branches/composition"
+import {
   createHistoryServices,
   type HistoryOverrides,
   type HistoryServices,
@@ -26,12 +31,14 @@ export interface Container {
   readonly dataSource: DataSource
   readonly repositories: RepositoryServices
   readonly history: HistoryServices
+  readonly branches: BranchServices
 }
 
 /** Lets a test replace any adapter. */
 export interface ContainerOverrides {
   readonly repositories?: RepositoryOverrides
   readonly history?: HistoryOverrides
+  readonly branches?: BranchOverrides
 }
 
 export function createContainer(
@@ -50,5 +57,6 @@ export function createContainer(
       mocks
     ),
     history: createHistoryServices(config, overrides.history, mocks),
+    branches: createBranchServices(config, overrides.branches, mocks),
   }
 }

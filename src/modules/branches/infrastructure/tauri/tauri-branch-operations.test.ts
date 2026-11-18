@@ -1,0 +1,190 @@
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
+import { afterEach, describe, expect, it } from "vitest"
+
+import { parseCommitSha } from "@/modules/history"
+import { branch, fictionalRepository } from "@/test/branches"
+import { commandArgument, tauriRejection } from "@/test/tauri-ipc"
+
+import { describeBranchOperationsContract } from "../../application/ports/branch-operations.contract"
+import { TauriBranchOperations } from "./tauri-branch-operations"
+
+const CANOPEE = fictionalRepository("canopee")
+const COMMIT = parseCommitSha("c".repeat(40))
+
+function refusal(kind: string, details: string | null = `fatal: ${kind}`) {
+  return tauriRejection({ kind, message: "git failed", details })
+}
+
+/** Where a remote target points, and what Rust answers for it. */
+function checkout(target: unknown) {
+  const kind = commandArgument(target, "kind")
+  const name = commandArgument(target, "name")
+  if (name === "feat/conflit") {
+    return refusal(
+      "would-overwrite",
+      "error: Your local changes to the following files would be overwritten by checkout"
+    )
+  }
+  if (kind === "remote" && name === "develop") {
+    return refusal("branch-exists")
+  }
+  if (kind === "remote" && name === "feat/remote") {
+    return { branch: "feat/remote", created: true }
+  }
+  if (kind === "remote" && name === "feat/tracked") {
+    return { branch: "feat/mine", created: false }
+  }
+  return { branch: name, created: false }
+}
+
+function create(args: unknown) {
+  const name = commandArgument(args, "name")
+  if (name === "main") return refusal("branch-exists")
+  if (name === "feat/conflit") return refusal("would-overwrite")
+  return null
+}
+
+function remove(args: unknown) {
+  const name = commandArgument(args, "name")
+  if (name === "develop") return refusal("current-branch", null)
+  if (name === "feat/unmerged" && commandArgument(args, "force") !== true) {
+    return refusal("not-fully-merged")
+  }
+  return null
+}
+
+/** Stands for src-tauri: one answer per branch name, as git would give. */
+function fakeRust(): void {
+  mockIPC((command, args) => {
+    switch (command) {
+      case "checkout_branch":
+        return checkout(commandArgument(args, "target"))
+      case "create_branch":
+        return create(args)
+      case "delete_branch":
+        return remove(args)
+      default:
+        return tauriRejection(`unknown command ${command}`)
+    }
+  })
+}
+
+afterEach(() => {
+  clearMocks()
+})
+
+describeBranchOperationsContract(() => {
+  fakeRust()
+  if (COMMIT === null) throw new Error("fixture")
+  return {
+    operations: new TauriBranchOperations(),
+    repository: CANOPEE,
+    local: branch("main"),
+    untracked: { remote: "origin", name: branch("feat/remote") },
+    tracked: {
+      remote: "origin",
+      name: branch("feat/tracked"),
+      local: branch("feat/mine"),
+    },
+    shadowed: { remote: "origin", name: branch("develop") },
+    overwriting: branch("feat/conflit"),
+    newName: branch("feat/nouvelle"),
+    overwritingNewName: branch("feat/conflit"),
+    commit: COMMIT,
+    merged: branch("feat/merged"),
+    unmerged: branch("feat/unmerged"),
+    current: branch("develop"),
+  }
+})
+
+describe("TauriBranchOperations", () => {
+  it("sends the target, the start and the force flag as Rust reads them", async () => {
+    const calls: unknown[] = []
+    mockIPC((command, args) => {
+      calls.push({ command, args })
+      return command === "checkout_branch"
+        ? { branch: "feat/x", created: true }
+        : null
+    })
+    const operations = new TauriBranchOperations()
+
+    await operations.checkout(CANOPEE, {
+      kind: "remote",
+      remote: "origin",
+      name: branch("feat/x"),
+    })
+    await operations.create(CANOPEE, {
+      name: branch("feat/y"),
+      start: { kind: "remote", remote: "origin", name: branch("main") },
+      checkout: true,
+    })
+    await operations.delete(CANOPEE, { name: branch("feat/y"), force: true })
+
+    expect(calls).toEqual([
+      {
+        command: "checkout_branch",
+        args: {
+          path: CANOPEE,
+          target: { kind: "remote", remote: "origin", name: "feat/x" },
+        },
+      },
+      {
+        command: "create_branch",
+        args: {
+          path: CANOPEE,
+          name: "feat/y",
+          start: { kind: "remote", remote: "origin", name: "main" },
+          checkout: true,
+        },
+      },
+      {
+        command: "delete_branch",
+        args: { path: CANOPEE, name: "feat/y", force: true },
+      },
+    ])
+  })
+
+  it("maps git's refusals of a new branch to the domain's", async () => {
+    mockIPC(() => refusal("invalid-branch-name"))
+    const operations = new TauriBranchOperations()
+
+    expect(
+      await operations.create(CANOPEE, {
+        name: branch("feat/z"),
+        start: { kind: "head" },
+        checkout: false,
+      })
+    ).toMatchObject({ ok: false, error: { kind: "invalid-name" } })
+
+    mockIPC(() => refusal("not-found"))
+    expect(
+      await operations.create(CANOPEE, {
+        name: branch("feat/z"),
+        start: { kind: "head" },
+        checkout: false,
+      })
+    ).toMatchObject({ ok: false, error: { kind: "start-not-found" } })
+  })
+
+  it("throws invalid-response for a malformed payload", async () => {
+    mockIPC(() => ({ branch: 3 }))
+
+    await expect(
+      new TauriBranchOperations().checkout(CANOPEE, {
+        kind: "local",
+        name: branch("main"),
+      })
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+  })
+
+  it("throws a GatewayError for a failure no operation expects", async () => {
+    mockIPC(() => refusal("not-found"))
+
+    await expect(
+      new TauriBranchOperations().delete(CANOPEE, {
+        name: branch("gone"),
+        force: false,
+      })
+    ).rejects.toMatchObject({ kind: "not-found" })
+  })
+})

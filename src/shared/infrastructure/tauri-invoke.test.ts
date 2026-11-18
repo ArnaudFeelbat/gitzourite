@@ -88,6 +88,14 @@ describe("gatewayErrorOf", () => {
     ["destination-exists", "conflict"],
     ["network", "unavailable"],
     ["not-found", "not-found"],
+    ["rejected", "rejected"],
+    ["protected-branch", "rejected"],
+    ["would-overwrite", "conflict"],
+    ["branch-exists", "conflict"],
+    ["not-fully-merged", "conflict"],
+    ["current-branch", "conflict"],
+    ["no-remote", "not-found"],
+    ["invalid-branch-name", "failed"],
     ["failed", "failed"],
   ] as const)("turns %s into %s", (kind, expected) => {
     const error = gatewayErrorOf({ kind, message: "m", details: null })

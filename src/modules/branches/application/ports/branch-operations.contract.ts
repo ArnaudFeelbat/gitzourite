@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest"
+
+import type { CommitSha } from "@/modules/history"
+import type { RepositoryPath } from "@/modules/repositories"
+
+import type { BranchName } from "../../domain/branch-name"
+import type { BranchOperations } from "./branch-operations"
+
+interface RemoteRef {
+  readonly remote: string
+  readonly name: BranchName
+}
+
+export interface BranchOperationsFixture {
+  readonly operations: BranchOperations
+  readonly repository: RepositoryPath
+  /** A local branch other than HEAD's. */
+  readonly local: BranchName
+  /** A remote branch no local branch tracks, nor shares its name. */
+  readonly untracked: RemoteRef
+  /** A remote branch a local branch tracks, and that local branch. */
+  readonly tracked: RemoteRef & { readonly local: BranchName }
+  /** A remote branch whose name a local branch tracking nothing has. */
+  readonly shadowed: RemoteRef
+  /** A local branch switching to which would overwrite local changes. */
+  readonly overwriting: BranchName
+  /** A name no branch has, switching to which overwrites nothing. */
+  readonly newName: BranchName
+  /** A name no branch has, switching to which would overwrite changes. */
+  readonly overwritingNewName: BranchName
+  /** A commit of `repository`. */
+  readonly commit: CommitSha
+  /** A branch merged into its upstream or HEAD. */
+  readonly merged: BranchName
+  /** A branch with commits nowhere else. */
+  readonly unmerged: BranchName
+  /** The branch checked out. */
+  readonly current: BranchName
+}
+
+/** What every BranchOperations must do, whatever runs git behind it. */
+export function describeBranchOperationsContract(
+  createFixture: () => BranchOperationsFixture
+): void {
+  describe("BranchOperations contract", () => {
+    it("checks out a local branch", async () => {
+      const { operations, repository, local } = createFixture()
+
+      expect(
+        await operations.checkout(repository, { kind: "local", name: local })
+      ).toEqual({ ok: true, value: { branch: local, created: false } })
+    })
+
+    it("checks out a remote branch through a new branch tracking it", async () => {
+      const { operations, repository, untracked } = createFixture()
+
+      expect(
+        await operations.checkout(repository, {
+          kind: "remote",
+          ...untracked,
+        })
+      ).toEqual({ ok: true, value: { branch: untracked.name, created: true } })
+    })
+
+    it("checks out a remote branch through the branch already tracking it", async () => {
+      const { operations, repository, tracked } = createFixture()
+
+      expect(
+        await operations.checkout(repository, {
+          kind: "remote",
+          remote: tracked.remote,
+          name: tracked.name,
+        })
+      ).toEqual({ ok: true, value: { branch: tracked.local, created: false } })
+    })
+
+    it("refuses a remote branch whose name a branch tracking elsewhere has", async () => {
+      const { operations, repository, shadowed } = createFixture()
+
+      expect(
+        await operations.checkout(repository, { kind: "remote", ...shadowed })
+      ).toMatchObject({ ok: false, error: { kind: "branch-exists" } })
+    })
+
+    it("refuses to overwrite local changes, with git's file list", async () => {
+      const { operations, repository, overwriting } = createFixture()
+
+      expect(
+        await operations.checkout(repository, {
+          kind: "local",
+          name: overwriting,
+        })
+      ).toMatchObject({
+        ok: false,
+        error: {
+          kind: "would-overwrite",
+          details: expect.stringContaining("would be overwritten") as unknown,
+        },
+      })
+    })
+
+    it("creates a branch at HEAD", async () => {
+      const { operations, repository, newName } = createFixture()
+
+      expect(
+        await operations.create(repository, {
+          name: newName,
+          start: { kind: "head" },
+          checkout: false,
+        })
+      ).toEqual({ ok: true, value: newName })
+    })
+
+    it("creates a branch from a commit and switches to it", async () => {
+      const { operations, repository, newName, commit } = createFixture()
+
+      expect(
+        await operations.create(repository, {
+          name: newName,
+          start: { kind: "commit", sha: commit },
+          checkout: true,
+        })
+      ).toEqual({ ok: true, value: newName })
+    })
+
+    it("refuses a name a branch has", async () => {
+      const { operations, repository, local } = createFixture()
+
+      expect(
+        await operations.create(repository, {
+          name: local,
+          start: { kind: "head" },
+          checkout: false,
+        })
+      ).toMatchObject({ ok: false, error: { kind: "branch-exists" } })
+    })
+
+    it("makes nothing when switching would overwrite local changes", async () => {
+      const { operations, repository, overwritingNewName } = createFixture()
+
+      expect(
+        await operations.create(repository, {
+          name: overwritingNewName,
+          start: { kind: "head" },
+          checkout: true,
+        })
+      ).toMatchObject({ ok: false, error: { kind: "would-overwrite" } })
+    })
+
+    it("deletes a merged branch", async () => {
+      const { operations, repository, merged } = createFixture()
+
+      expect(
+        await operations.delete(repository, { name: merged, force: false })
+      ).toEqual({ ok: true, value: merged })
+    })
+
+    it("asks before deleting an unmerged branch, and deletes it when forced", async () => {
+      const { operations, repository, unmerged } = createFixture()
+
+      expect(
+        await operations.delete(repository, { name: unmerged, force: false })
+      ).toMatchObject({ ok: false, error: { kind: "not-fully-merged" } })
+      expect(
+        await operations.delete(repository, { name: unmerged, force: true })
+      ).toEqual({ ok: true, value: unmerged })
+    })
+
+    it("never deletes the branch checked out", async () => {
+      const { operations, repository, current } = createFixture()
+
+      expect(
+        await operations.delete(repository, { name: current, force: true })
+      ).toEqual({ ok: false, error: { kind: "current-branch" } })
+    })
+  })
+}

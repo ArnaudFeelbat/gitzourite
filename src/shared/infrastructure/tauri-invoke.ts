@@ -13,6 +13,14 @@ const COMMAND_FAILURE_KINDS = [
   "invalid-url",
   "network",
   "not-found",
+  "rejected",
+  "would-overwrite",
+  "branch-exists",
+  "invalid-branch-name",
+  "not-fully-merged",
+  "current-branch",
+  "no-remote",
+  "protected-branch",
   "failed",
 ] as const
 
@@ -89,6 +97,17 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
       return "conflict"
     case "network":
       return "unavailable"
+    case "rejected":
+    case "protected-branch":
+      return "rejected"
+    case "would-overwrite":
+    case "branch-exists":
+    case "not-fully-merged":
+    case "current-branch":
+      return "conflict"
+    case "no-remote":
+      return "not-found"
+    case "invalid-branch-name":
     case "failed":
       return "failed"
     default:

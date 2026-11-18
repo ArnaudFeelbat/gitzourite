@@ -16,8 +16,9 @@ import type {
 import { seededRandom, seedOf, type Random } from "./mock-random"
 
 /**
- * A fictional repository as it starts: every commit newest first, HEAD, the
- * branches and the tags. Immutable: a world copies it before changing it.
+ * A fictional repository as it starts: every commit newest first (a remote's
+ * commits no fetch brought yet included), HEAD, the branches, the tags, and
+ * what each remote holds. Immutable: a world copies it before changing it.
  */
 export interface MockRepositorySeed {
   readonly commits: readonly MockCommit[]
@@ -26,6 +27,10 @@ export interface MockRepositorySeed {
   /** The remote-tracking branches: what the last fetch saw. */
   readonly remoteBranches: readonly MockRemoteBranch[]
   readonly tags: readonly MockTag[]
+  /** The remotes' own branches: what a fetch would see. */
+  readonly remotes: readonly MockRemoteBranch[]
+  /** The remotes' names. */
+  readonly remoteNames: readonly string[]
 }
 
 /** A diff of lines, as every non-binary mock change has. */
@@ -219,18 +224,19 @@ const seeds = new Map<string, MockRepositorySeed>()
  * How the fictional repository named `name` starts, chosen by name as the
  * repositories mock chooses outcomes: `brouillon` has no commit yet,
  * `lanterne` has a detached HEAD, `canopee` has a merged feature branch
- * checked out, any other name a history of its own, seeded by the name,
- * with `develop` checked out.
+ * checked out, `atelier` has no remote, any other name a history of its
+ * own, seeded by the name, with `develop` checked out.
  */
 export function mockSeedNamed(name: string): MockRepositorySeed {
   const existing = seeds.get(name)
   if (existing !== undefined) {
     return existing
   }
-  const seed =
+  const simulated =
     name === "brouillon"
       ? EMPTY_SEED
       : simulateHistory(seedOf(name), HEADS_BY_NAME.get(name) ?? DEVELOP)
+  const seed = LOCAL_ONLY.has(name) ? withoutRemotes(simulated) : simulated
   seeds.set(name, seed)
   return seed
 }
@@ -252,6 +258,22 @@ const HEADS_BY_NAME = new Map<string, SeededHead>([
   ["canopee", { kind: "merged-feature", name: "feat/onglets" }],
 ])
 
+/** Repositories made locally and never pushed anywhere. */
+const LOCAL_ONLY: ReadonlySet<string> = new Set(["atelier"])
+
+function withoutRemotes(seed: MockRepositorySeed): MockRepositorySeed {
+  return {
+    ...seed,
+    localBranches: seed.localBranches.map((branch) => ({
+      ...branch,
+      upstream: null,
+    })),
+    remoteBranches: [],
+    remotes: [],
+    remoteNames: [],
+  }
+}
+
 /** How far back a detached HEAD sits. */
 const DETACHED_DEPTH = 40
 
@@ -261,6 +283,8 @@ const EMPTY_SEED: MockRepositorySeed = {
   localBranches: [],
   remoteBranches: [],
   tags: [],
+  remotes: [],
+  remoteNames: [],
 }
 
 interface Branch {
@@ -447,10 +471,42 @@ function simulateHistory(
     upstream: { remote: ORIGIN, name: "develop" },
   })
 
+  // A merged fix kept locally, whose remote branch was deleted after the
+  // merge and pruned by a fetch: its upstream is gone.
+  const pruned = [...mergedTips].find(
+    ([name]) =>
+      name.startsWith("fix/") &&
+      !(seededHead.kind === "merged-feature" && seededHead.name === name)
+  )
+  if (pruned !== undefined) {
+    const [name, tip] = pruned
+    locals.push({ name, tip, upstream: { remote: ORIGIN, name } })
+  }
+
+  // What others pushed since the last fetch, so a fetch brings something:
+  // more work on the remote-only branch, and a commit on the branch that is
+  // ahead, so pushing it is rejected until it is pulled or forced.
+  const server = new Map(remotes.map((branch) => [branch.name, branch]))
+  const pushedByOthers = (name: string) => {
+    const known = server.get(name)
+    if (known !== undefined) {
+      const tip = commit(`${random.pick(VERBS)} ${random.pick(TOPICS)}`, [
+        known.tip,
+      ])
+      server.set(name, { ...known, tip })
+    }
+  }
+  pushedByOthers("feat/export-pdf")
+  if (ahead !== undefined) {
+    pushedByOthers(ahead.name)
+  }
+
   const commits = [...created].reverse()
   const head = headOf(seededHead, commits, mergedTips, (branch) => {
+    const remote = { remote: ORIGIN, name: branch.name, tip: branch.tip }
     locals.push(branch)
-    remotes.push({ remote: ORIGIN, name: branch.name, tip: branch.tip })
+    remotes.push(remote)
+    server.set(branch.name, remote)
   })
   return {
     commits,
@@ -458,6 +514,8 @@ function simulateHistory(
     localBranches: locals,
     remoteBranches: remotes,
     tags,
+    remotes: [...server.values()],
+    remoteNames: [ORIGIN],
   }
 }
 
