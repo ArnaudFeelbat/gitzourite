@@ -40,7 +40,9 @@ export function RepositorySelector() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" className="max-w-56">
+          // Gives way first when the window is narrow; the menu lists
+          // the whole names.
+          <Button variant="outline" className="max-w-56 min-w-0 shrink">
             <FolderGit2Icon />
             <span className="truncate">
               {shown === null ? t("selector.none") : shown.name}

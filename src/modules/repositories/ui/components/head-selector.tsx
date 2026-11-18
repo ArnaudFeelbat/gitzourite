@@ -34,7 +34,9 @@ export function HeadSelector() {
             variant="outline"
             disabled
             focusableWhenDisabled
-            className="max-w-56"
+            // Gives way first when the window is narrow; the tooltip
+            // names the whole head.
+            className="max-w-56 min-w-0 shrink"
           >
             {head?.kind === "detached" ? (
               <GitCommitHorizontalIcon />

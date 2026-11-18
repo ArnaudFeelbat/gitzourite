@@ -38,7 +38,9 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
       <div
         role="toolbar"
         aria-label={t("toolbar.label")}
-        className="flex items-center gap-1"
+        // The repository and head selectors shrink so the actions and
+        // the palette stay whole at the window's smallest width.
+        className="flex min-w-0 items-center gap-1"
       >
         <RepositorySelector />
         <HeadSelector />
