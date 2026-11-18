@@ -321,7 +321,7 @@ function ChangedFileRow({ file, isOpen, onOpen }: ChangedFileRowProps) {
       className="h-auto w-full min-w-0 justify-start gap-2 px-2 py-1 font-normal aria-[current=true]:bg-muted"
     >
       <FileStatusIcon status={file.status} />
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 flex-col text-left">
         <TruncatedText text={file.path} className="font-mono text-xs" />
         {file.oldPath !== null && (
           <TruncatedText
