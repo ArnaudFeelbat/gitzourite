@@ -1,9 +1,12 @@
 import type { AppConfig } from "@/composition/config"
 import { assertNever } from "@/shared/domain"
+import {
+  createMockEnvironment,
+  type MockEnvironment,
+} from "@/shared/infrastructure/mock/mock-environment"
 
 import type { CommitHistory } from "./application/ports/commit-history"
 import type { CommitInspector } from "./application/ports/commit-inspector"
-import { realClock } from "./infrastructure/mock/mock-clock"
 import { MockCommitHistory } from "./infrastructure/mock/mock-commit-history"
 import { MockCommitInspector } from "./infrastructure/mock/mock-commit-inspector"
 import { TauriCommitHistory } from "./infrastructure/tauri/tauri-commit-history"
@@ -18,13 +21,17 @@ export type HistoryOverrides = Partial<HistoryServices>
 
 export function createHistoryServices(
   config: AppConfig,
-  overrides: HistoryOverrides = {}
+  overrides: HistoryOverrides = {},
+  mocks: MockEnvironment = createMockEnvironment()
 ): HistoryServices {
-  return { ...createAdapters(config), ...overrides }
+  return { ...createAdapters(config, mocks), ...overrides }
 }
 
 // The only code that names the history's adapters.
-function createAdapters(config: AppConfig): HistoryServices {
+function createAdapters(
+  config: AppConfig,
+  { world, clock }: MockEnvironment
+): HistoryServices {
   const { dataSource } = config
   switch (dataSource) {
     case "tauri":
@@ -34,8 +41,8 @@ function createAdapters(config: AppConfig): HistoryServices {
       }
     case "mock":
       return {
-        history: new MockCommitHistory(realClock),
-        inspector: new MockCommitInspector(realClock),
+        history: new MockCommitHistory(world, clock),
+        inspector: new MockCommitInspector(world, clock),
       }
     default:
       return assertNever(dataSource)

@@ -4,29 +4,37 @@ import { describe, expect, it, vi } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
 import { giveElementsASize, instantHistory } from "@/test/history"
-import { renderApp } from "@/test/render-app"
+import { instantMocks, renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
 
 import { GatewayError } from "@/shared/application"
 import type { KnownRepository } from "@/modules/repositories/domain/repository"
 import { MOCK_PAGE_SIZE } from "../../infrastructure/mock/mock-commit-history"
 
-/** The app with `repository` open in a tab, on instant mocks. */
+/**
+ * The app with `repository` open in a tab, on instant mocks; `history`
+ * must be built on `mocks`, so it reads the world the others change.
+ */
 function renderWithOpen(
   repository: KnownRepository,
-  history = instantHistory()
+  mocks = instantMocks(),
+  history = instantHistory(mocks)
 ) {
   giveElementsASize()
-  renderApp("/", {
-    repositories: instantRepositories({
-      kept: {
-        tabs: [known(repository)],
-        activePath: repository.path,
-        recents: [],
-      },
-    }),
-    history,
-  })
+  renderApp(
+    "/",
+    {
+      repositories: instantRepositories({
+        kept: {
+          tabs: [known(repository)],
+          activePath: repository.path,
+          recents: [],
+        },
+      }),
+      history,
+    },
+    mocks
+  )
   return history
 }
 
@@ -84,9 +92,10 @@ describe("HistoryView", () => {
   })
 
   it("asks for the next page when the selection nears the end", async () => {
-    const history = instantHistory()
+    const mocks = instantMocks()
+    const history = instantHistory(mocks)
     const page = vi.spyOn(history.history, "page")
-    renderWithOpen(MOCK_REPOSITORIES.gitzourite, history)
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, mocks, history)
     const list = await graph()
     list.focus()
 
@@ -159,13 +168,14 @@ describe("HistoryView", () => {
   })
 
   it("says the history failed, and tries again", async () => {
-    const history = instantHistory()
+    const mocks = instantMocks()
+    const history = instantHistory(mocks)
     const page = vi
       .spyOn(history.history, "page")
       .mockRejectedValueOnce(
         new GatewayError("failed", { details: "fatal: bad tree" })
       )
-    renderWithOpen(MOCK_REPOSITORIES.gitzourite, history)
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, mocks, history)
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Réessayer" })
@@ -176,9 +186,10 @@ describe("HistoryView", () => {
   })
 
   it("reads the history again on Refresh", async () => {
-    const history = instantHistory()
+    const mocks = instantMocks()
+    const history = instantHistory(mocks)
     const page = vi.spyOn(history.history, "page")
-    renderWithOpen(MOCK_REPOSITORIES.gitzourite, history)
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, mocks, history)
     await graph()
     const calls = page.mock.calls.length
 

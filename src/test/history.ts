@@ -1,15 +1,31 @@
 import type { HistoryOverrides } from "@/modules/history/composition"
-import { instantClock } from "@/modules/history/infrastructure/mock/mock-clock"
 import { MockCommitHistory } from "@/modules/history/infrastructure/mock/mock-commit-history"
 import { MockCommitInspector } from "@/modules/history/infrastructure/mock/mock-commit-inspector"
+import {
+  historyOf,
+  type MockHistory,
+} from "@/modules/history/infrastructure/mock/mock-history"
+import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+import type { MockEnvironment } from "@/shared/infrastructure/mock/mock-environment"
 import { vi } from "vitest"
 
-/** The history's mocks, answering at once, for UI tests. */
-export function instantHistory(): Required<HistoryOverrides> {
+/**
+ * The history's mocks on `mocks`, for a UI test that watches them: pass the
+ * same environment to renderApp, so they share its world.
+ */
+export function instantHistory({
+  world,
+  clock,
+}: MockEnvironment): Required<HistoryOverrides> {
   return {
-    history: new MockCommitHistory(instantClock),
-    inspector: new MockCommitInspector(instantClock),
+    history: new MockCommitHistory(world, clock),
+    inspector: new MockCommitInspector(world, clock),
   }
+}
+
+/** The fictional repository at `path` as it starts, read as the history. */
+export function seededHistory(path: string): MockHistory {
+  return historyOf(new MockGitWorld().repository(path))
 }
 
 /**

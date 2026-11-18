@@ -3,19 +3,15 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
-import { giveElementsASize } from "@/test/history"
+import { MOCK_UNREADABLE_FILE } from "@/shared/infrastructure/mock/mock-seed"
+import { giveElementsASize, seededHistory } from "@/test/history"
 import { renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
-
-import {
-  MOCK_UNREADABLE_FILE,
-  mockRepositoryAt,
-} from "../../infrastructure/mock/mock-repository"
 
 const { gitzourite } = MOCK_REPOSITORIES
 
 function commitTitled(subject: string) {
-  const commit = mockRepositoryAt(gitzourite.path).commits.find(
+  const commit = seededHistory(gitzourite.path).commits.find(
     (each) => each.subject === subject
   )
   if (commit === undefined) throw new Error(`no commit "${subject}"`)

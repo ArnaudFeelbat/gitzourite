@@ -3,15 +3,14 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
-import { giveElementsASize } from "@/test/history"
+import { giveElementsASize, seededHistory } from "@/test/history"
 import { renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
 
 import { shortSha } from "../../domain/commit"
-import { mockRepositoryAt } from "../../infrastructure/mock/mock-repository"
 
 const { gitzourite } = MOCK_REPOSITORIES
-const COMMITS = mockRepositoryAt(gitzourite.path).commits
+const COMMITS = seededHistory(gitzourite.path).commits
 
 function commitTitled(subject: string) {
   const commit = COMMITS.find((each) => each.subject === subject)

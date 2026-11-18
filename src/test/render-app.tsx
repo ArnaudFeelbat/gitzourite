@@ -8,18 +8,28 @@ import {
   createContainer,
   type ContainerOverrides,
 } from "@/composition/container"
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
+import {
+  createMockEnvironment,
+  type MockEnvironment,
+} from "@/shared/infrastructure/mock/mock-environment"
 
-import { instantHistory } from "./history"
 import { instantRepositories } from "./repositories"
+
+/** A fresh fictional world whose mocks answer at once, for one test. */
+export function instantMocks(): MockEnvironment {
+  return createMockEnvironment(instantClock)
+}
 
 /**
  * The whole app at `path`, on the mock adapters, as a user would see it.
- * The repositories and the history answer at once, and nothing is open
- * unless `overrides` say otherwise.
+ * Every mock answers at once, on a world of its own unless `mocks` is
+ * given, and nothing is open unless `overrides` say otherwise.
  */
 export function renderApp(
   path = "/",
-  overrides: ContainerOverrides = {}
+  overrides: ContainerOverrides = {},
+  mocks: MockEnvironment = instantMocks()
 ): ReturnType<typeof render> {
   const router = createMemoryRouter(createAppRoutes(), {
     initialEntries: [path],
@@ -28,11 +38,8 @@ export function renderApp(
     <AppProviders
       container={createContainer(
         { dataSource: "mock" },
-        {
-          repositories: instantRepositories(),
-          history: instantHistory(),
-          ...overrides,
-        }
+        { repositories: instantRepositories(), ...overrides },
+        mocks
       )}
       queryClient={createQueryClient()}
     >

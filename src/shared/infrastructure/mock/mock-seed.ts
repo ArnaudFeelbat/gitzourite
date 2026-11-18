@@ -1,35 +1,35 @@
 import { assertNever } from "@/shared/domain"
 
-import {
-  parseCommitSha,
-  type CommitSha,
-  type CommitSummary,
-  type Signature,
-} from "../../domain/commit"
-import type { ChangedFile, FileStatus } from "../../domain/commit-detail"
-import type { DiffHunk, DiffLine, FileDiff } from "../../domain/file-diff"
-import type { GitRef, HistoryHead, RepositoryRefs } from "../../domain/refs"
+import type {
+  MockCommit,
+  MockDiffHunk,
+  MockDiffLine,
+  MockFile,
+  MockFileDiff,
+  MockFileStatus,
+  MockHead,
+  MockLocalBranch,
+  MockRemoteBranch,
+  MockSignature,
+  MockTag,
+} from "./mock-git-types"
 import { seededRandom, seedOf, type Random } from "./mock-random"
 
-/** A file a mock commit changed, with the diff it shows. */
-export interface MockFile extends ChangedFile {
-  readonly diff: FileDiff
-}
-
-export interface MockCommit extends CommitSummary {
-  /** The message after the summary; empty for a one-line message. */
-  readonly body: string
-  readonly files: readonly MockFile[]
-}
-
-/** A fictional repository: its commits newest first, and its refs. */
-export interface MockRepository {
+/**
+ * A fictional repository as it starts: every commit newest first, HEAD, the
+ * branches and the tags. Immutable: a world copies it before changing it.
+ */
+export interface MockRepositorySeed {
   readonly commits: readonly MockCommit[]
-  readonly refs: RepositoryRefs
+  readonly head: MockHead
+  readonly localBranches: readonly MockLocalBranch[]
+  /** The remote-tracking branches: what the last fetch saw. */
+  readonly remoteBranches: readonly MockRemoteBranch[]
+  readonly tags: readonly MockTag[]
 }
 
 /** A diff of lines, as every non-binary mock change has. */
-type TextDiff = Extract<FileDiff, { readonly kind: "text" }>
+type TextDiff = Extract<MockFileDiff, { readonly kind: "text" }>
 
 /** The diff a real side would cut short (src-tauri/src/git/diff.rs). */
 export const MOCK_MAX_DIFF_LINES = 5000
@@ -37,11 +37,14 @@ export const MOCK_MAX_DIFF_LINES = 5000
 /** A path whose diff fails to read, so the diff's error state can be seen. */
 export const MOCK_UNREADABLE_FILE = "docs/corrompu.md"
 
+/** The remote every seeded repository was cloned from. */
+const ORIGIN = "origin"
+
 const EPOCH_SECONDS = Date.UTC(2025, 0, 6, 9) / 1000
 const MINUTE = 60
 const HOUR = 60 * MINUTE
 
-const AUTHORS: readonly Omit<Signature, "date">[] = [
+const AUTHORS: readonly Omit<MockSignature, "date">[] = [
   { name: "Camille Martin", email: "camille.martin@example.com" },
   { name: "Hugo Bernard", email: "hugo@example.com" },
   { name: "Léa Dubois", email: "lea.dubois@example.com" },
@@ -49,7 +52,7 @@ const AUTHORS: readonly Omit<Signature, "date">[] = [
   { name: "Inès Moreau", email: "ines@example.com" },
 ]
 /** Who commits a release merged on the hosting side. */
-const HOSTING_COMMITTER: Omit<Signature, "date"> = {
+const HOSTING_COMMITTER: Omit<MockSignature, "date"> = {
   name: "GitHub",
   email: "noreply@github.com",
 }
@@ -204,41 +207,44 @@ const SPECIAL_CHANGES: readonly {
 ]
 
 /** The repository name of a path: its last segment. */
-function repositoryNameOf(path: string): string {
+export function repositoryNameOf(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1)
 }
 
-// Built once per name, on first use: a few hundred commits with diffs.
-const built = new Map<string, MockRepository>()
+// Built once per name, on first use: a few hundred commits with diffs. Seeds
+// are immutable, so every world may start from the same one.
+const seeds = new Map<string, MockRepositorySeed>()
 
 /**
- * The fictional repository at `path`, chosen by its folder name as the
+ * How the fictional repository named `name` starts, chosen by name as the
  * repositories mock chooses outcomes: `brouillon` has no commit yet,
  * `lanterne` has a detached HEAD, any other name a history of its own,
  * seeded by the name.
  */
-export function mockRepositoryAt(path: string): MockRepository {
-  const name = repositoryNameOf(path)
-  const existing = built.get(name)
+export function mockSeedNamed(name: string): MockRepositorySeed {
+  const existing = seeds.get(name)
   if (existing !== undefined) {
     return existing
   }
-  const repository =
+  const seed =
     name === "brouillon"
-      ? EMPTY_REPOSITORY
+      ? EMPTY_SEED
       : simulateHistory(seedOf(name), name === "lanterne")
-  built.set(name, repository)
-  return repository
+  seeds.set(name, seed)
+  return seed
 }
 
-const EMPTY_REPOSITORY: MockRepository = {
+const EMPTY_SEED: MockRepositorySeed = {
   commits: [],
-  refs: { head: { kind: "unborn", branch: "main" }, refs: [] },
+  head: { kind: "unborn", branch: "main" },
+  localBranches: [],
+  remoteBranches: [],
+  tags: [],
 }
 
 interface Branch {
   readonly name: string
-  tip: CommitSha
+  tip: string
   remaining: number
 }
 
@@ -249,22 +255,22 @@ interface Branch {
  * Some branches stay open, ahead of or behind their remote; one exists only
  * on the remote.
  */
-function simulateHistory(seed: number, detached: boolean): MockRepository {
+function simulateHistory(seed: number, detached: boolean): MockRepositorySeed {
   const random = seededRandom(seed)
   const created: MockCommit[] = []
-  const tags: GitRef[] = []
+  const tags: MockTag[] = []
   let time = EPOCH_SECONDS
   let featureCommits = 0
   let specialsUsed = 0
 
   const commit = (
     subject: string,
-    parents: readonly CommitSha[],
+    parents: readonly string[],
     options: {
       readonly files?: readonly MockFile[]
-      readonly committer?: Omit<Signature, "date">
+      readonly committer?: Omit<MockSignature, "date">
     } = {}
-  ): CommitSha => {
+  ): string => {
     time += random.between(20 * MINUTE, 5 * HOUR)
     const date = new Date(time * 1000)
     const author = random.pick(AUTHORS)
@@ -280,7 +286,7 @@ function simulateHistory(seed: number, detached: boolean): MockRepository {
     })
     return sha
   }
-  const featureCommit = (branch: Branch): CommitSha => {
+  const featureCommit = (branch: Branch): string => {
     featureCommits += 1
     const special =
       featureCommits % 9 === 4 ? SPECIAL_CHANGES[specialsUsed] : undefined
@@ -303,7 +309,7 @@ function simulateHistory(seed: number, detached: boolean): MockRepository {
   for (let step = 0; step < 3; step += 1) {
     main = commit(`${random.pick(VERBS)} ${random.pick(TOPICS)}`, [main])
   }
-  tags.push({ kind: "tag", name: "v0.1.0", target: main })
+  tags.push({ name: "v0.1.0", target: main })
   let develop = main
   let merged = 0
   const open: Branch[] = []
@@ -321,7 +327,6 @@ function simulateHistory(seed: number, detached: boolean): MockRepository {
         files: [changed(random, "modified", "package.json")],
       })
       tags.push({
-        kind: "tag",
         name: `v0.${merged / 6 + 1}.0`,
         target: main,
       })
@@ -372,89 +377,71 @@ function simulateHistory(seed: number, detached: boolean): MockRepository {
   // What stays open: the first branch is behind its remote by two commits,
   // the second one ahead of it by one, and one branch is only on the remote.
   const [behind, ahead] = open
-  const remotes: GitRef[] = [
-    { kind: "remote-branch", name: "origin/main", target: main },
+  const remotes: MockRemoteBranch[] = [
+    { remote: ORIGIN, name: "main", tip: main },
   ]
-  const locals: GitRef[] = [
-    { kind: "local-branch", name: "main", target: main },
+  const locals: MockLocalBranch[] = [
+    { name: "main", tip: main, upstream: { remote: ORIGIN, name: "main" } },
   ]
   if (behind !== undefined) {
-    locals.push({ kind: "local-branch", name: behind.name, target: behind.tip })
+    locals.push({
+      name: behind.name,
+      tip: behind.tip,
+      upstream: { remote: ORIGIN, name: behind.name },
+    })
     let remoteTip = behind.tip
     for (let extra = 0; extra < 2; extra += 1) {
       remoteTip = featureCommit({ ...behind, tip: remoteTip })
     }
-    remotes.push({
-      kind: "remote-branch",
-      name: `origin/${behind.name}`,
-      target: remoteTip,
-    })
+    remotes.push({ remote: ORIGIN, name: behind.name, tip: remoteTip })
   }
   if (ahead !== undefined) {
-    remotes.push({
-      kind: "remote-branch",
-      name: `origin/${ahead.name}`,
-      target: ahead.tip,
-    })
+    remotes.push({ remote: ORIGIN, name: ahead.name, tip: ahead.tip })
     ahead.tip = featureCommit(ahead)
-    locals.push({ kind: "local-branch", name: ahead.name, target: ahead.tip })
+    locals.push({
+      name: ahead.name,
+      tip: ahead.tip,
+      upstream: { remote: ORIGIN, name: ahead.name },
+    })
   }
   let exported = develop
   for (let extra = 0; extra < 2; extra += 1) {
     exported = commit(`${random.pick(VERBS)} the export`, [exported])
   }
-  remotes.push({
-    kind: "remote-branch",
-    name: "origin/feat/export-pdf",
-    target: exported,
-  })
-  remotes.push({
-    kind: "remote-branch",
-    name: "origin/develop",
-    target: develop,
-  })
+  remotes.push({ remote: ORIGIN, name: "feat/export-pdf", tip: exported })
+  remotes.push({ remote: ORIGIN, name: "develop", tip: develop })
   // Local develop is ahead of origin/develop.
   for (let extra = 0; extra < 2; extra += 1) {
     develop = commit(`${random.pick(VERBS)} ${random.pick(TOPICS)}`, [develop])
   }
-  locals.push({ kind: "local-branch", name: "develop", target: develop })
+  locals.push({
+    name: "develop",
+    tip: develop,
+    upstream: { remote: ORIGIN, name: "develop" },
+  })
 
   const commits = [...created].reverse()
-  const head: HistoryHead =
+  const head: MockHead =
     detached && commits[40] !== undefined
       ? { kind: "detached", sha: commits[40].sha }
-      : { kind: "branch", name: "develop", sha: develop }
+      : { kind: "branch", name: "develop" }
   return {
     commits,
-    refs: {
-      head,
-      // Refname order, as `git for-each-ref` gives them.
-      refs: [
-        ...sortByName(locals),
-        ...sortByName(remotes),
-        ...sortByName(tags),
-      ],
-    },
+    head,
+    localBranches: locals,
+    remoteBranches: remotes,
+    tags,
   }
 }
 
-function sortByName(refs: readonly GitRef[]): readonly GitRef[] {
-  return [...refs].sort((left, right) => (left.name < right.name ? -1 : 1))
-}
-
 /** A stable, well-formed id for the `index`th commit of a repository. */
-function shaOf(seed: number, index: number): CommitSha {
+function shaOf(seed: number, index: number): string {
   const random = seededRandom(seed ^ Math.imul(index + 1, 2654435761))
-  const hex = Array.from({ length: 5 }, () =>
+  return Array.from({ length: 5 }, () =>
     Math.floor(random.next() * 2 ** 32)
       .toString(16)
       .padStart(8, "0")
   ).join("")
-  const sha = parseCommitSha(hex)
-  if (sha === null) {
-    throw new Error(`The mock made a malformed sha: ${hex}`)
-  }
-  return sha
 }
 
 /** One to four files of the code base, mostly modified. */
@@ -475,7 +462,7 @@ function ordinaryChanges(random: Random): readonly MockFile[] {
 
 function changed(
   random: Random,
-  status: FileStatus,
+  status: MockFileStatus,
   path: string,
   options: { readonly oldPath?: string; readonly lines?: number } = {}
 ): MockFile {
@@ -491,7 +478,7 @@ function changed(
   }
 }
 
-function binary(status: FileStatus, path: string): MockFile {
+function binary(status: MockFileStatus, path: string): MockFile {
   return {
     status,
     path,
@@ -506,7 +493,7 @@ function binary(status: FileStatus, path: string): MockFile {
 function huge(path: string, lineCount: number): MockFile {
   const lines = Array.from(
     { length: MOCK_MAX_DIFF_LINES },
-    (_, index): DiffLine => ({
+    (_, index): MockDiffLine => ({
       kind: "addition",
       content: `  field${index}: Scalars["String"]`,
       oldNumber: null,
@@ -535,7 +522,7 @@ function codeLines(random: Random, count: number): string[] {
 /** A plausible diff for a change of `status`. */
 function textDiff(
   random: Random,
-  status: FileStatus,
+  status: MockFileStatus,
   lineCount = random.between(4, 40)
 ): TextDiff {
   if (lineCount === 0) {
@@ -545,7 +532,7 @@ function textDiff(
     case "added":
     case "copied": {
       const lines = codeLines(random, lineCount).map(
-        (content, index): DiffLine => ({
+        (content, index): MockDiffLine => ({
           kind: "addition",
           content,
           oldNumber: null,
@@ -562,7 +549,7 @@ function textDiff(
     }
     case "deleted": {
       const lines = codeLines(random, lineCount).map(
-        (content, index): DiffLine => ({
+        (content, index): MockDiffLine => ({
           kind: "deletion",
           content,
           oldNumber: index + 1,
@@ -592,13 +579,13 @@ function textDiff(
 const CONTEXT_LINES = 3
 
 /** Hunks of context, deletions and additions, numbered on both sides. */
-function modifiedHunks(random: Random, count: number): DiffHunk[] {
+function modifiedHunks(random: Random, count: number): MockDiffHunk[] {
   let oldLine = random.between(1, 20)
   let newLine = oldLine
   return Array.from({ length: count }, () => {
     const deleted = random.between(0, 4)
     const added = random.between(deleted === 0 ? 1 : 0, 6)
-    const lines: DiffLine[] = []
+    const lines: MockDiffLine[] = []
     const context = () => {
       lines.push({
         kind: "context",

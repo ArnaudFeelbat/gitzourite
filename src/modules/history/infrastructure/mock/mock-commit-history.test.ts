@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest"
 
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
+import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+import { seededHistory } from "@/test/history"
+
 import { parseRepositoryPath } from "@/modules/repositories/domain/path"
 import type { RepositoryPath } from "@/modules/repositories"
 
 import { describeCommitHistoryContract } from "../../application/ports/commit-history.contract"
 import { layoutGraph } from "../../domain/lane-layout"
 import { DEFAULT_HISTORY_QUERY } from "../../domain/history-query"
-import { instantClock } from "./mock-clock"
 import {
   MOCK_FAILING_SEARCH,
   MOCK_PAGE_SIZE,
   MockCommitHistory,
 } from "./mock-commit-history"
-import { mockRepositoryAt, type MockRepository } from "./mock-repository"
+import type { MockHistory } from "./mock-history"
 
 function repositoryPath(name: string): RepositoryPath {
   const path = parseRepositoryPath(`/Users/vous/Projets/${name}`)
@@ -22,22 +25,22 @@ function repositoryPath(name: string): RepositoryPath {
 
 const GITZOURITE = repositoryPath("gitzourite")
 
-function commitTitled(repository: MockRepository, subject: string) {
+function commitTitled(repository: MockHistory, subject: string) {
   const commit = repository.commits.find((each) => each.subject === subject)
   if (commit === undefined) throw new Error(`no commit "${subject}"`)
   return commit
 }
 
-function remoteTip(repository: MockRepository, name: string) {
+function remoteTip(repository: MockHistory, name: string) {
   const ref = repository.refs.refs.find((each) => each.name === name)
   if (ref === undefined) throw new Error(`no ref ${name}`)
   return ref.target
 }
 
 describeCommitHistoryContract(() => {
-  const repository = mockRepositoryAt(GITZOURITE)
+  const repository = seededHistory(GITZOURITE)
   return {
-    history: new MockCommitHistory(instantClock),
+    history: new MockCommitHistory(new MockGitWorld(), instantClock),
     repository: GITZOURITE,
     empty: repositoryPath("brouillon"),
     remoteOnly: remoteTip(repository, "origin/feat/export-pdf"),
@@ -50,23 +53,23 @@ describeCommitHistoryContract(() => {
 })
 
 describe("MockCommitHistory", () => {
-  const history = new MockCommitHistory(instantClock)
+  const history = new MockCommitHistory(new MockGitWorld(), instantClock)
 
   it("holds a few hundred commits, so paging and scrolling are exercised", () => {
-    const { commits } = mockRepositoryAt(GITZOURITE)
+    const { commits } = seededHistory(GITZOURITE)
 
     expect(commits.length).toBeGreaterThan(MOCK_PAGE_SIZE)
     expect(commits.length).toBeLessThan(MOCK_PAGE_SIZE * 3)
   })
 
   it("is the same history on every run", () => {
-    expect(mockRepositoryAt(GITZOURITE).commits[0]?.sha).toBe(
-      mockRepositoryAt(repositoryPath("gitzourite")).commits[0]?.sha
+    expect(seededHistory(GITZOURITE).commits[0]?.sha).toBe(
+      seededHistory(repositoryPath("gitzourite")).commits[0]?.sha
     )
   })
 
   it("lists children before their parents, as git log does", () => {
-    const { commits } = mockRepositoryAt(GITZOURITE)
+    const { commits } = seededHistory(GITZOURITE)
     const position = new Map(
       commits.map((commit, index) => [commit.sha, index])
     )
@@ -79,7 +82,7 @@ describe("MockCommitHistory", () => {
   })
 
   it("has merges, an octopus merge, tags and remote branches", () => {
-    const { commits, refs } = mockRepositoryAt(GITZOURITE)
+    const { commits, refs } = seededHistory(GITZOURITE)
 
     expect(commits.some((commit) => commit.parents.length === 2)).toBe(true)
     expect(commits.some((commit) => commit.parents.length === 4)).toBe(true)
@@ -105,7 +108,7 @@ describe("MockCommitHistory", () => {
   })
 
   it("puts the commit an id prefix names first", async () => {
-    const { commits } = mockRepositoryAt(GITZOURITE)
+    const { commits } = seededHistory(GITZOURITE)
     const named = commits[100]
     if (named === undefined) throw new Error("fixture")
 
@@ -153,6 +156,7 @@ describe("MockCommitHistory", () => {
   it("takes the time it is given", async () => {
     const waits: number[] = []
     const slow = new MockCommitHistory(
+      new MockGitWorld(),
       {
         sleep: (milliseconds) => {
           waits.push(milliseconds)

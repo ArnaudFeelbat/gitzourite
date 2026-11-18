@@ -1,0 +1,103 @@
+import type { MockGitRepository } from "@/shared/infrastructure/mock/mock-git-world"
+import type {
+  MockCommit as WorldCommit,
+  MockHead,
+} from "@/shared/infrastructure/mock/mock-git-types"
+import { assertNever } from "@/shared/domain"
+
+import {
+  parseCommitSha,
+  type CommitSha,
+  type CommitSummary,
+} from "../../domain/commit"
+import type { ChangedFile } from "../../domain/commit-detail"
+import type { FileDiff } from "../../domain/file-diff"
+import type { GitRef, HistoryHead, RepositoryRefs } from "../../domain/refs"
+
+/** A file a mock commit changed, with the diff it shows. */
+export interface MockFile extends ChangedFile {
+  readonly diff: FileDiff
+}
+
+export interface MockCommit extends CommitSummary {
+  /** The message after the summary; empty for a one-line message. */
+  readonly body: string
+  readonly files: readonly MockFile[]
+}
+
+/** A fictional repository as the history reads it. */
+export interface MockHistory {
+  readonly commits: readonly MockCommit[]
+  readonly refs: RepositoryRefs
+}
+
+/** A world's sha, which the world makes well-formed. */
+export function mockSha(text: string): CommitSha {
+  const sha = parseCommitSha(text)
+  if (sha === null) {
+    throw new Error(`The mock world made a malformed sha: ${text}`)
+  }
+  return sha
+}
+
+function commitOf(commit: WorldCommit): MockCommit {
+  return {
+    ...commit,
+    sha: mockSha(commit.sha),
+    parents: commit.parents.map(mockSha),
+  }
+}
+
+function headOf(head: MockHead, sha: string | null): HistoryHead {
+  switch (head.kind) {
+    case "branch":
+      return sha === null
+        ? { kind: "unborn", branch: head.name }
+        : { kind: "branch", name: head.name, sha: mockSha(sha) }
+    case "detached":
+      return { kind: "detached", sha: mockSha(head.sha) }
+    case "unborn":
+      return head
+    default:
+      return assertNever(head)
+  }
+}
+
+/** HEAD, then the branches and tags in refname order, as Rust reads them. */
+export function refsOf(repository: MockGitRepository): RepositoryRefs {
+  const refs: GitRef[] = [
+    ...repository.localBranches.map(({ name, tip }): GitRef => ({
+      kind: "local-branch",
+      name,
+      target: mockSha(tip),
+    })),
+    ...repository.remoteBranches.map(({ remote, name, tip }): GitRef => ({
+      kind: "remote-branch",
+      name: `${remote}/${name}`,
+      target: mockSha(tip),
+    })),
+    ...repository.tags.map(({ name, target }): GitRef => ({
+      kind: "tag",
+      name,
+      target: mockSha(target),
+    })),
+  ]
+  return { head: headOf(repository.head, repository.headSha), refs }
+}
+
+/** The commit `sha` of the repository, in the history's words. */
+export function mockCommitOf(
+  repository: MockGitRepository,
+  sha: CommitSha
+): MockCommit | null {
+  const commit = repository.commit(sha)
+  return commit === undefined ? null : commitOf(commit)
+}
+
+/** Every commit of the repository, newest first, and its refs. */
+export function historyOf(repository: MockGitRepository): MockHistory {
+  return {
+    commits: repository.commits.map(commitOf),
+    refs: refsOf(repository),
+  }
+}

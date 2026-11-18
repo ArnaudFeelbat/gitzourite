@@ -9,6 +9,11 @@ import {
   type RepositoryServices,
 } from "@/modules/repositories/composition"
 
+import {
+  createMockEnvironment,
+  type MockEnvironment,
+} from "@/shared/infrastructure/mock/mock-environment"
+
 import type { AppConfig, DataSource } from "./config"
 
 /**
@@ -31,11 +36,15 @@ export interface ContainerOverrides {
 
 export function createContainer(
   config: AppConfig,
-  overrides: ContainerOverrides = {}
+  overrides: ContainerOverrides = {},
+  // One fictional world for every module's mocks, so what one changes the
+  // others show. Unused, and cheap, on the Tauri side: repositories are
+  // built on first use.
+  mocks: MockEnvironment = createMockEnvironment()
 ): Container {
   return {
     dataSource: config.dataSource,
     repositories: createRepositoryServices(config, overrides.repositories),
-    history: createHistoryServices(config, overrides.history),
+    history: createHistoryServices(config, overrides.history, mocks),
   }
 }

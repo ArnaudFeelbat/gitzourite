@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest"
 
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
+import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+import {
+  MOCK_MAX_DIFF_LINES,
+  MOCK_UNREADABLE_FILE,
+} from "@/shared/infrastructure/mock/mock-seed"
+import { seededHistory } from "@/test/history"
+
 import type { RepositoryPath } from "@/modules/repositories"
 import { parseRepositoryPath } from "@/modules/repositories/domain/path"
 
 import { describeCommitInspectorContract } from "../../application/ports/commit-inspector.contract"
 import { parseCommitSha } from "../../domain/commit"
-import { instantClock } from "./mock-clock"
 import { MockCommitInspector } from "./mock-commit-inspector"
-import {
-  MOCK_MAX_DIFF_LINES,
-  MOCK_UNREADABLE_FILE,
-  mockRepositoryAt,
-} from "./mock-repository"
 
 function repositoryPath(name: string): RepositoryPath {
   const path = parseRepositoryPath(`/Users/vous/Projets/${name}`)
@@ -22,7 +24,7 @@ function repositoryPath(name: string): RepositoryPath {
 const GITZOURITE = repositoryPath("gitzourite")
 
 function commitTitled(subject: string) {
-  const commit = mockRepositoryAt(GITZOURITE).commits.find(
+  const commit = seededHistory(GITZOURITE).commits.find(
     (each) => each.subject === subject
   )
   if (commit === undefined) throw new Error(`no commit "${subject}"`)
@@ -33,7 +35,7 @@ describeCommitInspectorContract(() => {
   const unknown = parseCommitSha("0".repeat(40))
   if (unknown === null) throw new Error("fixture")
   return {
-    inspector: new MockCommitInspector(instantClock),
+    inspector: new MockCommitInspector(new MockGitWorld(), instantClock),
     repository: GITZOURITE,
     sha: commitTitled("Add the application logo").sha,
     textFile: "index.html",
@@ -43,7 +45,7 @@ describeCommitInspectorContract(() => {
 })
 
 describe("MockCommitInspector", () => {
-  const inspector = new MockCommitInspector(instantClock)
+  const inspector = new MockCommitInspector(new MockGitWorld(), instantClock)
 
   it("shows a rename with its old path", async () => {
     const detail = await inspector.detail(

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
+import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+
 import { createHistoryServices } from "./composition"
-import { instantClock } from "./infrastructure/mock/mock-clock"
 import { MockCommitHistory } from "./infrastructure/mock/mock-commit-history"
 import { MockCommitInspector } from "./infrastructure/mock/mock-commit-inspector"
 import { TauriCommitHistory } from "./infrastructure/tauri/tauri-commit-history"
@@ -23,7 +25,7 @@ describe("createHistoryServices", () => {
   })
 
   it("lets a test replace an adapter", () => {
-    const history = new MockCommitHistory(instantClock)
+    const history = new MockCommitHistory(new MockGitWorld(), instantClock)
 
     expect(
       createHistoryServices({ dataSource: "mock" }, { history }).history

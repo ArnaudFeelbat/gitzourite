@@ -1,0 +1,135 @@
+import { assertNever } from "@/shared/domain"
+
+import type {
+  MockCommit,
+  MockHead,
+  MockLocalBranch,
+  MockRemoteBranch,
+  MockTag,
+} from "./mock-git-types"
+import {
+  mockSeedNamed,
+  repositoryNameOf,
+  type MockRepositorySeed,
+} from "./mock-seed"
+
+function byName<Ref extends { readonly name: string }>(
+  left: Ref,
+  right: Ref
+): number {
+  return left.name < right.name ? -1 : left.name > right.name ? 1 : 0
+}
+
+/** A remote branch's short name, `origin/feat/x`, also its sort key. */
+function remoteRefName({ remote, name }: MockRemoteBranch): string {
+  return `${remote}/${name}`
+}
+
+function byRemoteRefName(
+  left: MockRemoteBranch,
+  right: MockRemoteBranch
+): number {
+  return byName({ name: remoteRefName(left) }, { name: remoteRefName(right) })
+}
+
+/**
+ * One fictional repository as it is now. Every module's mock reads and
+ * changes the same one through its world, so a branch created by one shows
+ * in the others. Lists come in refname order, as `git for-each-ref` gives
+ * them.
+ */
+export class MockGitRepository {
+  readonly #commits: readonly MockCommit[]
+  readonly #bySha: Map<string, MockCommit>
+  readonly #head: MockHead
+  readonly #localBranches: Map<string, MockLocalBranch>
+  // Keyed by "remote/name".
+  readonly #remoteBranches: Map<string, MockRemoteBranch>
+  readonly #tags: readonly MockTag[]
+
+  constructor(seed: MockRepositorySeed) {
+    this.#commits = [...seed.commits]
+    this.#bySha = new Map(seed.commits.map((commit) => [commit.sha, commit]))
+    this.#head = seed.head
+    this.#localBranches = new Map(
+      seed.localBranches.map((branch) => [branch.name, branch])
+    )
+    this.#remoteBranches = new Map(
+      seed.remoteBranches.map((branch) => [remoteRefName(branch), branch])
+    )
+    this.#tags = [...seed.tags].sort(byName)
+  }
+
+  /** Every commit the repository holds, newest first. */
+  get commits(): readonly MockCommit[] {
+    return this.#commits
+  }
+
+  commit(sha: string): MockCommit | undefined {
+    return this.#bySha.get(sha)
+  }
+
+  get head(): MockHead {
+    return this.#head
+  }
+
+  /** The commit HEAD resolves to, or null on an unborn branch. */
+  get headSha(): string | null {
+    switch (this.#head.kind) {
+      case "branch":
+        return this.#localBranches.get(this.#head.name)?.tip ?? null
+      case "detached":
+        return this.#head.sha
+      case "unborn":
+        return null
+      default:
+        return assertNever(this.#head)
+    }
+  }
+
+  get localBranches(): readonly MockLocalBranch[] {
+    return [...this.#localBranches.values()].sort(byName)
+  }
+
+  get remoteBranches(): readonly MockRemoteBranch[] {
+    return [...this.#remoteBranches.values()].sort(byRemoteRefName)
+  }
+
+  get tags(): readonly MockTag[] {
+    return this.#tags
+  }
+
+  /** The commits reachable from `tips`, their own included. */
+  reachableFrom(tips: Iterable<string>): ReadonlySet<string> {
+    const reachable = new Set<string>()
+    const pending = [...tips]
+    for (let sha = pending.pop(); sha !== undefined; sha = pending.pop()) {
+      if (!reachable.has(sha)) {
+        reachable.add(sha)
+        pending.push(...(this.#bySha.get(sha)?.parents ?? []))
+      }
+    }
+    return reachable
+  }
+}
+
+/**
+ * The fictional machine's repositories, by folder name, each built from its
+ * seed on first use. One world per container: what one test changes, the
+ * next never sees.
+ */
+export class MockGitWorld {
+  readonly #repositories = new Map<string, MockGitRepository>()
+
+  /** The fictional repository at `path`, chosen by its folder name. */
+  repository(path: string): MockGitRepository {
+    const name = repositoryNameOf(path)
+    const existing = this.#repositories.get(name)
+    if (existing !== undefined) {
+      return existing
+    }
+    const repository = new MockGitRepository(mockSeedNamed(name))
+    this.#repositories.set(name, repository)
+    return repository
+  }
+}

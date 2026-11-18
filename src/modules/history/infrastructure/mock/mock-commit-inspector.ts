@@ -5,12 +5,11 @@ import type { CommitInspector } from "../../application/ports/commit-inspector"
 import type { CommitSha } from "../../domain/commit"
 import type { CommitDetail } from "../../domain/commit-detail"
 import type { DiffRequest, FileDiff } from "../../domain/file-diff"
-import type { MockClock } from "./mock-clock"
-import {
-  MOCK_UNREADABLE_FILE,
-  mockRepositoryAt,
-  type MockCommit,
-} from "./mock-repository"
+import type { MockClock } from "@/shared/infrastructure/mock/mock-clock"
+import type { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+import { MOCK_UNREADABLE_FILE } from "@/shared/infrastructure/mock/mock-seed"
+
+import { mockCommitOf, type MockCommit } from "./mock-history"
 
 export interface MockInspectorLatency {
   readonly detail: number
@@ -24,10 +23,16 @@ export const MOCK_INSPECTOR_LATENCY: MockInspectorLatency = {
 
 /** The fictional repositories' commits, looked at closely. */
 export class MockCommitInspector implements CommitInspector {
+  readonly #world: MockGitWorld
   readonly #clock: MockClock
   readonly #latency: MockInspectorLatency
 
-  constructor(clock: MockClock, latency = MOCK_INSPECTOR_LATENCY) {
+  constructor(
+    world: MockGitWorld,
+    clock: MockClock,
+    latency = MOCK_INSPECTOR_LATENCY
+  ) {
+    this.#world = world
     this.#clock = clock
     this.#latency = latency
   }
@@ -37,7 +42,7 @@ export class MockCommitInspector implements CommitInspector {
     sha: CommitSha
   ): Promise<CommitDetail> {
     await this.#clock.sleep(this.#latency.detail)
-    const commit = findCommit(repository, sha)
+    const commit = this.#findCommit(repository, sha)
     return {
       sha: commit.sha,
       parents: commit.parents,
@@ -69,22 +74,20 @@ export class MockCommitInspector implements CommitInspector {
         details: `fatal: unable to read blob for '${path}' (simulated)`,
       })
     }
-    const file = findCommit(repository, sha).files.find(
+    const file = this.#findCommit(repository, sha).files.find(
       (changed) => changed.path === path
     )
     // Git diffs a path the commit did not change into nothing.
     return file?.diff ?? { kind: "text", hunks: [], truncated: false }
   }
-}
 
-function findCommit(repository: RepositoryPath, sha: CommitSha): MockCommit {
-  const commit = mockRepositoryAt(repository).commits.find(
-    (candidate) => candidate.sha === sha
-  )
-  if (commit === undefined) {
-    throw new GatewayError("not-found", {
-      details: `fatal: bad object ${sha}`,
-    })
+  #findCommit(repository: RepositoryPath, sha: CommitSha): MockCommit {
+    const commit = mockCommitOf(this.#world.repository(repository), sha)
+    if (commit === null) {
+      throw new GatewayError("not-found", {
+        details: `fatal: bad object ${sha}`,
+      })
+    }
+    return commit
   }
-  return commit
 }

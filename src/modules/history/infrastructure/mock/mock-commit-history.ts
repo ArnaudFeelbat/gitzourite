@@ -5,12 +5,15 @@ import type { CommitHistory } from "../../application/ports/commit-history"
 import type { CommitSha, CommitSummary } from "../../domain/commit"
 import type { HistoryPage, HistoryQuery } from "../../domain/history-query"
 import type { RepositoryRefs } from "../../domain/refs"
-import type { MockClock } from "./mock-clock"
+import type { MockClock } from "@/shared/infrastructure/mock/mock-clock"
+import type { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+
 import {
-  mockRepositoryAt,
+  historyOf,
+  refsOf,
   type MockCommit,
-  type MockRepository,
-} from "./mock-repository"
+  type MockHistory,
+} from "./mock-history"
 
 /** As src-tauri/src/git/history.rs pages. */
 export const MOCK_PAGE_SIZE = 200
@@ -33,10 +36,16 @@ const SHA_PREFIX = /^[0-9a-f]{4,64}$/
 
 /** The fictional repositories' histories, read as the Rust side reads them. */
 export class MockCommitHistory implements CommitHistory {
+  readonly #world: MockGitWorld
   readonly #clock: MockClock
   readonly #latency: MockHistoryLatency
 
-  constructor(clock: MockClock, latency = MOCK_HISTORY_LATENCY) {
+  constructor(
+    world: MockGitWorld,
+    clock: MockClock,
+    latency = MOCK_HISTORY_LATENCY
+  ) {
+    this.#world = world
     this.#clock = clock
     this.#latency = latency
   }
@@ -53,7 +62,10 @@ export class MockCommitHistory implements CommitHistory {
         details: "fatal: unable to read tree 3f2a9c1 (simulated)",
       })
     }
-    const selected = selectedCommits(mockRepositoryAt(repository), query)
+    const selected = selectedCommits(
+      historyOf(this.#world.repository(repository)),
+      query
+    )
     const matching = text === "" ? selected : search(selected, text)
     const page = matching.slice(skip, skip + MOCK_PAGE_SIZE)
     return {
@@ -64,7 +76,7 @@ export class MockCommitHistory implements CommitHistory {
 
   async refs(repository: RepositoryPath): Promise<RepositoryRefs> {
     await this.#clock.sleep(this.#latency.refs)
-    return mockRepositoryAt(repository).refs
+    return refsOf(this.#world.repository(repository))
   }
 }
 
@@ -83,7 +95,7 @@ function summaryOf({
  * branches and tags the query follows, newest first.
  */
 function selectedCommits(
-  { commits, refs }: MockRepository,
+  { commits, refs }: MockHistory,
   query: HistoryQuery
 ): readonly MockCommit[] {
   const bySha = new Map(commits.map((commit) => [commit.sha, commit]))

@@ -1,0 +1,89 @@
+// The fictional git world's vocabulary. Plain strings and structures, not
+// a module's domain types: shared/ never imports a module, so each module's
+// mock adapter maps these to its own domain (branding a sha with its parser).
+
+export interface MockSignature {
+  readonly name: string
+  readonly email: string
+  readonly date: Date
+}
+
+export type MockFileStatus =
+  "added" | "modified" | "deleted" | "renamed" | "copied" | "type-changed"
+
+export interface MockDiffLine {
+  readonly kind: "context" | "addition" | "deletion"
+  readonly content: string
+  readonly oldNumber: number | null
+  readonly newNumber: number | null
+  readonly noNewline: boolean
+}
+
+export interface MockDiffHunk {
+  readonly header: string
+  readonly lines: readonly MockDiffLine[]
+}
+
+export type MockFileDiff =
+  | { readonly kind: "binary" }
+  | {
+      readonly kind: "text"
+      readonly hunks: readonly MockDiffHunk[]
+      readonly truncated: boolean
+    }
+
+/** A file a commit changed against its first parent, with its diff. */
+export interface MockFile {
+  readonly status: MockFileStatus
+  readonly path: string
+  readonly oldPath: string | null
+  /** Null for a binary file. */
+  readonly additions: number | null
+  readonly deletions: number | null
+  readonly diff: MockFileDiff
+}
+
+export interface MockCommit {
+  /** 40 lowercase hex digits. */
+  readonly sha: string
+  /** The first parent first; none for a root commit. */
+  readonly parents: readonly string[]
+  readonly author: MockSignature
+  readonly committer: MockSignature
+  readonly subject: string
+  /** The message after the summary; empty for a one-line message. */
+  readonly body: string
+  readonly files: readonly MockFile[]
+}
+
+export type MockHead =
+  | { readonly kind: "branch"; readonly name: string }
+  | { readonly kind: "detached"; readonly sha: string }
+  | { readonly kind: "unborn"; readonly branch: string }
+
+/** The remote branch a local branch tracks: `origin` and `feat/x`. */
+export interface MockUpstream {
+  readonly remote: string
+  readonly name: string
+}
+
+export interface MockLocalBranch {
+  readonly name: string
+  readonly tip: string
+  readonly upstream: MockUpstream | null
+}
+
+/**
+ * A remote branch: as a remote-tracking ref of the repository (what the
+ * last fetch saw), or as the remote's own branch (what a fetch would see).
+ */
+export interface MockRemoteBranch {
+  readonly remote: string
+  readonly name: string
+  readonly tip: string
+}
+
+export interface MockTag {
+  readonly name: string
+  readonly target: string
+}
