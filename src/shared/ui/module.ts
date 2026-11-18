@@ -107,4 +107,16 @@ export interface GitZouriteModule {
    * module adding any, the graph opens no menu.
    */
   readonly useCommitMenuActions?: () => CommitMenuActions
+  /**
+   * What the module shows in the work in progress's panel, above the
+   * working copy's own lists, for the repository shown. It renders nothing
+   * when it has nothing to say; the panel works the same with none.
+   */
+  readonly WorkInProgressSection?: ComponentType
+  /**
+   * A bar the shell shows above the centre screen while a repository is
+   * open, for what needs the user whatever the screen: an operation
+   * stopped on conflicts. It renders nothing when all is well.
+   */
+  readonly Banner?: ComponentType
 }

@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
 import { remoteBranchLabel } from "@/modules/branches"
+import { useSelectPinnedRow } from "@/modules/history"
 import {
   useActiveRepository,
   type RepositoryPath,
 } from "@/modules/repositories"
+import { WIP_ROW } from "@/modules/working-copy"
 import { assertNever } from "@/shared/domain"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
@@ -26,6 +28,8 @@ import {
   type OnRepository,
 } from "../hooks/use-dialog-request"
 import { usePullCurrent } from "../hooks/use-pull-current"
+import { useResolution } from "../hooks/use-resolution"
+import { AbortDialog, type AbortSubject } from "./abort-dialog"
 import {
   CherryPickDialog,
   type CherryPickSelection,
@@ -47,9 +51,10 @@ type PullOrder = {
 
 /**
  * The integration's operations on the repository shown, for the branch
- * and commit menus, the toolbar and the palette alike, and the dialogs they open. Each
- * says how it went in a toast, and reads the repository again in every
- * module once it changed it.
+ * and commit menus, the toolbar, the conflicts' banner and section and the
+ * palette alike, and the dialogs they open. Each says how it went in a
+ * toast, and reads the repository again in every module once it changed
+ * it.
  */
 export function IntegrationProvider({
   children,
@@ -64,6 +69,9 @@ export function IntegrationProvider({
   const merging = useDialogRequest<OnRepository<MergeRequest>>()
   const pullingInto = useDialogRequest<OnRepository<PullIntoStart>>()
   const cherryPicking = useDialogRequest<OnRepository<CherryPickSelection>>()
+  const aborting = useDialogRequest<OnRepository<AbortSubject>>()
+  const resolution = useResolution()
+  const selectPinned = useSelectPinnedRow()
   // The toolbar's mode for the session: not kept across launches.
   const [pullMode, setPullMode] = useState<PullMode>(DEFAULT_PULL_MODE)
 
@@ -152,6 +160,38 @@ export function IntegrationProvider({
         })
       }
     },
+    showConflicts: () => {
+      if (repository !== null) {
+        selectPinned(repository.path, WIP_ROW)
+      }
+    },
+    openInEditor: (path) => {
+      if (repository !== null) {
+        resolution.openInEditor({ repository: repository.path, path })
+      }
+    },
+    markResolved: (path) => {
+      if (repository !== null) {
+        resolution.markResolved({ repository: repository.path, path })
+      }
+    },
+    continueOperation: (operation) => {
+      if (repository !== null) {
+        resolution.continueOperation({
+          repository: repository.path,
+          operation,
+        })
+      }
+    },
+    startAbort: (operation) => {
+      if (repository !== null) {
+        aborting.show({
+          repository: repository.path,
+          subject: { operation, into: currentBranchOf(repository.head) },
+        })
+      }
+    },
+    resolving: resolution.resolving,
   }
 
   return (
@@ -165,6 +205,16 @@ export function IntegrationProvider({
         onPull={pullInto}
       />
       <CherryPickDialog dialog={cherryPicking} />
+      <AbortDialog
+        dialog={aborting}
+        running={resolution.resolving?.kind === "abort"}
+        onAbort={({ repository: path, subject }) => {
+          resolution.abort(
+            { repository: path, operation: subject.operation },
+            aborting.close
+          )
+        }}
+      />
     </IntegrationActionsContext>
   )
 }

@@ -18,7 +18,10 @@
   },
   "palette": {
     "heading": "Integration",
-    "merge": "Merge a branch…"
+    "merge": "Merge a branch…",
+    "continue": "Continue the {{operation}}",
+    "abort": "Abort the {{operation}}…",
+    "showConflicts": "Show conflicts"
   },
   "merge": {
     "title": "Merge {{source}} into {{into}}",
@@ -144,6 +147,60 @@
     },
     "failure": {
       "wouldOverwrite": "Cannot cherry-pick: your local changes would be overwritten. Commit them first."
+    }
+  },
+  "conflicts": {
+    "title": {
+      "merge": "Merge in progress",
+      "squash-merge": "Squash merge in progress",
+      "cherry-pick": "Cherry-pick in progress",
+      "rebase": "Rebase in progress",
+      "revert": "Revert in progress"
+    },
+    "idleTitle": "Unmerged files",
+    "idle": "No operation in progress: mark them resolved once fixed.",
+    "count_one": "{{count}} conflicted file",
+    "count_other": "{{count}} conflicted files",
+    "noneLeft": "No conflicted file left: continue the {{operation}}.",
+    "show": "Show conflicts",
+    "heading": "Resolve conflicts",
+    "reading": "Reading the operation in progress…",
+    "failed": "The operation in progress could not be read.",
+    "retry": "Retry",
+    "kind": {
+      "both-deleted": "deleted on both sides",
+      "added-by-us": "added on our side",
+      "deleted-by-them": "deleted on their side",
+      "added-by-them": "added on their side",
+      "deleted-by-us": "deleted on our side",
+      "both-added": "added on both sides",
+      "both-modified": "modified on both sides"
+    },
+    "open": "Open {{path}} in the editor",
+    "openHint": "Open in the editor",
+    "openFailed": "{{path}} could not be opened in the editor.",
+    "markResolved": "Mark {{path}} resolved",
+    "markResolvedHint": "Mark resolved: the file is staged as it is.",
+    "notConflicted": "{{path}} is no longer conflicted: nothing to mark."
+  },
+  "resolve": {
+    "continue": "Continue",
+    "abort": "Abort",
+    "running": "An action on the operation in progress has not finished.",
+    "noOperation": "No operation is in progress: nothing to continue.",
+    "unmerged_one": "Mark the conflicted file resolved first.",
+    "unmerged_other": "Mark the {{count}} conflicted files resolved first.",
+    "done": "The {{operation}} is complete.",
+    "conflicted_one": "The {{operation}} stopped on {{count}} conflict: resolve it, then continue.",
+    "conflicted_other": "The {{operation}} stopped on {{count}} conflicts: resolve them, then continue.",
+    "nothingToCommit": "Nothing to commit: the resolved files bring no change. Edit them, or abort the {{operation}}.",
+    "aborted": "The {{operation}} is aborted.",
+    "nothingToAbort": "No operation is in progress: nothing to abort.",
+    "abortDialog": {
+      "title": "Abort the {{operation}}?",
+      "description": "The changes it brought and your conflict resolutions are discarded; {{into}} goes back to where it was before the {{operation}}.",
+      "cancel": "Cancel",
+      "confirm": "Abort the {{operation}}"
     }
   }
 }

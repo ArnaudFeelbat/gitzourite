@@ -17,7 +17,7 @@
     "count": "{{formattedCount}}",
     "noUnstaged": "No change to stage.",
     "noStaged": "Nothing is staged: stage the files to commit.",
-    "conflictedHint": "These files are unmerged: they are not staged here. Resolve them in your editor; the integration will mark them resolved.",
+    "conflictedHint": "These files are unmerged: they are not staged here. Resolve them in your editor, then mark them resolved in the Resolve conflicts section above.",
     "stageAll": "Stage all",
     "unstageAll": "Unstage all",
     "stage": "Stage {{path}}",

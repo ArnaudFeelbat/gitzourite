@@ -1,5 +1,7 @@
 import type { GitZouriteModule } from "@/shared/ui/module"
 
+import { ConflictsBanner } from "./ui/components/conflicts-banner"
+import { ConflictsSection } from "./ui/components/conflicts-section"
 import { IntegrationProvider } from "./ui/components/integration-provider"
 import { useIntegrationRefresh } from "./ui/hooks/use-integration"
 import { useIntegrationBranchMenuActions } from "./ui/hooks/use-integration-branch-menu-actions"
@@ -14,4 +16,6 @@ export const integrationModule: GitZouriteModule = {
   useRefresh: useIntegrationRefresh,
   useBranchMenuActions: useIntegrationBranchMenuActions,
   useCommitMenuActions: useIntegrationCommitMenuActions,
+  WorkInProgressSection: ConflictsSection,
+  Banner: ConflictsBanner,
 }

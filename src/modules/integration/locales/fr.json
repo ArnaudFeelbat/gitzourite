@@ -18,7 +18,10 @@
   },
   "palette": {
     "heading": "Intégration",
-    "merge": "Merger une branche…"
+    "merge": "Merger une branche…",
+    "continue": "Continuer le {{operation}}",
+    "abort": "Abandonner le {{operation}}…",
+    "showConflicts": "Voir les conflits"
   },
   "merge": {
     "title": "Merger {{source}} dans {{into}}",
@@ -144,6 +147,60 @@
     },
     "failure": {
       "wouldOverwrite": "Cherry-pick impossible : vos modifications locales seraient écrasées. Commitez-les d’abord."
+    }
+  },
+  "conflicts": {
+    "title": {
+      "merge": "Merge en cours",
+      "squash-merge": "Squash merge en cours",
+      "cherry-pick": "Cherry-pick en cours",
+      "rebase": "Rebase en cours",
+      "revert": "Revert en cours"
+    },
+    "idleTitle": "Fichiers non mergés",
+    "idle": "Aucune opération en cours : marquez-les résolus une fois corrigés.",
+    "count_one": "{{count}} fichier en conflit",
+    "count_other": "{{count}} fichiers en conflit",
+    "noneLeft": "Aucun fichier en conflit : continuez le {{operation}}.",
+    "show": "Voir les conflits",
+    "heading": "Résoudre les conflits",
+    "reading": "Lecture de l’opération en cours…",
+    "failed": "L’opération en cours n’a pas pu être lue.",
+    "retry": "Réessayer",
+    "kind": {
+      "both-deleted": "supprimé des deux côtés",
+      "added-by-us": "ajouté de notre côté",
+      "deleted-by-them": "supprimé de leur côté",
+      "added-by-them": "ajouté de leur côté",
+      "deleted-by-us": "supprimé de notre côté",
+      "both-added": "ajouté des deux côtés",
+      "both-modified": "modifié des deux côtés"
+    },
+    "open": "Ouvrir {{path}} dans l’éditeur",
+    "openHint": "Ouvrir dans l’éditeur",
+    "openFailed": "{{path}} n’a pas pu être ouvert dans l’éditeur.",
+    "markResolved": "Marquer {{path}} comme résolu",
+    "markResolvedHint": "Marquer comme résolu : le fichier est stagé tel qu’il est.",
+    "notConflicted": "{{path}} n’est plus en conflit : rien à marquer."
+  },
+  "resolve": {
+    "continue": "Continuer",
+    "abort": "Abandonner",
+    "running": "Une action sur l’opération en cours n’est pas terminée.",
+    "noOperation": "Aucune opération n’est en cours : rien à continuer.",
+    "unmerged_one": "Marquez d’abord le fichier en conflit comme résolu.",
+    "unmerged_other": "Marquez d’abord les {{count}} fichiers en conflit comme résolus.",
+    "done": "Le {{operation}} est terminé.",
+    "conflicted_one": "Le {{operation}} s’est arrêté sur {{count}} conflit : résolvez-le, puis continuez.",
+    "conflicted_other": "Le {{operation}} s’est arrêté sur {{count}} conflits : résolvez-les, puis continuez.",
+    "nothingToCommit": "Rien à commiter : les fichiers résolus n’apportent aucun changement. Modifiez-les, ou abandonnez le {{operation}}.",
+    "aborted": "Le {{operation}} est abandonné.",
+    "nothingToAbort": "Aucune opération n’est en cours : rien à abandonner.",
+    "abortDialog": {
+      "title": "Abandonner le {{operation}} ?",
+      "description": "Les changements qu’il a apportés et vos résolutions de conflits sont perdus ; {{into}} revient à son état d’avant le {{operation}}.",
+      "cancel": "Annuler",
+      "confirm": "Abandonner le {{operation}}"
     }
   }
 }

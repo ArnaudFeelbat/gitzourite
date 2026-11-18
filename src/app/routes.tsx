@@ -12,6 +12,7 @@ import { GraphPinnedRowsProvider } from "./graph-pinned-rows-provider"
 import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
 import { ReloadRepositoryProvider } from "./reload-repository-provider"
+import { WorkInProgressSectionsProvider } from "./work-in-progress-sections-provider"
 
 /**
  * The shell and every module's screens. Each screen route has its own error
@@ -28,7 +29,9 @@ export function createAppRoutes(): RouteObject[] {
             <GraphPinnedRowsProvider>
               <BranchMenuActionsProvider>
                 <CommitMenuActionsProvider>
-                  <AppLayout />
+                  <WorkInProgressSectionsProvider>
+                    <AppLayout />
+                  </WorkInProgressSectionsProvider>
                 </CommitMenuActionsProvider>
               </BranchMenuActionsProvider>
             </GraphPinnedRowsProvider>

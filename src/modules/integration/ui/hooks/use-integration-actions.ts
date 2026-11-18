@@ -3,8 +3,10 @@ import { createContext, useContext } from "react"
 import type { BranchName } from "@/modules/branches"
 
 import type { MergeSource } from "../../domain/merge"
+import type { OngoingOperation } from "../../domain/operation"
 import type { PullMode } from "../../domain/pull"
 import type { PickedCommit } from "../components/cherry-pick-dialog"
+import type { Resolving } from "./use-resolution"
 
 /** "Pull `remote`/`name` into `into`", before the mode is known. */
 export interface PullIntoStart {
@@ -16,8 +18,8 @@ export interface PullIntoStart {
 }
 
 /**
- * The integration's operations the branch menus, the toolbar and the
- * palette share. One set for the whole window, so an operation running is
+ * The integration's operations the branch and commit menus, the toolbar,
+ * the conflicts' banner and section, and the palette share. One set for the whole window, so an operation running is
  * running everywhere and cannot be sent twice from another place.
  */
 export interface IntegrationActions {
@@ -39,6 +41,21 @@ export interface IntegrationActions {
   readonly pulling: boolean
   /** Opens the dialog that cherry-picks `commits` onto HEAD. */
   readonly startCherryPick: (commits: readonly PickedCommit[]) => void
+  /** Selects the work in progress, whose panel lists the conflicts. */
+  readonly showConflicts: () => void
+  /** Opens a file of the work tree in the external editor. */
+  readonly openInEditor: (path: string) => void
+  /** Stages the unmerged `path` as it is in the work tree. */
+  readonly markResolved: (path: string) => void
+  /** Commits what `operation` stopped on, and goes on with the rest. */
+  readonly continueOperation: (operation: OngoingOperation) => void
+  /** Asks to confirm aborting `operation`, which then aborts it. */
+  readonly startAbort: (operation: OngoingOperation) => void
+  /**
+   * What of the operation in progress is being done, or null: one thing
+   * at a time.
+   */
+  readonly resolving: Resolving | null
 }
 
 // The provider lives in integration-provider.tsx, so that each file exports

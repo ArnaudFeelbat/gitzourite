@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Outlet, useMatches } from "react-router"
 
-import { RepositoryTabs } from "@/modules/repositories"
+import { RepositoryTabs, useActiveRepository } from "@/modules/repositories"
 import {
   ResizableHandle,
   ResizablePanel,
@@ -13,6 +13,7 @@ import { detailPanelOf } from "@/shared/ui/module"
 import { AppSidebar } from "./app-sidebar"
 import { AppToolbar } from "./app-toolbar"
 import { CommandPalette } from "./command-palette"
+import { GITZOURITE_MODULES } from "./modules"
 import { useModulePalette } from "./use-module-palette"
 
 // Side panels in pixels, the centre in percent of the window: the graph takes
@@ -22,6 +23,11 @@ const DETAIL = { defaultSize: 340, minSize: 240, maxSize: 560 }
 const CENTRE_MIN_SIZE = "30%"
 
 const PALETTE_LETTER = "k"
+
+// The registry is a fixed list: its banners never change.
+const BANNERS = GITZOURITE_MODULES.flatMap(({ Banner }) =>
+  Banner === undefined ? [] : [Banner]
+)
 
 /** The letter pressed with Cmd (or Ctrl), lowercased, or null. */
 function shortcutLetter(event: KeyboardEvent): string | null {
@@ -38,6 +44,7 @@ export function AppLayout() {
   const { t } = useTranslation()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const sections = useModulePalette()
+  const repository = useActiveRepository()
   const detailPanel = detailPanelOf(useMatches().map(({ handle }) => handle))
 
   // Reads the entries of the render the key arrives in.
@@ -88,9 +95,16 @@ export function AppLayout() {
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel minSize={CENTRE_MIN_SIZE}>
-          <main className="h-full overflow-auto">
-            <Outlet />
-          </main>
+          <div className="flex h-full flex-col">
+            {repository !== null &&
+              BANNERS.map((Banner, index) => (
+                // The list never changes, so its order is a stable key.
+                <Banner key={index} />
+              ))}
+            <main className="min-h-0 flex-1 overflow-auto">
+              <Outlet />
+            </main>
+          </div>
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel {...DETAIL}>

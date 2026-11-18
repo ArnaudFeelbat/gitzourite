@@ -12,7 +12,7 @@ import type { OngoingOperation, OperationStatus } from "../../domain/operation"
 type Translate = TFunction<"integration">
 
 /** The operation as developers name it: merge, cherry-pick, rebase. */
-function operationName(operation: OngoingOperation): string {
+export function operationName(operation: OngoingOperation): string {
   switch (operation) {
     case "merge":
       return "merge"

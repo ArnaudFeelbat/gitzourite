@@ -17,7 +17,7 @@
     "count": "{{formattedCount}}",
     "noUnstaged": "Aucune modification à stager.",
     "noStaged": "Rien n’est stagé : stagez les fichiers à commit.",
-    "conflictedHint": "Ces fichiers ne sont pas fusionnés : ils ne se stagent pas ici. Résolvez-les dans votre éditeur ; l’intégration les marquera résolus.",
+    "conflictedHint": "Ces fichiers ne sont pas fusionnés : ils ne se stagent pas ici. Résolvez-les dans votre éditeur, puis marquez-les résolus dans la section Résoudre les conflits ci-dessus.",
     "stageAll": "Tout stager",
     "unstageAll": "Tout unstager",
     "stage": "Stager {{path}}",

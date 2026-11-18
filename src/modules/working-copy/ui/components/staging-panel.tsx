@@ -20,6 +20,7 @@ import {
 } from "@/shared/ui/components/ui/empty"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
+import { useWorkInProgressSections } from "@/shared/ui/hooks/use-work-in-progress-sections"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import {
@@ -41,10 +42,10 @@ import { CommitForm } from "./commit-form"
 import { GitDetails } from "./git-details"
 
 /**
- * The detail panel of the work in progress: the unstaged and staged files,
- * each moved across with its button, the unmerged ones, which the
- * integration resolves, and the commit form. Choosing a file shows its
- * diff in the centre.
+ * The detail panel of the work in progress: the other modules' sections
+ * (the integration's conflicts), the unstaged and staged files, each moved
+ * across with its button, the unmerged ones, and the commit form. Choosing
+ * a file shows its diff in the centre.
  */
 export function StagingPanel() {
   const repository = useActiveRepository()
@@ -60,6 +61,7 @@ function WorkingCopyPanel({
 }) {
   const { t } = useTranslation(["workingCopy", "common"])
   const status = useWorkingCopyStatus(repository)
+  const sections = useWorkInProgressSections()
 
   if (status.isPending) {
     return <PanelSkeleton />
@@ -97,6 +99,10 @@ function WorkingCopyPanel({
       className="flex h-full flex-col overflow-hidden"
     >
       <div className="min-h-0 flex-1 overflow-auto">
+        {sections.map((Section, index) => (
+          // The modules' list never changes, so its order is a stable key.
+          <Section key={index} />
+        ))}
         {isClean(status.data) ? <Clean /> : <Changes status={status.data} />}
       </div>
       {/* Even with nothing to commit, the last commit can be amended. */}
