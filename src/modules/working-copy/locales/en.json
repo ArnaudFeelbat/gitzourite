@@ -95,5 +95,8 @@
     "stageAll": "Stage all",
     "unstageAll": "Unstage all",
     "commit": "Commit…"
+  },
+  "watch": {
+    "failed": "Changes made outside GitZourite in {{name}} will only show when the window regains focus, or on Refresh."
   }
 }

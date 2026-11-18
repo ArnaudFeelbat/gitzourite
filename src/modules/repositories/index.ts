@@ -4,7 +4,15 @@ export { repositoriesModule } from "./module"
 export { HeadSelector } from "./ui/components/head-selector"
 export { RepositorySelector } from "./ui/components/repository-selector"
 export { RepositoryTabs } from "./ui/components/repository-tabs"
-export { useActiveRepository } from "./ui/hooks/use-repository"
+export {
+  useActiveRepository,
+  useOpenRepositories,
+} from "./ui/hooks/use-repository"
 export { WorkspacePage } from "./ui/pages/workspace-page"
 export type { RepositoryPath } from "./domain/path"
-export { shortSha, type Head, type Repository } from "./domain/repository"
+export {
+  shortSha,
+  type Head,
+  type KnownRepository,
+  type Repository,
+} from "./domain/repository"

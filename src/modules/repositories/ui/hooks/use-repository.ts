@@ -39,6 +39,11 @@ export function useActiveTab(): KnownRepository | null {
   return workspace.data === undefined ? null : activeTab(workspace.data)
 }
 
+/** The repositories open as tabs, shown or not, in the tabs' order. */
+export function useOpenRepositories(): readonly KnownRepository[] {
+  return useWorkspace().data?.tabs ?? []
+}
+
 /**
  * The repository of the tab shown, or null while none is open, it is being
  * read, or it is gone. Every module that works on "the" repository starts

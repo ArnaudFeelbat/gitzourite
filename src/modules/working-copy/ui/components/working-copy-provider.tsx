@@ -23,6 +23,7 @@ import {
   type StagingOperation,
 } from "../hooks/use-staging-actions"
 import { toastFailure, toastGatewayError } from "./outcome-toasts"
+import { RepositoryWatchers } from "./repository-watchers"
 
 interface StagingRequest {
   readonly repository: RepositoryPath
@@ -41,7 +42,8 @@ interface CommitOrder {
  * The working copy's operations on the repository shown, for the staging
  * panel and the palette alike, and the commit form's drafts. Staging only
  * changes the working copy, so only it is read again; a commit reads the
- * whole repository again, in every module.
+ * whole repository again, in every module, as a change made outside the
+ * app does once the watcher reports it.
  */
 export function WorkingCopyProvider({
   children,
@@ -179,6 +181,7 @@ export function WorkingCopyProvider({
         }}
       >
         {children}
+        <RepositoryWatchers />
       </CommitActionsContext>
     </StagingActionsContext>
   )

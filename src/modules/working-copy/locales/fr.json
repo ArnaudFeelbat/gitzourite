@@ -95,5 +95,8 @@
     "stageAll": "Tout stager",
     "unstageAll": "Tout unstager",
     "commit": "Commit…"
+  },
+  "watch": {
+    "failed": "Les changements faits hors de GitZourite dans {{name}} ne seront vus qu’au retour dans la fenêtre, ou avec Actualiser."
   }
 }

@@ -49,14 +49,53 @@ describe("TauriRepositoryWatcher", () => {
     const afterFirst = [...calls]
     await second()
 
-    expect(afterFirst).toEqual([
-      { command: "watch_repository", path: CANOPEE },
-      { command: "watch_repository", path: CANOPEE },
-    ])
+    expect(afterFirst).toEqual([{ command: "watch_repository", path: CANOPEE }])
     expect(calls.at(-1)).toEqual({
       command: "unwatch_repository",
       path: CANOPEE,
     })
+  })
+
+  it("keeps Rust watching when a watch ends while another starts", async () => {
+    const calls: unknown[] = []
+    fakeRust(calls)
+    const watcher = new TauriRepositoryWatcher()
+
+    // A screen mounted twice: the first watch is stopped as it starts.
+    const first = watcher.watch(CANOPEE, vi.fn())
+    const second = watcher.watch(CANOPEE, vi.fn())
+    await (
+      await first
+    )()
+    await second
+
+    expect(calls).toEqual([{ command: "watch_repository", path: CANOPEE }])
+  })
+
+  it("watches again after a failed call, rather than failing for good", async () => {
+    let refuse = true
+    mockIPC(
+      () => {
+        if (refuse) {
+          refuse = false
+          return tauriRejection({
+            kind: "failed",
+            message: "cannot watch",
+            details: null,
+          })
+        }
+        return null
+      },
+      { shouldMockEvents: true }
+    )
+    const watcher = new TauriRepositoryWatcher()
+
+    await expect(watcher.watch(CANOPEE, vi.fn())).rejects.toMatchObject({
+      kind: "failed",
+    })
+    await expect(watcher.watch(CANOPEE, vi.fn())).resolves.toBeTypeOf(
+      "function"
+    )
   })
 
   it("reads a payload naming no repository as a change of every one", async () => {
