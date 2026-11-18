@@ -6,7 +6,10 @@ use std::path::PathBuf;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use tauri_plugin_opener::OpenerExt;
+
 use crate::git::branches::{self, BranchList, BranchStart, CheckedOut, CheckoutTarget};
+use crate::git::cherry_picking;
 use crate::git::commit::{self, CommitDetail};
 use crate::git::committing::{self, CommitMessage, Committed, LastCommit};
 use crate::git::diff::{self, DiffTarget, FileDiff, WorkingDiffTarget};
@@ -14,6 +17,8 @@ use crate::git::error::{GitError, GitErrorKind};
 use crate::git::history::{self, HistoryFilter, HistoryPage};
 use crate::git::integration::Outcome;
 use crate::git::merging::{self, MergeMode, MergePreview, MergeSource};
+use crate::git::opening;
+use crate::git::operation::{self, OperationStatus};
 use crate::git::pulling::{self, PullMode};
 use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
@@ -243,6 +248,71 @@ pub async fn pull_branch(
             &into,
             mode,
         )
+    })
+    .await
+}
+
+/// Cherry-picks `commits` onto the branch checked out, oldest first.
+#[tauri::command]
+pub async fn cherry_pick(
+    path: String,
+    commits: Vec<String>,
+    record_origin: bool,
+) -> Result<Outcome, GitError> {
+    off_main_thread(move || {
+        cherry_picking::cherry_pick(
+            &Git::locate()?,
+            &PathBuf::from(path),
+            &commits,
+            record_origin,
+        )
+    })
+    .await
+}
+
+/// The operation stopped in progress, if any, and its unmerged files.
+#[tauri::command]
+pub async fn operation_status(path: String) -> Result<OperationStatus, GitError> {
+    off_main_thread(move || operation::status(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Marks the unmerged `file` resolved.
+#[tauri::command]
+pub async fn mark_resolved(path: String, file: String) -> Result<(), GitError> {
+    off_main_thread(move || operation::mark_resolved(&Git::locate()?, &PathBuf::from(path), &file))
+        .await
+}
+
+/// Continues the operation stopped in progress.
+#[tauri::command]
+pub async fn continue_operation(path: String) -> Result<Outcome, GitError> {
+    off_main_thread(move || operation::continue_operation(&Git::locate()?, &PathBuf::from(path)))
+        .await
+}
+
+/// Aborts the operation stopped in progress.
+#[tauri::command]
+pub async fn abort_operation(path: String) -> Result<(), GitError> {
+    off_main_thread(move || operation::abort_operation(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Opens `file` of the work tree with the system's default app. The path
+/// is checked here, so the webview needs no opener permission of its own.
+#[tauri::command]
+pub async fn open_file(app: AppHandle, path: String, file: String) -> Result<(), GitError> {
+    off_main_thread(move || {
+        let target = opening::work_tree_file(&Git::locate()?, &PathBuf::from(path), &file)?;
+        let target = target.into_os_string().into_string().map_err(|_| {
+            GitError::new(GitErrorKind::Failed, format!("{file} is not a UTF-8 path"))
+        })?;
+        app.opener()
+            .open_path(target, None::<&str>)
+            .map_err(|error| {
+                GitError::new(
+                    GitErrorKind::Failed,
+                    format!("{file} could not be opened: {error}"),
+                )
+            })
     })
     .await
 }

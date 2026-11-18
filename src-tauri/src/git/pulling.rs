@@ -279,19 +279,31 @@ mod tests {
     }
 
     #[test]
-    fn stops_a_rebase_on_conflicts() {
+    fn stops_a_rebase_on_conflicts_then_continues_it() {
         let dir = tempfile::tempdir().unwrap();
         let (clone, other) = setup(dir.path());
-        push_from(&other, "README.md", "theirs\n");
+        let pushed = push_from(&other, "README.md", "theirs\n");
         commit_file(&clone, "README.md", "ours\n", "mine");
 
         let outcome = pull_current(&git(), &clone, PullMode::Rebase).unwrap();
+        let stopped = operation::state(&git(), &clone).unwrap();
+        fs::write(clone.join("README.md"), "both\n").unwrap();
+        operation::mark_resolved(&git(), &clone, "README.md").unwrap();
+        let continued = operation::continue_operation(&git(), &clone).unwrap();
 
         let Outcome::Conflicted { conflicts } = outcome else {
             panic!("the rebase did not stop on conflicts");
         };
         assert_eq!(conflicts[0].path, "README.md");
-        assert_eq!(operation::state(&git(), &clone).unwrap(), State::Rebase);
+        assert_eq!(stopped, State::Rebase);
+        assert_eq!(
+            continued,
+            Outcome::Done {
+                head: rev_parse(&clone, "HEAD")
+            }
+        );
+        assert_eq!(rev_parse(&clone, "HEAD~1"), pushed);
+        assert_eq!(operation::state(&git(), &clone).unwrap(), State::Idle);
     }
 
     #[test]

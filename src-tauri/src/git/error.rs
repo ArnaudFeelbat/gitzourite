@@ -71,6 +71,9 @@ pub enum GitErrorKind {
     /// A pull of the branch checked out when it has no upstream, or when
     /// HEAD is detached or on a branch with no commit yet.
     NoUpstream,
+    /// A continue, an abort or a file marked resolved while no operation is
+    /// stopped in progress.
+    NoOperation,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -258,13 +261,19 @@ mod tests {
             GitErrorKind::NotFastForward,
             GitErrorKind::OperationInProgress,
             GitErrorKind::NoUpstream,
+            GitErrorKind::NoOperation,
         ];
 
         let json = serde_json::to_value(kinds).unwrap();
 
         assert_eq!(
             json,
-            serde_json::json!(["not-fast-forward", "operation-in-progress", "no-upstream"])
+            serde_json::json!([
+                "not-fast-forward",
+                "operation-in-progress",
+                "no-upstream",
+                "no-operation",
+            ])
         );
     }
 

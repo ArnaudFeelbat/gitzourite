@@ -3,6 +3,7 @@
 
 pub mod branches;
 pub mod changes;
+pub mod cherry_picking;
 pub mod commit;
 pub mod committing;
 pub mod diff;
@@ -10,6 +11,7 @@ pub mod error;
 pub mod history;
 pub mod integration;
 pub mod merging;
+pub mod opening;
 pub mod operation;
 pub mod pulling;
 pub mod refs;

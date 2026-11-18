@@ -10,11 +10,8 @@ use super::branches;
 use super::committing::{self, CommitMessage};
 use super::error::{GitError, GitErrorKind};
 use super::integration::{self, NO_EDITOR, Outcome};
-use super::operation;
+use super::operation::{self, SQUASH_MSG};
 use super::runner::{Git, Reach};
-
-/// Where `merge --squash` leaves the message `git commit` will use.
-const SQUASH_MSG: &str = "SQUASH_MSG";
 
 /// The branch to merge into the one checked out.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

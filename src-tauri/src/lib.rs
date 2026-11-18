@@ -10,6 +10,16 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         // Open tabs and recent repositories.
         .plugin(tauri_plugin_store::Builder::default().build())
+        // Opens a conflicted file in the system's default app, for the
+        // `open_file` command only: that command checks the path stays in
+        // the work tree, so the webview is granted no opener permission in
+        // `capabilities/default.json` and cannot open anything itself. For
+        // the same reason the plugin injects no script that opens links.
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         // The repositories watched for changes made outside the app.
         .manage(watcher::Watchers::default())
         .invoke_handler(tauri::generate_handler![
@@ -38,6 +48,12 @@ pub fn run() -> tauri::Result<()> {
             commands::merge_branch,
             commands::pull_current,
             commands::pull_branch,
+            commands::cherry_pick,
+            commands::operation_status,
+            commands::mark_resolved,
+            commands::continue_operation,
+            commands::abort_operation,
+            commands::open_file,
             commands::watch_repository,
             commands::unwatch_repository,
         ])
