@@ -23,7 +23,8 @@ const MOCK_CHERRY_PICK_LATENCY = 400
 /**
  * Cherry-picks in the shared world, as src-tauri/src/git/cherry_picking.rs
  * does: oldest first, a commit HEAD holds dropped, and one that changes
- * `package.json` stopping on a conflict there.
+ * `package.json`, or one of `origin/feat/export-pdf`, stopping on a
+ * conflict in `package.json`.
  */
 export class MockCherryPicker implements CherryPicker {
   readonly #world: MockGitWorld

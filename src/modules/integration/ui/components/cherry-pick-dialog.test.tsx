@@ -7,12 +7,13 @@ import { GatewayError } from "@/shared/application"
 import type { MockCommit } from "@/shared/infrastructure/mock/mock-git-types"
 import { giveElementsASize } from "@/test/history"
 import { renderWithRepository } from "@/test/branches"
-import { changesPackageJson, commitsHeadLacks } from "@/test/integration"
+import { commitsHeadLacks } from "@/test/integration"
 import { instantMocks, renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
 
 import type { CherryPicker } from "../../application/ports/cherry-picker"
 import { MockCherryPicker } from "../../infrastructure/mock/mock-cherry-picker"
+import { stopsWhenPicked } from "../../infrastructure/mock/mock-integration"
 
 const { gitzourite, lanterne } = MOCK_REPOSITORIES
 
@@ -30,14 +31,14 @@ async function rowOf(commit: MockCommit): Promise<HTMLElement> {
   return row
 }
 
-/** The rows shown first that HEAD lacks, no merge, and no package.json. */
+/** The rows shown first that HEAD lacks, no merge, and none that conflicts. */
 async function cleanPicks(
   commits: readonly MockCommit[]
 ): Promise<readonly MockCommit[]> {
   const rows = within(await graph()).getAllByRole("option")
   return commits.filter(
     (commit) =>
-      !changesPackageJson(commit) &&
+      !stopsWhenPicked(commit) &&
       rows.some((row) => row.textContent.includes(commit.sha.slice(0, 7)))
   )
 }

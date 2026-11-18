@@ -21,11 +21,6 @@ export function commitsHeadLacks(
   )
 }
 
-/** Whether a commit changes the file the mock's cherry-picks stop on. */
-export function changesPackageJson({ files }: MockCommit): boolean {
-  return files.some(({ path }) => path === "package.json")
-}
-
 /**
  * The seed's two branches left open, named by the seed: the one behind its
  * remote branch, and the one whose remote has a commit pushed by others

@@ -246,8 +246,10 @@ const seeds = new Map<string, MockRepositorySeed>()
  * - merging a branch whose name holds "conflit" stops on conflicts in
  *   `src/app/app-layout.tsx` and `package.json`, as a merge (a squash
  *   merge in squash mode);
- * - cherry-picking a commit that changes `package.json` stops on a
- *   conflict there, as a cherry-pick, the commits after it pending;
+ * - cherry-picking a commit that changes `package.json`, or one of
+ *   `origin/feat/export-pdf` (subjects ending in "the export"), stops on a
+ *   conflict in `package.json`, as a cherry-pick, the commits after it
+ *   pending;
  * - a merge, a pull or a cherry-pick while tracked files have changes
  *   (staged or not; untracked files do not count) is refused as
  *   would-overwrite, git listing them: `canopee`;

@@ -34,6 +34,21 @@ export const MOCK_MERGE_CONFLICTS: readonly MockConflict[] = [
 /** Cherry-picking a commit that changes this file stops on it. */
 const MOCK_CONFLICTING_FILE = "package.json"
 
+/**
+ * The end of the subjects of `origin/feat/export-pdf`'s commits ("Refine
+ * the export"), which stop on `MOCK_CONFLICTING_FILE` too: the commits
+ * that change it are out of reach of the graph, and these are not.
+ */
+const MOCK_CONFLICTING_SUBJECT_END = " the export"
+
+/** Whether cherry-picking `commit` stops on a conflict. */
+export function stopsWhenPicked({ files, subject }: MockCommit): boolean {
+  return (
+    subject.endsWith(MOCK_CONFLICTING_SUBJECT_END) ||
+    files.some(({ path }) => path === MOCK_CONFLICTING_FILE)
+  )
+}
+
 /** A world's sha, which the world makes well-formed. */
 export function mockSha(text: string): CommitSha {
   const sha = parseCommitSha(text)
@@ -313,8 +328,8 @@ function existingCommit(
 }
 
 /**
- * Copies the sequence's commits onto HEAD in turn; one that changes
- * `MOCK_CONFLICTING_FILE` stops on it, the rest pending.
+ * Copies the sequence's commits onto HEAD in turn; one that
+ * `stopsWhenPicked` stops on `MOCK_CONFLICTING_FILE`, the rest pending.
  */
 export function applyPicks(
   repository: MockGitRepository,
@@ -323,7 +338,7 @@ export function applyPicks(
 ): IntegrationOutcome {
   for (const [index, sha] of commits.entries()) {
     const commit = existingCommit(repository, sha)
-    if (commit.files.some(({ path }) => path === MOCK_CONFLICTING_FILE)) {
+    if (stopsWhenPicked(commit)) {
       return stop(
         repository,
         {

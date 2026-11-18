@@ -6,14 +6,11 @@ import {
   type MockGitRepository,
 } from "@/shared/infrastructure/mock/mock-git-world"
 import { fictionalRepository } from "@/test/branches"
-import {
-  changesPackageJson,
-  commitSha,
-  commitsHeadLacks,
-} from "@/test/integration"
+import { commitSha, commitsHeadLacks } from "@/test/integration"
 
 import { describeCherryPickerContract } from "../../application/ports/cherry-picker.contract"
 import { MockCherryPicker } from "./mock-cherry-picker"
+import { stopsWhenPicked } from "./mock-integration"
 
 const GITZOURITE = fictionalRepository("gitzourite")
 const CANOPEE = fictionalRepository("canopee")
@@ -23,7 +20,7 @@ const NOW = new Date("2026-03-02T10:00:00Z")
 /** Commits HEAD lacks that apply cleanly, newest first. */
 function cleanPicks(repository: MockGitRepository) {
   return commitsHeadLacks(repository).filter(
-    (commit) => !changesPackageJson(commit)
+    (commit) => !stopsWhenPicked(commit)
   )
 }
 
@@ -47,7 +44,7 @@ describeCherryPickerContract(() => {
       .slice(0, 2)
       .map(({ sha }) => commitSha(sha)),
     conflicting: commitSha(
-      first(commitsHeadLacks(repository).filter(changesPackageJson)).sha
+      first(commitsHeadLacks(repository).filter(stopsWhenPicked)).sha
     ),
     applied: commitSha(
       first(held.filter(({ parents }) => parents.length === 1)).sha
@@ -116,7 +113,7 @@ describe("MockCherryPicker", () => {
   it("stops on package.json, the commits after it pending", async () => {
     const { repository, picker } = setUp()
     const conflicting = first(
-      commitsHeadLacks(repository).filter(changesPackageJson)
+      commitsHeadLacks(repository).filter(stopsWhenPicked)
     )
     const later = cleanPicks(repository).find(
       ({ committer }) => committer.date > conflicting.committer.date
@@ -142,6 +139,30 @@ describe("MockCherryPicker", () => {
       current: conflicting.sha,
       remaining: [later.sha],
       recordOrigin: false,
+    })
+  })
+
+  it("stops on package.json for a commit of origin/feat/export-pdf, which the graph shows", async () => {
+    const { repository, picker } = setUp()
+    const exported = first(
+      commitsHeadLacks(repository).filter(({ subject }) =>
+        subject.endsWith(" the export")
+      )
+    )
+    const tip = repository.remoteBranch("origin", "feat/export-pdf")?.tip ?? ""
+    expect(repository.isAncestor(exported.sha, tip)).toBe(true)
+
+    expect(
+      await picker.cherryPick(GITZOURITE, {
+        commits: [commitSha(exported.sha)],
+        recordOrigin: false,
+      })
+    ).toEqual({
+      ok: true,
+      value: {
+        kind: "conflicted",
+        conflicts: [{ path: "package.json", kind: "both-modified" }],
+      },
     })
   })
 
