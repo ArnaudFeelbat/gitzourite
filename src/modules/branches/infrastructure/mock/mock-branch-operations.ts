@@ -27,7 +27,7 @@ import {
 } from "./mock-branches"
 
 /** Long enough for the running state of a checkout to be seen. */
-export const MOCK_OPERATION_LATENCY = 250
+const MOCK_OPERATION_LATENCY = 250
 
 function overwriteDetails(): string {
   return [

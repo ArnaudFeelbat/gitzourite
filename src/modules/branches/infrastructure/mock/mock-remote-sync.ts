@@ -25,7 +25,7 @@ import {
 } from "./mock-branches"
 
 /** Long enough for the running state of a fetch or a push to be seen. */
-export const MOCK_REMOTE_LATENCY = 900
+const MOCK_REMOTE_LATENCY = 900
 
 /** Where a push sends a branch, and whether it sets the upstream. */
 interface Destination {

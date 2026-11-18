@@ -23,7 +23,7 @@ import { parseBranchName, type BranchName } from "../../domain/branch-name"
 export const MOCK_OVERWRITE_WORD = "conflit"
 
 /** Every fetch and push of this fictional repository finds no network. */
-export const MOCK_OFFLINE_REPOSITORY = "lanterne"
+const MOCK_OFFLINE_REPOSITORY = "lanterne"
 
 /** A world's sha, which the world makes well-formed. */
 export function mockSha(text: string): CommitSha {

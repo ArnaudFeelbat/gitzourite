@@ -7,7 +7,7 @@ import type { BranchList } from "../../domain/branch"
 import { branchListOf } from "./mock-branches"
 
 /** As quick as reading the refs. */
-export const MOCK_CATALOG_LATENCY = 120
+const MOCK_CATALOG_LATENCY = 120
 
 /** The fictional repositories' branches, read from the shared world. */
 export class MockBranchCatalog implements BranchCatalog {
