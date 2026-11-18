@@ -1,5 +1,5 @@
 import { CloudIcon, SearchIcon, TagIcon, XIcon } from "lucide-react"
-import { useEffect, useRef, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -18,14 +18,13 @@ import {
 import type { HistoryQuery } from "../../domain/history-query"
 import { useFilterField } from "../hooks/use-filter-focus"
 
-/** How long typing must pause before the history is searched. */
-const FILTER_DEBOUNCE_MS = 300
-
 interface HistoryFilterBarProps {
   readonly query: HistoryQuery
+  /** Changes the query at once, dropping a search waiting on typing. */
   readonly onQueryChange: (query: HistoryQuery) => void
   /** What the field shows, ahead of the query while typing. */
   readonly text: string
+  /** Typing: the owner searches once it pauses. */
   readonly onTextChange: (text: string) => void
 }
 
@@ -37,33 +36,12 @@ export function HistoryFilterBar({
   query,
   onQueryChange,
   text,
-  onTextChange: setText,
+  onTextChange,
 }: HistoryFilterBarProps) {
   const { t } = useTranslation("history")
   const field = useFilterField()
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const cancelPending = () => {
-    if (pending.current !== null) {
-      clearTimeout(pending.current)
-      pending.current = null
-    }
-  }
-  // The debounce is a timer, outside React: it must not fire after the bar
-  // is gone.
-  useEffect(() => cancelPending, [])
-
-  const changeText = (next: string) => {
-    setText(next)
-    cancelPending()
-    pending.current = setTimeout(() => {
-      pending.current = null
-      onQueryChange({ ...query, text: next })
-    }, FILTER_DEBOUNCE_MS)
-  }
   const clearText = () => {
-    setText("")
-    cancelPending()
     onQueryChange({ ...query, text: "" })
     field.current?.focus()
   }
@@ -85,7 +63,7 @@ export function HistoryFilterBar({
           spellCheck={false}
           value={text}
           onChange={(event) => {
-            changeText(event.target.value)
+            onTextChange(event.target.value)
           }}
           onKeyDown={(event) => {
             if (event.key === "Escape" && text !== "") {

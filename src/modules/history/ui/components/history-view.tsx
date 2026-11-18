@@ -36,6 +36,7 @@ import {
   useRepositoryRefs,
 } from "../hooks/use-history"
 import { asksToFocusGraph } from "../hooks/graph-focus"
+import { useFilterText } from "../hooks/use-filter-text"
 import { useHistorySearch } from "../hooks/use-history-search"
 import { CommitList, type NextPage } from "./commit-list"
 import { FileDiffView } from "./file-diff-view"
@@ -53,17 +54,13 @@ export function HistoryView({
   readonly repository: Repository
 }) {
   const search = useHistorySearch(repository.path)
-  const [text, setText] = useState(search.query.text)
+  const filter = useFilterText(search.query, search.setQuery)
   // Back from a diff, the keyboard picks up in the graph where it left:
   // this view's own diff, or one shown in its place that asked for it.
   const location = useLocation()
   const [focusGraph, setFocusGraph] = useState(() =>
     asksToFocusGraph(location.state)
   )
-  const setQuery = (query: HistoryQuery) => {
-    setText(query.text)
-    search.setQuery(query)
-  }
   if (search.file !== null && search.selected !== null) {
     return (
       <FileDiffView
@@ -81,14 +78,14 @@ export function HistoryView({
     <div className="flex h-full flex-col">
       <HistoryFilterBar
         query={search.query}
-        onQueryChange={setQuery}
-        text={text}
-        onTextChange={setText}
+        onQueryChange={filter.setQuery}
+        text={filter.text}
+        onTextChange={filter.typeText}
       />
       <HistoryBody
         repository={repository}
         query={search.query}
-        onQueryChange={setQuery}
+        onQueryChange={filter.setQuery}
         focusGraph={focusGraph}
       />
     </div>
