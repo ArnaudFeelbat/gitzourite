@@ -37,9 +37,14 @@ async function renderStaging(
  * Types into a field. Focused first rather than clicked: in jsdom every
  * box is at 0,0, where the resizable panels' handle takes the pointer.
  */
+/**
+ * Pasted in one input: typed key by key, every key renders the whole shell
+ * with its graph again, which a busy machine turns into a timeout. What the
+ * form does with its text is the same either way.
+ */
 async function typeInto(field: HTMLElement, text: string): Promise<void> {
   field.focus()
-  await userEvent.keyboard(text)
+  await userEvent.paste(text)
 }
 
 function summary(form: HTMLElement): HTMLElement {
