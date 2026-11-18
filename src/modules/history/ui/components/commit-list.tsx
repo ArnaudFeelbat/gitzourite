@@ -4,11 +4,23 @@ import {
   useEffectEvent,
   useId,
   useRef,
+  useState,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react"
 import { useTranslation } from "react-i18next"
 
+import { ContextMenuActions } from "@/shared/ui/components/context-menu-actions"
 import { Button } from "@/shared/ui/components/ui/button"
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+} from "@/shared/ui/components/ui/context-menu"
+import {
+  useContributedCommitActions,
+  type CommitMenuSubject,
+} from "@/shared/ui/hooks/use-commit-menu-actions"
 import type { GraphPinnedRow } from "@/shared/ui/hooks/use-graph-pinned-rows"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { cn } from "@/shared/ui/lib/utils"
@@ -20,6 +32,13 @@ import {
 } from "../../domain/commit"
 import type { GraphLayout } from "../../domain/lane-layout"
 import type { RefLabel } from "../../domain/refs"
+import {
+  isSelected,
+  rangeSelection,
+  singleSelection,
+  toggleCommit,
+  type CommitSelection,
+} from "../../domain/selection"
 import { useFormatDate } from "../hooks/use-format-date"
 import { GraphCell, PinnedCell } from "./graph-cell"
 import { ROW_HEIGHT } from "./graph-geometry"
@@ -42,6 +61,50 @@ type RowKey = string
 
 function pinnedKey(id: string): RowKey {
   return `pinned:${id}`
+}
+
+/** Whether the keys open the context menu, as on a PC. */
+function opensMenu(event: KeyboardEvent): boolean {
+  return event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)
+}
+
+/** Where a menu opened from the keyboard stands, left of the row's text. */
+const MENU_INSET_PIXELS = 48
+
+/**
+ * Several commits picked with Cmd-click or Shift-click. The address keeps
+ * only the primary: the others live here, and go as soon as the address
+ * shows another commit than the one they were picked with.
+ */
+interface PickedSelection {
+  readonly selection: CommitSelection
+  /**
+   * The primary they were picked with, while the address has not caught
+   * up with a primary moved by a Cmd-click; the selection's own after.
+   */
+  readonly from: CommitSha
+}
+
+type Translate = ReturnType<typeof useTranslation<"history">>["t"]
+
+/** How the menu is named: after its commit, or how many. */
+function menuLabel(commits: readonly CommitSummary[], t: Translate): string {
+  const [only] = commits
+  return commits.length === 1 && only !== undefined
+    ? t("graph.menuOne", { sha: shortSha(only.sha) })
+    : t("graph.menuMany", { count: commits.length })
+}
+
+/** The commits of a menu, as other modules read them. */
+function menuSubjectOf(commits: readonly CommitSummary[]): CommitMenuSubject {
+  return {
+    commits: commits.map(({ sha, subject, parents, committer }) => ({
+      sha,
+      subject,
+      parents,
+      committedAt: committer.date,
+    })),
+  }
 }
 
 export interface NextPage {
@@ -71,10 +134,16 @@ interface CommitListProps {
 }
 
 /**
- * The commits as a single-selection list, one row per commit, below the
- * rows other modules pin above them, rendered only where the eye is. Arrow
- * keys, Home, End, Page Up and Page Down move the selection over both and
- * scroll it into view; nearing the last loaded row asks for the next page.
+ * The commits as a list, one row per commit, below the rows other modules
+ * pin above them, rendered only where the eye is. Arrow keys, Home, End,
+ * Page Up and Page Down move the selection over both and scroll it into
+ * view; nearing the last loaded row asks for the next page.
+ *
+ * Cmd-click (Ctrl-click) adds a commit to the selection or takes it out,
+ * Shift-click selects the commits from the primary one to the row clicked;
+ * a plain click, a key, or a commit selected elsewhere goes back to one.
+ * A right click, Shift+F10 or the menu key opens the menu of the commits
+ * selected, with what other modules add; with nothing added, none opens.
  */
 export function CommitList({
   commits,
@@ -91,6 +160,7 @@ export function CommitList({
 }: CommitListProps) {
   const { t } = useTranslation("history")
   const formatDate = useFormatDate()
+  const contributed = useContributedCommitActions()
   const scroller = useRef<HTMLDivElement>(null)
   const idPrefix = useId()
   const pinnedCount = pinnedRows.length
@@ -113,6 +183,37 @@ export function CommitList({
         : selectedCommit + pinnedCount
   // One more row while a next page exists: where it loads, or failed.
   const count = rowCount + (nextPage.exists ? 1 : 0)
+
+  const [picked, setPicked] = useState<PickedSelection | null>(null)
+  const current =
+    picked !== null &&
+    selectedPinned === null &&
+    (selected === picked.selection.primary || selected === picked.from)
+      ? picked
+      : null
+  // Adjusted while rendering, as React advises for state that follows a
+  // prop: the others are forgotten once the address shows another commit,
+  // so coming back to it later finds one commit; and once the address has
+  // caught up with a primary moved by a Cmd-click, only it keeps them.
+  if (picked !== null && current === null) {
+    setPicked(null)
+  } else if (
+    current !== null &&
+    current.from !== current.selection.primary &&
+    selected === current.selection.primary
+  ) {
+    setPicked({ ...current, from: current.selection.primary })
+  }
+  const selection: CommitSelection | null =
+    current?.selection ??
+    (selectedPinned === null && selected !== null
+      ? singleSelection(selected)
+      : null)
+  const order = () => commits.map(({ sha }) => sha)
+  const selectedCommits = () =>
+    selection === null
+      ? []
+      : commits.filter(({ sha }) => isSelected(selection, sha))
 
   const loadNearing = (index: number) => {
     if (
@@ -211,12 +312,42 @@ export function CommitList({
       return
     }
     const targetIndex = Math.min(Math.max(index, 0), rowCount - 1)
+    setPicked(null)
     ask(targetIndex)
     virtualizer.scrollToIndex(targetIndex, { align: "auto" })
     loadNearing(targetIndex)
   }
 
+  // A menu the keyboard opens shows the selection, wherever it stands.
+  const openedByKeyboard = useRef(false)
+  const openMenuFromKeyboard = () => {
+    if (selection === null || selectedCommit === -1) {
+      return
+    }
+    const list = scroller.current
+    const row = document.getElementById(optionId(selectedIndex))
+    const anchor = row !== null && list?.contains(row) ? row : list
+    if (anchor === null) {
+      return
+    }
+    const box = anchor.getBoundingClientRect()
+    openedByKeyboard.current = true
+    anchor.dispatchEvent(
+      new window.MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: box.left + MENU_INSET_PIXELS,
+        clientY: row === anchor ? box.bottom : box.top,
+      })
+    )
+  }
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (opensMenu(event)) {
+      event.preventDefault()
+      openMenuFromKeyboard()
+      return
+    }
     const visibleRows = Math.max(
       1,
       Math.floor((scroller.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1
@@ -237,132 +368,230 @@ export function CommitList({
     }
   }
 
+  /**
+   * A plain click selects the row alone; Cmd (Ctrl) and Shift add to the
+   * commit selected, when it is one of the rows loaded.
+   */
+  const onCommitClick = (index: number, event: MouseEvent) => {
+    const commit = commits[index - pinnedCount]
+    if (commit !== undefined && selection !== null && selectedCommit !== -1) {
+      if (event.metaKey || event.ctrlKey) {
+        pick(toggleCommit(selection, commit.sha, order()))
+        return
+      }
+      if (event.shiftKey) {
+        pick(rangeSelection(selection.primary, commit.sha, order()))
+        return
+      }
+    }
+    setPicked(null)
+    ask(index)
+  }
+
+  /** Keeps several commits selected, moving the address's primary if needs be. */
+  const pick = (next: CommitSelection) => {
+    const from = current?.from ?? selected
+    if (from === null) {
+      return
+    }
+    setPicked({ selection: next, from })
+    if (next.primary !== selected) {
+      burst.current = null
+      onSelect(next.primary)
+    }
+  }
+
+  // What the open menu acts on, read when it opened: a later change of
+  // selection does not change what an entry was shown for.
+  const [menuCommits, setMenuCommits] = useState<
+    readonly CommitSummary[] | null
+  >(null)
+  const menuActions =
+    menuCommits === null ? [] : contributed(menuSubjectOf(menuCommits))
+
+  /** The commits a right click acts on: the selection, or the row alone. */
+  const menuCommitsAt = (
+    target: EventTarget
+  ): readonly CommitSummary[] | null => {
+    if (openedByKeyboard.current) {
+      openedByKeyboard.current = false
+      const commitsSelected = selectedCommits()
+      return commitsSelected.length === 0 ? null : commitsSelected
+    }
+    const row =
+      target instanceof Element ? target.closest("[data-commit]") : null
+    const index = commits.findIndex(
+      ({ sha }) => sha === row?.getAttribute("data-commit")
+    )
+    const commit = commits[index]
+    if (commit === undefined) {
+      return null
+    }
+    if (selection !== null && isSelected(selection, commit.sha)) {
+      return selectedCommits()
+    }
+    setPicked(null)
+    ask(index + pinnedCount)
+    return [commit]
+  }
+
   const optionId = (index: number) => `${idPrefix}-commit-${index}`
   const selectedRendered = items.some((item) => item.index === selectedIndex)
 
   return (
-    <div
-      ref={scroller}
-      role="listbox"
-      tabIndex={0}
-      aria-label={t("graph.label")}
-      aria-activedescendant={
-        selectedRendered ? optionId(selectedIndex) : undefined
-      }
-      onKeyDown={onKeyDown}
-      className="@container relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-    >
-      <div style={{ height: virtualizer.getTotalSize() }} className="relative">
-        {items.map((item) => {
-          const pinned = pinnedRows[item.index]
-          const commit = commits[item.index - pinnedCount]
-          const style = {
-            height: ROW_HEIGHT,
-            transform: `translateY(${item.start}px)`,
+    <ContextMenu>
+      <ContextMenuTrigger
+        ref={scroller}
+        role="listbox"
+        tabIndex={0}
+        aria-label={t("graph.label")}
+        aria-multiselectable
+        aria-activedescendant={
+          selectedRendered ? optionId(selectedIndex) : undefined
+        }
+        onKeyDown={onKeyDown}
+        onContextMenu={(event) => {
+          const target = menuCommitsAt(event.target)
+          // A pinned row, the space below the rows, or a menu with nothing
+          // in it: no menu, and not the webview's either.
+          if (
+            target === null ||
+            contributed(menuSubjectOf(target)).length === 0
+          ) {
+            event.preventDefault()
+            event.preventBaseUIHandler()
+            return
           }
-          const isSelected = item.index === selectedIndex
-          if (pinned !== undefined) {
+          setMenuCommits(target)
+        }}
+        className="@container relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+      >
+        <div
+          style={{ height: virtualizer.getTotalSize() }}
+          className="relative"
+        >
+          {items.map((item) => {
+            const pinned = pinnedRows[item.index]
+            const commit = commits[item.index - pinnedCount]
+            const style = {
+              height: ROW_HEIGHT,
+              transform: `translateY(${item.start}px)`,
+            }
+            if (pinned !== undefined) {
+              const isPinnedSelected = item.index === selectedIndex
+              return (
+                <div
+                  key={pinnedKey(pinned.id)}
+                  id={optionId(item.index)}
+                  role="option"
+                  // Read as one phrase, not as the two pieces laid out apart.
+                  aria-label={`${pinned.title} ${pinned.summary}`}
+                  aria-selected={isPinnedSelected}
+                  aria-posinset={item.index + 1}
+                  aria-setsize={nextPage.exists ? -1 : rowCount}
+                  style={style}
+                  onClick={() => {
+                    ask(item.index)
+                    scroller.current?.focus()
+                  }}
+                  className={cn(
+                    "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 pl-1 text-sm hover:bg-muted/60",
+                    isPinnedSelected && "bg-primary/10 hover:bg-primary/15"
+                  )}
+                >
+                  <PinnedCell
+                    column={pinnedColumn}
+                    columns={layout?.columns ?? 1}
+                  />
+                  <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                    <span className="shrink-0 font-mono text-muted-foreground">
+                      {pinned.title}
+                    </span>
+                    <TruncatedText text={pinned.summary} />
+                  </span>
+                </div>
+              )
+            }
+            if (commit === undefined) {
+              return (
+                <div
+                  key="next-page"
+                  style={style}
+                  className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 text-sm text-muted-foreground"
+                >
+                  {nextPage.failed ? (
+                    <>
+                      <span>{t("graph.moreFailed")}</span>
+                      <Button variant="link" size="sm" onClick={nextPage.load}>
+                        {t("graph.retry")}
+                      </Button>
+                    </>
+                  ) : (
+                    <span role="status" className="flex items-center gap-2">
+                      <Spinner aria-hidden />
+                      {t("graph.loadingMore")}
+                    </span>
+                  )}
+                </div>
+              )
+            }
+            const commitSelected =
+              selection !== null && isSelected(selection, commit.sha)
             return (
               <div
-                key={pinnedKey(pinned.id)}
+                key={commit.sha}
                 id={optionId(item.index)}
                 role="option"
-                // Read as one phrase, not as the two pieces laid out apart.
-                aria-label={`${pinned.title} ${pinned.summary}`}
-                aria-selected={isSelected}
+                data-commit={commit.sha}
+                aria-selected={commitSelected}
                 aria-posinset={item.index + 1}
                 aria-setsize={nextPage.exists ? -1 : rowCount}
                 style={style}
-                onClick={() => {
-                  ask(item.index)
+                onClick={(event) => {
+                  onCommitClick(item.index, event)
                   scroller.current?.focus()
                 }}
                 className={cn(
                   "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 pl-1 text-sm hover:bg-muted/60",
-                  isSelected && "bg-primary/10 hover:bg-primary/15"
+                  commitSelected && "bg-primary/10 hover:bg-primary/15"
                 )}
               >
-                <PinnedCell
-                  column={pinnedColumn}
+                <GraphCell
+                  row={layout?.rows[item.index - pinnedCount] ?? null}
                   columns={layout?.columns ?? 1}
+                  isMerge={commit.parents.length > 1}
                 />
+                {/* Clipped, so long labels never run over the next column. */}
                 <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                  <span className="shrink-0 font-mono text-muted-foreground">
-                    {pinned.title}
-                  </span>
-                  <TruncatedText text={pinned.summary} />
+                  <RefBadges labels={labels.get(commit.sha) ?? NO_LABELS} />
+                  <TruncatedText text={commit.subject} />
+                </span>
+                <TruncatedText
+                  text={commit.author.name}
+                  className="hidden w-32 shrink-0 text-muted-foreground @2xl:block"
+                />
+                <time
+                  dateTime={commit.author.date.toISOString()}
+                  className="hidden w-36 shrink-0 truncate text-muted-foreground tabular-nums @lg:block"
+                >
+                  {formatDate(commit.author.date)}
+                </time>
+                <span className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @xl:block">
+                  {shortSha(commit.sha)}
                 </span>
               </div>
             )
-          }
-          if (commit === undefined) {
-            return (
-              <div
-                key="next-page"
-                style={style}
-                className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 text-sm text-muted-foreground"
-              >
-                {nextPage.failed ? (
-                  <>
-                    <span>{t("graph.moreFailed")}</span>
-                    <Button variant="link" size="sm" onClick={nextPage.load}>
-                      {t("graph.retry")}
-                    </Button>
-                  </>
-                ) : (
-                  <span role="status" className="flex items-center gap-2">
-                    <Spinner aria-hidden />
-                    {t("graph.loadingMore")}
-                  </span>
-                )}
-              </div>
-            )
-          }
-          return (
-            <div
-              key={commit.sha}
-              id={optionId(item.index)}
-              role="option"
-              aria-selected={isSelected}
-              aria-posinset={item.index + 1}
-              aria-setsize={nextPage.exists ? -1 : rowCount}
-              style={style}
-              onClick={() => {
-                ask(item.index)
-                scroller.current?.focus()
-              }}
-              className={cn(
-                "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 pl-1 text-sm hover:bg-muted/60",
-                isSelected && "bg-primary/10 hover:bg-primary/15"
-              )}
-            >
-              <GraphCell
-                row={layout?.rows[item.index - pinnedCount] ?? null}
-                columns={layout?.columns ?? 1}
-                isMerge={commit.parents.length > 1}
-              />
-              {/* Clipped, so long labels never run over the next column. */}
-              <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                <RefBadges labels={labels.get(commit.sha) ?? NO_LABELS} />
-                <TruncatedText text={commit.subject} />
-              </span>
-              <TruncatedText
-                text={commit.author.name}
-                className="hidden w-32 shrink-0 text-muted-foreground @2xl:block"
-              />
-              <time
-                dateTime={commit.author.date.toISOString()}
-                className="hidden w-36 shrink-0 truncate text-muted-foreground tabular-nums @lg:block"
-              >
-                {formatDate(commit.author.date)}
-              </time>
-              <span className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @xl:block">
-                {shortSha(commit.sha)}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+          })}
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent
+        aria-label={
+          menuCommits === null ? undefined : menuLabel(menuCommits, t)
+        }
+        className="min-w-52"
+      >
+        <ContextMenuActions actions={menuActions} separated={false} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }

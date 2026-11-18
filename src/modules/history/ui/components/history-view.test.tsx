@@ -76,6 +76,38 @@ describe("HistoryView", () => {
     expect(await graph()).toHaveFocus()
   })
 
+  it("selects several commits with Cmd-click, the detail keeping the primary one", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(MOCK_REPOSITORIES.gitzourite.path)
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, mocks)
+    const rows = within(await graph()).getAllByRole("option")
+    const [second, , fourth] = rows
+    if (second === undefined || fourth === undefined) throw new Error("fixture")
+    await userEvent.click(second)
+    await waitFor(() => {
+      expect(second).toHaveAttribute("aria-selected", "true")
+    })
+    const primary = repository.commits.find(({ subject }) =>
+      second.textContent.includes(subject)
+    )
+    if (primary === undefined) throw new Error("fixture")
+
+    // One session, so the click sees the key held.
+    const user = userEvent.setup()
+    await user.keyboard("{Meta>}")
+    await user.click(fourth)
+    await user.keyboard("{/Meta}")
+
+    expect(second).toHaveAttribute("aria-selected", "true")
+    expect(fourth).toHaveAttribute("aria-selected", "true")
+    const detail = screen.getByRole("complementary", { name: "Détail" })
+    expect(
+      await within(detail).findByText(primary.sha.slice(0, 7), {
+        exact: false,
+      })
+    ).toBeInTheDocument()
+  })
+
   it("moves the selection with the arrow keys, Home and End", async () => {
     renderWithOpen(MOCK_REPOSITORIES.gitzourite)
     const list = await graph()

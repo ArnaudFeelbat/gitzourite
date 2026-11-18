@@ -8,6 +8,7 @@ import {
 import type { RouteObject } from "react-router"
 
 import type { BranchMenuActions } from "./hooks/use-branch-menu-actions"
+import type { CommitMenuActions } from "./hooks/use-commit-menu-actions"
 import type { GraphPinnedRow } from "./hooks/use-graph-pinned-rows"
 
 /**
@@ -100,4 +101,10 @@ export interface GitZouriteModule {
    * the menu works the same with no module adding any.
    */
   readonly useBranchMenuActions?: () => BranchMenuActions
+  /**
+   * What the module adds to the context menu of the commits selected in
+   * the graph. A hook, so the entries follow the module's state; with no
+   * module adding any, the graph opens no menu.
+   */
+  readonly useCommitMenuActions?: () => CommitMenuActions
 }

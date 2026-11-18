@@ -1,6 +1,8 @@
 {
   "graph": {
     "label": "Commit history",
+    "menuOne": "Actions on commit {{sha}}",
+    "menuMany": "Actions on {{count}} commits",
     "reading": "Reading the history…",
     "loadingMore": "Loading the next commits…",
     "moreFailed": "The next commits could not be read.",

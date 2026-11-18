@@ -8,21 +8,25 @@ import {
 import type { MenuAction } from "../lib/menu-action"
 
 /**
- * Other modules' entries at the end of a context menu, after a separator;
- * nothing when there are none. A disabled entry shows why beneath its
- * label, and a screen reader hears it as the entry's description.
+ * Other modules' entries at the end of a context menu, after a separator
+ * unless they are the whole menu; nothing when there are none. A disabled
+ * entry shows why beneath its label, and a screen reader hears it as the
+ * entry's description.
  */
 export function ContextMenuActions({
   actions,
+  separated = true,
 }: {
   readonly actions: readonly MenuAction[]
+  /** False when the menu has no entries of its own above them. */
+  readonly separated?: boolean
 }) {
   if (actions.length === 0) {
     return null
   }
   return (
     <>
-      <ContextMenuSeparator />
+      {separated && <ContextMenuSeparator />}
       {actions.map((action) => (
         <ContextMenuAction key={action.id} action={action} />
       ))}

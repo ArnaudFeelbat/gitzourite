@@ -1,7 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { CherryIcon } from "lucide-react"
 import { createElement } from "react"
 import { describe, expect, it, vi } from "vitest"
 
+import {
+  CommitMenuActionsContext,
+  type CommitMenuActions,
+} from "@/shared/ui/hooks/use-commit-menu-actions"
 import { giveElementsASize } from "@/test/history"
 
 import {
@@ -213,5 +225,220 @@ describe("CommitList", () => {
     fireEvent.click(screen.getAllByRole("option")[0] ?? document.body)
 
     expect(onSelectPinned).toHaveBeenCalledWith("wip")
+  })
+})
+
+/** The list's rows' selection, in order: which commits show selected. */
+function selectedRows(): readonly string[] {
+  // Hidden ones too: an open menu hides the rest of the window.
+  return screen
+    .getAllByRole("option", { hidden: true })
+    .filter((row) => row.getAttribute("aria-selected") === "true")
+    .map((row) => row.textContent)
+    .map((text) => /Commit \d/.exec(text)?.[0] ?? text)
+}
+
+function row(digit: number): HTMLElement {
+  return screen.getByRole("option", {
+    name: new RegExp(`Commit ${String(digit)}`),
+  })
+}
+
+const LIST_PROPS = {
+  commits: COMMITS,
+  layout: null,
+  labels: new Map(),
+  autoFocus: false,
+  nextPage: NO_NEXT_PAGE,
+}
+
+describe("CommitList's multi-selection", () => {
+  it("adds and removes commits with Cmd-click, the address keeping the primary", () => {
+    giveElementsASize()
+    const onSelect = vi.fn()
+    render(<CommitList {...LIST_PROPS} selected={sha(1)} onSelect={onSelect} />)
+
+    fireEvent.click(row(3), { metaKey: true })
+    fireEvent.click(row(4), { ctrlKey: true })
+    expect(screen.getByRole("listbox")).toHaveAttribute(
+      "aria-multiselectable",
+      "true"
+    )
+    expect(selectedRows()).toEqual(["Commit 1", "Commit 3", "Commit 4"])
+
+    fireEvent.click(row(3), { metaKey: true })
+    expect(selectedRows()).toEqual(["Commit 1", "Commit 4"])
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it("selects the commits from the primary to a Shift-click", () => {
+    giveElementsASize()
+    render(<CommitList {...LIST_PROPS} selected={sha(4)} onSelect={vi.fn()} />)
+
+    fireEvent.click(row(2), { shiftKey: true })
+
+    expect(selectedRows()).toEqual(["Commit 2", "Commit 3", "Commit 4"])
+  })
+
+  it("moves the primary to the nearest commit selected when Cmd-click takes it out", () => {
+    giveElementsASize()
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <CommitList {...LIST_PROPS} selected={sha(3)} onSelect={onSelect} />
+    )
+    fireEvent.click(row(1), { metaKey: true })
+    fireEvent.click(row(5), { metaKey: true })
+
+    fireEvent.click(row(3), { metaKey: true })
+
+    // Two rows away either way: the newer one.
+    expect(onSelect).toHaveBeenCalledWith(sha(1))
+    expect(selectedRows()).toEqual(["Commit 1", "Commit 5"])
+    rerender(
+      <CommitList {...LIST_PROPS} selected={sha(1)} onSelect={onSelect} />
+    )
+    expect(selectedRows()).toEqual(["Commit 1", "Commit 5"])
+  })
+
+  it("goes back to one commit on a plain click, a key, or a selection made elsewhere", () => {
+    giveElementsASize()
+    const onSelect = vi.fn()
+    const { rerender } = render(
+      <CommitList {...LIST_PROPS} selected={sha(1)} onSelect={onSelect} />
+    )
+    const pickTwo = () => {
+      fireEvent.click(row(2), { metaKey: true })
+      expect(selectedRows()).toEqual(["Commit 1", "Commit 2"])
+    }
+
+    pickTwo()
+    fireEvent.click(row(1))
+    expect(selectedRows()).toEqual(["Commit 1"])
+
+    pickTwo()
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "ArrowDown" })
+    expect(selectedRows()).toEqual(["Commit 1"])
+
+    pickTwo()
+    rerender(
+      <CommitList {...LIST_PROPS} selected={sha(4)} onSelect={onSelect} />
+    )
+    expect(selectedRows()).toEqual(["Commit 4"])
+    // Back to where the commits were picked: they stay forgotten.
+    rerender(
+      <CommitList {...LIST_PROPS} selected={sha(1)} onSelect={onSelect} />
+    )
+    expect(selectedRows()).toEqual(["Commit 1"])
+  })
+})
+
+/** A module's entry naming the commits it was offered, newest first. */
+function contributor(run = vi.fn()): {
+  readonly actions: CommitMenuActions
+  readonly run: typeof run
+} {
+  return {
+    run,
+    actions: ({ commits }) => [
+      {
+        id: "test:pick",
+        label: `Pick ${commits.map(({ subject }) => subject).join(", ")}`,
+        icon: CherryIcon,
+        disabledReason: null,
+        run,
+      },
+    ],
+  }
+}
+
+function renderWithMenu(
+  actions: CommitMenuActions,
+  selected: CommitSha,
+  onSelect = vi.fn()
+) {
+  giveElementsASize()
+  render(
+    <CommitMenuActionsContext value={actions}>
+      <CommitList {...LIST_PROPS} selected={selected} onSelect={onSelect} />
+    </CommitMenuActionsContext>
+  )
+  return onSelect
+}
+
+describe("CommitList's context menu", () => {
+  it("opens on a right click with the selection's entries, in the graph's order", async () => {
+    const { actions, run } = contributor()
+    renderWithMenu(actions, sha(3))
+    fireEvent.click(row(1), { metaKey: true })
+
+    fireEvent.contextMenu(row(3))
+
+    const menu = await screen.findByRole("menu", {
+      name: "Actions sur 2 commits",
+    })
+    await userEvent.click(
+      within(menu).getByRole("menuitem", { name: "Pick Commit 1, Commit 3" })
+    )
+    expect(run).toHaveBeenCalledOnce()
+  })
+
+  it("selects a row outside the selection alone before opening its menu", async () => {
+    const { actions } = contributor()
+    const onSelect = renderWithMenu(actions, sha(1))
+    fireEvent.click(row(2), { metaKey: true })
+
+    fireEvent.contextMenu(row(4))
+
+    const menu = await screen.findByRole("menu", {
+      name: "Actions sur le commit 4444444",
+    })
+    expect(
+      within(menu).getByRole("menuitem", { name: "Pick Commit 4" })
+    ).toBeInTheDocument()
+    expect(onSelect).toHaveBeenCalledWith(sha(4))
+    expect(selectedRows()).toEqual(["Commit 1"])
+  })
+
+  it("opens with Shift+F10 on the list, and Escape gives the focus back", async () => {
+    const { actions } = contributor()
+    renderWithMenu(actions, sha(2))
+    const list = screen.getByRole("listbox")
+    fireEvent.click(row(3), { shiftKey: true })
+    expect(list).toHaveFocus()
+
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}")
+
+    const menu = await screen.findByRole("menu", {
+      name: "Actions sur 2 commits",
+    })
+    expect(
+      within(menu).getByRole("menuitem", { name: "Pick Commit 2, Commit 3" })
+    ).toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+    })
+    expect(list).toHaveFocus()
+  })
+
+  it("opens with the menu key too", async () => {
+    const { actions } = contributor()
+    renderWithMenu(actions, sha(5))
+    screen.getByRole("listbox").focus()
+
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "ContextMenu" })
+
+    expect(
+      await screen.findByRole("menu", { name: "Actions sur le commit 5555555" })
+    ).toBeInTheDocument()
+  })
+
+  it("opens no menu when no module adds an entry", () => {
+    giveElementsASize()
+    render(<CommitList {...LIST_PROPS} selected={sha(1)} onSelect={vi.fn()} />)
+
+    fireEvent.contextMenu(row(1))
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
   })
 })

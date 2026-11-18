@@ -7,6 +7,7 @@ import {
 
 import { AppLayout } from "./app-layout"
 import { BranchMenuActionsProvider } from "./branch-menu-actions-provider"
+import { CommitMenuActionsProvider } from "./commit-menu-actions-provider"
 import { GraphPinnedRowsProvider } from "./graph-pinned-rows-provider"
 import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
@@ -26,7 +27,9 @@ export function createAppRoutes(): RouteObject[] {
           <ModuleProviders>
             <GraphPinnedRowsProvider>
               <BranchMenuActionsProvider>
-                <AppLayout />
+                <CommitMenuActionsProvider>
+                  <AppLayout />
+                </CommitMenuActionsProvider>
               </BranchMenuActionsProvider>
             </GraphPinnedRowsProvider>
           </ModuleProviders>
