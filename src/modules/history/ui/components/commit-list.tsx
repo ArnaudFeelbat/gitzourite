@@ -106,13 +106,44 @@ export function CommitList({
     }
   }, [autoFocus])
 
+  // The selection comes back through the address a render or more later,
+  // one navigation at a time, so keys pressed faster than that (a held
+  // arrow) would start from a stale row. While `selected` is still one of
+  // the rows this burst went through, the last row asked for is where the
+  // next move starts. Once the address has caught up, or the selection was
+  // changed by someone else, `selected` is the truth again.
+  const burst = useRef<{
+    readonly through: ReadonlySet<CommitSha | null>
+    readonly last: CommitSha
+    readonly index: number
+  } | null>(null)
+  const inBurst = () =>
+    burst.current !== null && burst.current.through.has(selected)
+  const ask = (sha: CommitSha, index: number) => {
+    const through = inBurst()
+      ? (burst.current?.through ?? new Set<CommitSha | null>())
+      : new Set<CommitSha | null>([selected])
+    burst.current = { through: new Set(through).add(sha), last: sha, index }
+    onSelect(sha)
+  }
+  const currentIndex = () =>
+    inBurst() ? (burst.current?.index ?? selectedIndex) : selectedIndex
+
+  // The router commits navigations outside React's event handlers; the
+  // burst ends when the address shows its last row.
+  useEffect(() => {
+    if (burst.current?.last === selected) {
+      burst.current = null
+    }
+  }, [selected])
+
   const moveTo = (index: number) => {
     const target = commits[Math.min(Math.max(index, 0), commits.length - 1)]
     if (target === undefined) {
       return
     }
     const targetIndex = commits.indexOf(target)
-    onSelect(target.sha)
+    ask(target.sha, targetIndex)
     virtualizer.scrollToIndex(targetIndex, { align: "auto" })
     loadNearing(targetIndex)
   }
@@ -122,7 +153,7 @@ export function CommitList({
       1,
       Math.floor((scroller.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1
     )
-    const from = selectedIndex
+    const from = currentIndex()
     const moves: Readonly<Record<string, number>> = {
       ArrowDown: from + 1,
       ArrowUp: from === -1 ? 0 : from - 1,
@@ -194,7 +225,7 @@ export function CommitList({
               aria-setsize={nextPage.exists ? -1 : commits.length}
               style={style}
               onClick={() => {
-                onSelect(commit.sha)
+                ask(commit.sha, item.index)
                 scroller.current?.focus()
               }}
               className={cn(
