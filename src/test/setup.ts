@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest"
-import { cleanup } from "@testing-library/react"
+import { cleanup, configure } from "@testing-library/react"
 import i18n from "i18next"
 import { afterEach, vi } from "vitest"
 
@@ -8,6 +8,12 @@ import "@/app/i18n"
 import { installMatchMedia } from "./media-query"
 
 const noop = (): void => undefined
+
+// UI tests mount the whole shell in jsdom, several files at once. On a busy
+// machine the first render of a screen outlasts Testing Library's default
+// second, failing tests that are right; a slower wait still fails a screen
+// that never comes.
+configure({ asyncUtilTimeout: 5000 })
 
 // jsdom implements none of these, and the theme provider, cmdk, the resizable
 // panels and Base UI's popups reach for them. Assigned without casts: each

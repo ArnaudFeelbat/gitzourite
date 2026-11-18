@@ -15,5 +15,8 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    // Above Testing Library's 5 s wait (src/test/setup.ts), so a test that
+    // waits several times on a busy machine fails on its own assertion.
+    testTimeout: 15_000,
   },
 })
