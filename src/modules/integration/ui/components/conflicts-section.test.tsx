@@ -138,6 +138,31 @@ describe("ConflictsSection", () => {
     ).toBeInTheDocument()
   })
 
+  it("hands the keyboard to the graph on the new commit once continued", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(lanterne.path)
+    renderWithRepository(lanterne, mocks)
+    const section = await openSection()
+    await markEveryFileResolved(section, LANTERNE_CONFLICTS)
+    const resume = within(section).getByRole("button", { name: "Continuer" })
+    await waitFor(() => {
+      expect(resume).not.toHaveAttribute("aria-disabled", "true")
+    })
+
+    await userEvent.click(resume)
+
+    await waitFor(async () => {
+      expect(await graph()).toHaveFocus()
+    })
+    const head = repository.headSha
+    if (head === null) throw new Error("fixture")
+    expect(
+      within(await graph()).getByRole("option", {
+        name: new RegExp(head.slice(0, 7)),
+      })
+    ).toHaveAttribute("aria-selected", "true")
+  })
+
   it("keeps the keyboard in the list as files leave it, then on Continue", async () => {
     renderWithRepository(lanterne)
     const section = await openSection()

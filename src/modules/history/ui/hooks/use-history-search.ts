@@ -4,6 +4,7 @@ import type { RepositoryPath } from "@/modules/repositories"
 
 import type { CommitSha } from "../../domain/commit"
 import type { HistoryQuery } from "../../domain/history-query"
+import { focusGraphState } from "./graph-focus"
 import {
   fileFromSearch,
   pinnedFromSearch,
@@ -59,7 +60,11 @@ export function useHistorySearch(repository: RepositoryPath): HistorySearch {
       setSearch((current) => withFile(current, file))
     },
     closeFile: () => {
-      setSearch((current) => withFile(current, null), { replace: true })
+      // The keyboard picks up in the graph where it left.
+      setSearch((current) => withFile(current, null), {
+        replace: true,
+        state: focusGraphState,
+      })
     },
   }
 }

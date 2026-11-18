@@ -4,7 +4,7 @@
 export { historyModule } from "./module"
 export { DiffViewer } from "./ui/components/diff-viewer"
 export { focusGraphState } from "./ui/hooks/graph-focus"
-export { useSelectCommit } from "./ui/hooks/use-select-commit"
+export { useFocusGraph, useSelectCommit } from "./ui/hooks/use-select-commit"
 export { useSelectPinnedRow } from "./ui/hooks/use-select-pinned-row"
 export { parseCommitSha, shortSha, type CommitSha } from "./domain/commit"
 export type { FileDiff } from "./domain/file-diff"

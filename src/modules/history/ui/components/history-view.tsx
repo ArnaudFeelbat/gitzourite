@@ -1,5 +1,5 @@
 import { GitCommitVerticalIcon, SearchXIcon } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation } from "react-router"
 
@@ -55,22 +55,18 @@ export function HistoryView({
 }) {
   const search = useHistorySearch(repository.path)
   const filter = useFilterText(search.query, search.setQuery)
-  // Back from a diff, the keyboard picks up in the graph where it left:
-  // this view's own diff, or one shown in its place that asked for it.
+  // A navigation that asks for the graph's focus is one request: back
+  // from a diff (this view's own, or one shown in its place), or an
+  // operation ended elsewhere. The next navigation carries no state.
   const location = useLocation()
-  const [focusGraph, setFocusGraph] = useState(() =>
-    asksToFocusGraph(location.state)
-  )
+  const focusRequest = asksToFocusGraph(location.state) ? location.key : null
   if (search.file !== null && search.selected !== null) {
     return (
       <FileDiffView
         repository={repository}
         sha={search.selected}
         file={search.file}
-        onClose={() => {
-          setFocusGraph(true)
-          search.closeFile()
-        }}
+        onClose={search.closeFile}
       />
     )
   }
@@ -86,7 +82,7 @@ export function HistoryView({
         repository={repository}
         query={search.query}
         onQueryChange={filter.setQuery}
-        focusGraph={focusGraph}
+        focusRequest={focusRequest}
       />
     </div>
   )
@@ -96,14 +92,14 @@ interface HistoryBodyProps {
   readonly repository: Repository
   readonly query: HistoryQuery
   readonly onQueryChange: (query: HistoryQuery) => void
-  readonly focusGraph: boolean
+  readonly focusRequest: string | null
 }
 
 function HistoryBody({
   repository,
   query,
   onQueryChange,
-  focusGraph,
+  focusRequest,
 }: HistoryBodyProps) {
   const { t } = useTranslation("history")
   const { selected, select, pinned, selectPinned } = useHistorySearch(
@@ -193,7 +189,7 @@ function HistoryBody({
       pinnedRows={pinnedRows}
       selectedPinned={pinned}
       onSelectPinned={selectPinned}
-      autoFocus={focusGraph}
+      focusRequest={focusRequest}
       nextPage={{
         exists: pages.hasNextPage,
         loading: pages.isFetchingNextPage,
@@ -215,7 +211,7 @@ interface LoadedHistoryProps {
   readonly pinnedRows: readonly GraphPinnedRow[]
   readonly selectedPinned: string | null
   readonly onSelectPinned: (id: string) => void
-  readonly autoFocus: boolean
+  readonly focusRequest: string | null
   readonly nextPage: NextPage
 }
 
@@ -228,7 +224,7 @@ function LoadedHistory({
   pinnedRows,
   selectedPinned,
   onSelectPinned,
-  autoFocus,
+  focusRequest,
   nextPage,
 }: LoadedHistoryProps) {
   const { t } = useTranslation("history")
@@ -284,7 +280,7 @@ function LoadedHistory({
         selectedPinned={selectedPinned}
         onSelectPinned={onSelectPinned}
         pinnedColumn={pinnedColumn}
-        autoFocus={autoFocus}
+        focusRequest={focusRequest}
         nextPage={nextPage}
       />
     </>

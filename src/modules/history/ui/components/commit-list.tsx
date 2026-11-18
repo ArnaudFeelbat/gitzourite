@@ -121,8 +121,12 @@ interface CommitListProps {
   readonly labels: ReadonlyMap<CommitSha, readonly RefLabel[]>
   readonly selected: CommitSha | null
   readonly onSelect: (sha: CommitSha) => void
-  /** Take the focus on mount, as when coming back from a diff. */
-  readonly autoFocus: boolean
+  /**
+   * A request to take the keyboard, as when coming back from a diff or
+   * once an operation ends: the list takes the focus each time it changes
+   * to a new request, and on mount when one is given. Null asks nothing.
+   */
+  readonly focusRequest: string | null
   readonly nextPage: NextPage
   /** Rows other modules pin above the commits, as the work in progress. */
   readonly pinnedRows?: readonly GraphPinnedRow[]
@@ -151,7 +155,7 @@ export function CommitList({
   labels,
   selected,
   onSelect,
-  autoFocus,
+  focusRequest,
   nextPage,
   pinnedRows = NO_PINNED_ROWS,
   selectedPinned = null,
@@ -246,12 +250,12 @@ export function CommitList({
   })
   const items = virtualizer.getVirtualItems()
 
-  // Focus is a DOM matter: taken when the list mounts asking for it.
+  // Focus is a DOM matter: taken once per request.
   useEffect(() => {
-    if (autoFocus) {
+    if (focusRequest !== null) {
       scroller.current?.focus()
     }
-  }, [autoFocus])
+  }, [focusRequest])
 
   // The selection comes back through the address a render or more later,
   // one navigation at a time, so keys pressed faster than that (a held

@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
+import { useFocusGraph, useSelectCommit } from "@/modules/history"
 import type { RepositoryPath } from "@/modules/repositories"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
@@ -46,13 +47,16 @@ interface Resolution {
  * Seeing an operation stopped on conflicts through: files marked resolved,
  * then continued or aborted, each saying how it went in a toast and
  * reading the repository again in every module, the operation's status
- * with it. Opening a file in the editor changes nothing, so it runs
- * beside them.
+ * with it. Once it ends, the graph takes the keyboard, on the commit it
+ * made if any: the buttons that had it go with the operation. Opening a
+ * file in the editor changes nothing, so it runs beside them.
  */
 export function useResolution(): Resolution {
   const { t } = useTranslation("integration")
   const { integration } = useContainer()
   const reload = useReloadRepository()
+  const selectCommit = useSelectCommit()
+  const focusGraph = useFocusGraph()
 
   const marking = useMutation({
     mutationFn: ({ repository, path }: WorkTreeFile) =>
@@ -66,9 +70,14 @@ export function useResolution(): Resolution {
   const continuing = useMutation({
     mutationFn: ({ repository }: ResolutionTarget) =>
       integration.resolver.continue(repository),
-    onSuccess: async (outcome, { operation }) => {
+    onSuccess: async (outcome, { repository, operation }) => {
       showContinueOutcome(outcome, operation, t)
       await reload()
+      if (outcome.ok && outcome.value.kind === "done") {
+        selectCommit(repository, outcome.value.head, { focusGraph: true })
+      } else if (outcome.ok && outcome.value.kind === "up-to-date") {
+        focusGraph()
+      }
     },
     onError: toastGatewayError,
   })
@@ -78,6 +87,9 @@ export function useResolution(): Resolution {
     onSuccess: async (outcome, { operation }) => {
       showAbortOutcome(outcome, operation, t)
       await reload()
+      if (outcome.ok) {
+        focusGraph()
+      }
     },
     onError: toastGatewayError,
   })

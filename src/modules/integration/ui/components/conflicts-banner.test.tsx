@@ -116,6 +116,28 @@ describe("ConflictsBanner", () => {
     expect(repository.headSha).toBe(operation.originalHead)
   })
 
+  it("hands the keyboard to the graph once aborted", async () => {
+    renderWithRepository(lanterne)
+
+    await userEvent.click(
+      within(await banner()).getByRole("button", { name: "Abandonner" })
+    )
+    await userEvent.click(
+      within(
+        await screen.findByRole("alertdialog", {
+          name: "Abandonner le cherry-pick ?",
+        })
+      ).getByRole("button", { name: "Abandonner le cherry-pick" })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+    await waitFor(async () => {
+      expect(await graph()).toHaveFocus()
+    })
+  })
+
   it("keeps the cherry-pick when the abort is cancelled", async () => {
     renderWithRepository(lanterne)
 

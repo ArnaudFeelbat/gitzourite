@@ -77,7 +77,7 @@ describe("CommitList", () => {
         labels={new Map()}
         selected={sha(1)}
         onSelect={onSelect}
-        autoFocus={false}
+        focusRequest={null}
         nextPage={NO_NEXT_PAGE}
       />
     )
@@ -98,7 +98,7 @@ describe("CommitList", () => {
       layout: null,
       labels: new Map(),
       onSelect,
-      autoFocus: false,
+      focusRequest: null,
       nextPage: NO_NEXT_PAGE,
     }
     const { rerender } = render(<CommitList {...props} selected={sha(1)} />)
@@ -120,7 +120,7 @@ describe("CommitList", () => {
       layout: null,
       labels: new Map(),
       onSelect,
-      autoFocus: false,
+      focusRequest: null,
       nextPage: NO_NEXT_PAGE,
     }
     const { rerender } = render(<CommitList {...props} selected={sha(1)} />)
@@ -143,7 +143,7 @@ describe("CommitList", () => {
       layout: null,
       labels: new Map(),
       onSelect,
-      autoFocus: false,
+      focusRequest: null,
       nextPage: NO_NEXT_PAGE,
     }
     const { rerender } = render(<CommitList {...props} selected={sha(1)} />)
@@ -165,7 +165,7 @@ describe("CommitList", () => {
         labels={new Map()}
         selected={null}
         onSelect={vi.fn()}
-        autoFocus={false}
+        focusRequest={null}
         nextPage={NO_NEXT_PAGE}
         pinnedRows={[WIP]}
         selectedPinned="wip"
@@ -188,7 +188,7 @@ describe("CommitList", () => {
       layout: null,
       labels: new Map(),
       onSelect,
-      autoFocus: false,
+      focusRequest: null,
       nextPage: NO_NEXT_PAGE,
       pinnedRows: [WIP],
       onSelectPinned,
@@ -215,7 +215,7 @@ describe("CommitList", () => {
         labels={new Map()}
         selected={sha(2)}
         onSelect={vi.fn()}
-        autoFocus={false}
+        focusRequest={null}
         nextPage={NO_NEXT_PAGE}
         pinnedRows={[WIP]}
         onSelectPinned={onSelectPinned}
@@ -248,7 +248,7 @@ const LIST_PROPS = {
   commits: COMMITS,
   layout: null,
   labels: new Map(),
-  autoFocus: false,
+  focusRequest: null,
   nextPage: NO_NEXT_PAGE,
 }
 
