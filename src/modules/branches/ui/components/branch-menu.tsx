@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { ContextMenuActions } from "@/shared/ui/components/context-menu-actions"
 import {
   ContextMenu,
   ContextMenuContent,
@@ -13,6 +14,10 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/shared/ui/components/ui/context-menu"
+import {
+  useContributedBranchActions,
+  type BranchMenuSubject,
+} from "@/shared/ui/hooks/use-branch-menu-actions"
 
 import { remoteBranchLabel } from "../../domain/branch"
 import type { BranchStart } from "../../domain/operations"
@@ -36,12 +41,33 @@ function startOf(row: BranchRow): BranchStart {
 }
 
 /**
+ * The row's branch as other modules see it. A gone upstream counts as none:
+ * there is nothing left there to bring in.
+ */
+function subjectOf(row: BranchRow): BranchMenuSubject {
+  if (row.kind === "remote") {
+    return { kind: "remote", remote: row.branch.remote, name: row.branch.name }
+  }
+  const { name, isHead, upstream } = row.branch
+  return {
+    kind: "local",
+    name,
+    isHead,
+    upstream:
+      upstream === null || upstream.state.kind === "gone"
+        ? null
+        : { remote: upstream.remote, name: upstream.name },
+  }
+}
+
+/**
  * A branch's row, and the menu a right click (or Shift+F10) opens on it:
- * what can be done with that branch.
+ * what can be done with that branch, then what other modules add.
  */
 export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
   const { t } = useTranslation("branches")
   const actions = useBranchActions()
+  const contributed = useContributedBranchActions()(subjectOf(row))
   const local = row.kind === "local" ? row.branch : null
   const current = local?.isHead === true
   const name = fullNameOf(row)
@@ -94,6 +120,7 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
             </ContextMenuItem>
           </>
         )}
+        <ContextMenuActions actions={contributed} />
       </ContextMenuContent>
     </ContextMenu>
   )

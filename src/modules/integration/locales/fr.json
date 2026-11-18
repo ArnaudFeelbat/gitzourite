@@ -1,1 +1,75 @@
-{}
+{
+  "details": "Détails",
+  "blocked": {
+    "operationInProgress": "Un {{operation}} est en cours : continuez-le ou annulez-le d’abord.",
+    "unborn": "Le dépôt n’a pas encore de commit."
+  },
+  "failure": {
+    "hookFailed": "Un hook de commit a refusé le commit. Les détails disent pourquoi.",
+    "operationInProgress": "Une opération est déjà en cours : continuez-la ou annulez-la d’abord.",
+    "unmergedFiles": "Des fichiers ne sont pas encore résolus : résolvez-les d’abord."
+  },
+  "menu": {
+    "merge": "Merger {{source}} dans {{into}}…"
+  },
+  "palette": {
+    "heading": "Intégration",
+    "merge": "Merger une branche…"
+  },
+  "merge": {
+    "title": "Merger {{source}} dans {{into}}",
+    "titlePick": "Merger une branche dans {{into}}",
+    "description": "Choisissez comment ses commits arrivent.",
+    "source": "Branche à merger",
+    "sourcePlaceholder": "Choisissez une branche",
+    "local": "Locales",
+    "remote": "Distantes",
+    "readingBranches": "Lecture des branches…",
+    "branchesFailed": "Les branches n’ont pas pu être lues.",
+    "retry": "Réessayer",
+    "sameBranch": "{{source}} est la branche courante : on ne merge pas une branche dans elle-même.",
+    "previewing": "Calcul de ce que le merge apporte…",
+    "previewFailed": "Ce que le merge apporterait n’a pas pu être calculé.",
+    "upToDate": "{{into}} contient déjà tous les commits de {{source}} : rien à merger.",
+    "mode": "Mode de merge",
+    "modes": {
+      "mergeCommit": "Merge commit",
+      "mergeCommitHint": "Un commit de merge relie les deux historiques (--no-ff).",
+      "squash": "Squash",
+      "squashHint": "Un seul commit avec tous les changements ; l’historique de la branche n’est pas repris.",
+      "fastForward": "Fast-forward",
+      "fastForwardHint": "La branche avance simplement, sans nouveau commit."
+    },
+    "unavailable": {
+      "upToDate": "Rien à apporter : {{into}} contient déjà {{source}}.",
+      "diverged": "Impossible : {{into}} a des commits que {{source}} n’a pas."
+    },
+    "consequence": {
+      "mergeCommit_one": "Un commit de merge sur {{into}} apportera le commit de {{source}}.",
+      "mergeCommit_other": "Un commit de merge sur {{into}} apportera les {{count}} commits de {{source}}.",
+      "squash_one": "Un seul commit sur {{into}} reprendra les changements du commit de {{source}}.",
+      "squash_other": "Un seul commit sur {{into}} reprendra les changements des {{count}} commits de {{source}}.",
+      "fastForward_one": "{{into}} avancera d’un commit, jusqu’à {{source}}, sans nouveau commit.",
+      "fastForward_other": "{{into}} avancera de {{count}} commits, jusqu’à {{source}}, sans nouveau commit."
+    },
+    "squashSummary": "Message du commit",
+    "squashSummaryMissing": "Indiquez un message.",
+    "squashDescription": "Description",
+    "cancel": "Annuler",
+    "submit": "Merger",
+    "submitting": "Merge en cours…",
+    "outcome": {
+      "merged": "{{source}} mergée dans {{into}}.",
+      "squashed": "{{source}} squashée dans {{into}} en un commit.",
+      "fastForwarded": "{{into}} avancée en fast-forward jusqu’à {{source}}.",
+      "upToDate": "{{into}} contient déjà {{source}} : rien à merger.",
+      "conflicted_one": "Le merge de {{source}} s’est arrêté sur {{count}} conflit : résolvez-le, puis continuez.",
+      "conflicted_other": "Le merge de {{source}} s’est arrêté sur {{count}} conflits : résolvez-les, puis continuez."
+    },
+    "failure": {
+      "wouldOverwrite": "Merge impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
+      "notFastForward": "Fast-forward impossible : {{into}} a des commits que {{source}} n’a pas. Choisissez un merge commit ou un squash.",
+      "nothingToCommit": "Rien à commiter : {{into}} contient déjà les changements de {{source}}."
+    }
+  }
+}

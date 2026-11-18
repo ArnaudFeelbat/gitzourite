@@ -7,6 +7,7 @@ import {
 } from "react"
 import type { RouteObject } from "react-router"
 
+import type { BranchMenuActions } from "./hooks/use-branch-menu-actions"
 import type { GraphPinnedRow } from "./hooks/use-graph-pinned-rows"
 
 /**
@@ -93,4 +94,10 @@ export interface GitZouriteModule {
    * repository shown. A hook, so the rows follow the module's state.
    */
   readonly useGraphPinnedRows?: () => readonly GraphPinnedRow[]
+  /**
+   * What the module adds to a branch's context menu, after the branches
+   * module's own entries. A hook, so the entries follow the module's state;
+   * the menu works the same with no module adding any.
+   */
+  readonly useBranchMenuActions?: () => BranchMenuActions
 }

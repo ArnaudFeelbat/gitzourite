@@ -176,6 +176,19 @@ describe("BranchesSection", () => {
     ).toHaveAttribute("aria-disabled", "true")
   })
 
+  it("ends a branch's menu with what other modules add, after its own", async () => {
+    renderGitzourite()
+
+    fireEvent.contextMenu(await branchItem(/^main$/))
+
+    const menu = await screen.findByRole("menu", { name: "Actions sur main" })
+    const names = within(menu)
+      .getAllByRole("menuitem")
+      .map((item) => item.getAttribute("aria-label") ?? item.textContent)
+    expect(names.at(-1)).toBe("Merger main dans develop…")
+    expect(names.indexOf("Supprimer…")).toBeLessThan(names.length - 1)
+  })
+
   it("selects a branch's tip in the graph on click", async () => {
     const mocks = instantMocks()
     const tip = mocks.world.repository(gitzourite.path).localBranch("main")?.tip

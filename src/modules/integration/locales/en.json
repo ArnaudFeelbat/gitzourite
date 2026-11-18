@@ -1,1 +1,75 @@
-{}
+{
+  "details": "Details",
+  "blocked": {
+    "operationInProgress": "A {{operation}} is in progress: continue or abort it first.",
+    "unborn": "The repository has no commit yet."
+  },
+  "failure": {
+    "hookFailed": "A commit hook refused the commit. The details say why.",
+    "operationInProgress": "An operation is already in progress: continue or abort it first.",
+    "unmergedFiles": "Some files are not resolved yet: resolve them first."
+  },
+  "menu": {
+    "merge": "Merge {{source}} into {{into}}…"
+  },
+  "palette": {
+    "heading": "Integration",
+    "merge": "Merge a branch…"
+  },
+  "merge": {
+    "title": "Merge {{source}} into {{into}}",
+    "titlePick": "Merge a branch into {{into}}",
+    "description": "Choose how its commits come in.",
+    "source": "Branch to merge",
+    "sourcePlaceholder": "Choose a branch",
+    "local": "Local",
+    "remote": "Remote",
+    "readingBranches": "Reading the branches…",
+    "branchesFailed": "The branches could not be read.",
+    "retry": "Retry",
+    "sameBranch": "{{source}} is the current branch: a branch is not merged into itself.",
+    "previewing": "Working out what the merge brings…",
+    "previewFailed": "What the merge would bring could not be worked out.",
+    "upToDate": "{{into}} already has every commit of {{source}}: nothing to merge.",
+    "mode": "Merge mode",
+    "modes": {
+      "mergeCommit": "Merge commit",
+      "mergeCommitHint": "A merge commit joins both histories (--no-ff).",
+      "squash": "Squash",
+      "squashHint": "One commit with every change; the branch's history is not kept.",
+      "fastForward": "Fast-forward",
+      "fastForwardHint": "The branch just moves forward, with no new commit."
+    },
+    "unavailable": {
+      "upToDate": "Nothing to bring: {{into}} already has {{source}}.",
+      "diverged": "Not possible: {{into}} has commits {{source}} lacks."
+    },
+    "consequence": {
+      "mergeCommit_one": "A merge commit on {{into}} will bring in the commit of {{source}}.",
+      "mergeCommit_other": "A merge commit on {{into}} will bring in the {{count}} commits of {{source}}.",
+      "squash_one": "One commit on {{into}} will take the changes of the commit of {{source}}.",
+      "squash_other": "One commit on {{into}} will take the changes of the {{count}} commits of {{source}}.",
+      "fastForward_one": "{{into}} will move forward by one commit, to {{source}}, with no new commit.",
+      "fastForward_other": "{{into}} will move forward by {{count}} commits, to {{source}}, with no new commit."
+    },
+    "squashSummary": "Commit message",
+    "squashSummaryMissing": "Enter a message.",
+    "squashDescription": "Description",
+    "cancel": "Cancel",
+    "submit": "Merge",
+    "submitting": "Merging…",
+    "outcome": {
+      "merged": "{{source}} merged into {{into}}.",
+      "squashed": "{{source}} squashed into {{into}} as one commit.",
+      "fastForwarded": "{{into}} fast-forwarded to {{source}}.",
+      "upToDate": "{{into}} already has {{source}}: nothing to merge.",
+      "conflicted_one": "The merge of {{source}} stopped on {{count}} conflict: resolve it, then continue.",
+      "conflicted_other": "The merge of {{source}} stopped on {{count}} conflicts: resolve them, then continue."
+    },
+    "failure": {
+      "wouldOverwrite": "Cannot merge: your local changes would be overwritten. Commit them first.",
+      "notFastForward": "Cannot fast-forward: {{into}} has commits {{source}} lacks. Choose a merge commit or a squash.",
+      "nothingToCommit": "Nothing to commit: {{into}} already has the changes of {{source}}."
+    }
+  }
+}

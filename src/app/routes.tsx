@@ -6,6 +6,7 @@ import {
 } from "@/shared/ui/components/route-error"
 
 import { AppLayout } from "./app-layout"
+import { BranchMenuActionsProvider } from "./branch-menu-actions-provider"
 import { GraphPinnedRowsProvider } from "./graph-pinned-rows-provider"
 import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
@@ -24,7 +25,9 @@ export function createAppRoutes(): RouteObject[] {
         <ReloadRepositoryProvider>
           <ModuleProviders>
             <GraphPinnedRowsProvider>
-              <AppLayout />
+              <BranchMenuActionsProvider>
+                <AppLayout />
+              </BranchMenuActionsProvider>
             </GraphPinnedRowsProvider>
           </ModuleProviders>
         </ReloadRepositoryProvider>
