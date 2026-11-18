@@ -20,7 +20,7 @@ import type { OpenFile } from "../hooks/history-search"
 import { useFileDiff } from "../hooks/use-history"
 import { DiffViewer } from "./diff-viewer"
 import { GitDetails } from "./git-details"
-import { TruncatedText } from "./truncated-text"
+import { TruncatedText } from "@/shared/ui/components/truncated-text"
 
 interface FileDiffViewProps {
   readonly repository: Repository

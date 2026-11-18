@@ -24,7 +24,7 @@ import { useFormatDate } from "../hooks/use-format-date"
 import { GraphCell, PinnedCell } from "./graph-cell"
 import { ROW_HEIGHT } from "./graph-geometry"
 import { RefBadges } from "./ref-badges"
-import { TruncatedText } from "./truncated-text"
+import { TruncatedText } from "@/shared/ui/components/truncated-text"
 
 /** Rows drawn beyond the visible ones, so a fast scroll shows no gap. */
 const OVERSCAN = 12

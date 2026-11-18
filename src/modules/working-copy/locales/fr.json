@@ -1,0 +1,61 @@
+{
+  "wip": {
+    "title": "// WIP",
+    "summary_one": "{{formattedCount}} fichier modifié",
+    "summary_other": "{{formattedCount}} fichiers modifiés"
+  },
+  "panel": {
+    "label": "Modifications en cours",
+    "reading": "Lecture des modifications…",
+    "failed": "Les modifications n’ont pas pu être lues",
+    "retry": "Réessayer",
+    "cleanTitle": "Rien à commit",
+    "cleanDescription": "Aucun fichier n’est modifié, ajouté ni supprimé depuis le dernier commit.",
+    "unstaged": "Unstaged",
+    "staged": "Staged",
+    "conflicted": "Conflits",
+    "count": "{{formattedCount}}",
+    "noUnstaged": "Aucune modification à stager.",
+    "noStaged": "Rien n’est stagé : stagez les fichiers à commit.",
+    "conflictedHint": "Ces fichiers ne sont pas fusionnés : ils ne se stagent pas ici. Résolvez-les dans votre éditeur ; l’intégration les marquera résolus.",
+    "stageAll": "Tout stager",
+    "unstageAll": "Tout unstager",
+    "stage": "Stager {{path}}",
+    "unstage": "Unstager {{path}}",
+    "openDiff": "Voir le diff de {{path}}",
+    "renamedFrom": "depuis {{path}}"
+  },
+  "status": {
+    "added": "Ajouté",
+    "modified": "Modifié",
+    "deleted": "Supprimé",
+    "renamed": "Renommé",
+    "copied": "Copié",
+    "type-changed": "Type changé",
+    "untracked": "Non suivi",
+    "conflicted": "En conflit"
+  },
+  "conflict": {
+    "both-deleted": "supprimé des deux côtés",
+    "added-by-us": "ajouté de notre côté",
+    "deleted-by-them": "supprimé de leur côté",
+    "added-by-them": "ajouté de leur côté",
+    "deleted-by-us": "supprimé de notre côté",
+    "both-added": "ajouté des deux côtés",
+    "both-modified": "modifié des deux côtés"
+  },
+  "diff": {
+    "back": "Retour à l’historique",
+    "backHint": "Échap",
+    "staged": "Staged",
+    "unstaged": "Unstaged",
+    "untracked": "Nouveau fichier",
+    "renamed": "{{from}} → {{to}}",
+    "reading": "Lecture du diff…",
+    "failed": "Le diff n’a pas pu être lu",
+    "retry": "Réessayer",
+    "goneTitle": "Plus rien à montrer ici",
+    "goneDescription": "Ce fichier n’a plus de modification de ce côté : il a été stagé, unstagé ou commité depuis."
+  },
+  "details": "Détails"
+}

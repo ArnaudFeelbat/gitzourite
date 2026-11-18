@@ -31,7 +31,7 @@ import { useCommitDetail } from "../hooks/use-history"
 import type { OpenFile } from "../hooks/history-search"
 import { useHistorySearch } from "../hooks/use-history-search"
 import { FileStatusIcon } from "./file-status-icon"
-import { TruncatedText } from "./truncated-text"
+import { TruncatedText } from "@/shared/ui/components/truncated-text"
 
 /**
  * The detail panel of the history screen: the selected commit, read from

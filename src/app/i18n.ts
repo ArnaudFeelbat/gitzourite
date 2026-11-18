@@ -4,6 +4,7 @@ import { initReactI18next } from "react-i18next"
 import { branchesLocales } from "@/modules/branches/locales"
 import { historyLocales } from "@/modules/history/locales"
 import { repositoriesLocales } from "@/modules/repositories/locales"
+import { workingCopyLocales } from "@/modules/working-copy/locales"
 import {
   DEFAULT_LANGUAGE,
   SUPPORTED_LANGUAGES,
@@ -22,6 +23,7 @@ const NAMESPACES = {
   repositories: repositoriesLocales,
   history: historyLocales,
   branches: branchesLocales,
+  workingCopy: workingCopyLocales,
 }
 
 type Namespace = keyof typeof NAMESPACES

@@ -1,0 +1,61 @@
+{
+  "wip": {
+    "title": "// WIP",
+    "summary_one": "{{formattedCount}} file changed",
+    "summary_other": "{{formattedCount}} files changed"
+  },
+  "panel": {
+    "label": "Work in progress",
+    "reading": "Reading the changes…",
+    "failed": "The changes could not be read",
+    "retry": "Try again",
+    "cleanTitle": "Nothing to commit",
+    "cleanDescription": "No file was changed, added or deleted since the last commit.",
+    "unstaged": "Unstaged",
+    "staged": "Staged",
+    "conflicted": "Conflicts",
+    "count": "{{formattedCount}}",
+    "noUnstaged": "No change to stage.",
+    "noStaged": "Nothing is staged: stage the files to commit.",
+    "conflictedHint": "These files are unmerged: they are not staged here. Resolve them in your editor; the integration will mark them resolved.",
+    "stageAll": "Stage all",
+    "unstageAll": "Unstage all",
+    "stage": "Stage {{path}}",
+    "unstage": "Unstage {{path}}",
+    "openDiff": "Show the diff of {{path}}",
+    "renamedFrom": "from {{path}}"
+  },
+  "status": {
+    "added": "Added",
+    "modified": "Modified",
+    "deleted": "Deleted",
+    "renamed": "Renamed",
+    "copied": "Copied",
+    "type-changed": "Type changed",
+    "untracked": "Untracked",
+    "conflicted": "Conflicted"
+  },
+  "conflict": {
+    "both-deleted": "deleted on both sides",
+    "added-by-us": "added on our side",
+    "deleted-by-them": "deleted on their side",
+    "added-by-them": "added on their side",
+    "deleted-by-us": "deleted on our side",
+    "both-added": "added on both sides",
+    "both-modified": "modified on both sides"
+  },
+  "diff": {
+    "back": "Back to the history",
+    "backHint": "Esc",
+    "staged": "Staged",
+    "unstaged": "Unstaged",
+    "untracked": "New file",
+    "renamed": "{{from}} → {{to}}",
+    "reading": "Reading the diff…",
+    "failed": "The diff could not be read",
+    "retry": "Try again",
+    "goneTitle": "Nothing left to show here",
+    "goneDescription": "This file has no change on this side any more: it was staged, unstaged or committed since."
+  },
+  "details": "Details"
+}
