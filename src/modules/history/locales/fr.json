@@ -38,5 +38,36 @@
     "heading": "Historique",
     "refresh": "Actualiser l’historique",
     "filter": "Filtrer les commits"
+  },
+  "detail": {
+    "label": "Détail du commit",
+    "nothingSelected": "Sélectionnez un commit pour voir son détail.",
+    "reading": "Lecture du commit…",
+    "notFound": "Ce commit est introuvable dans ce dépôt.",
+    "failed": "Le commit n’a pas pu être lu",
+    "retry": "Réessayer",
+    "sha": "SHA",
+    "author": "Auteur",
+    "committer": "Committer",
+    "authored": "Écrit le {{date}}",
+    "committed": "Commité le {{date}}",
+    "parents": "Parents",
+    "parent": "Parent",
+    "noParent": "Aucun parent : c’est le premier commit.",
+    "selectParent": "Sélectionner le parent {{sha}}",
+    "files_one": "{{count}} fichier modifié",
+    "files_other": "{{count}} fichiers modifiés",
+    "noFiles": "Ce commit ne modifie aucun fichier.",
+    "linesLabel": "{{additions}} lignes ajoutées, {{deletions}} supprimées",
+    "binary": "binaire",
+    "renamedFrom": "depuis {{path}}",
+    "status": {
+      "added": "Ajouté",
+      "modified": "Modifié",
+      "deleted": "Supprimé",
+      "renamed": "Renommé",
+      "copied": "Copié",
+      "type-changed": "Type changé"
+    }
   }
 }

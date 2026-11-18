@@ -38,5 +38,36 @@
     "heading": "History",
     "refresh": "Refresh the history",
     "filter": "Filter commits"
+  },
+  "detail": {
+    "label": "Commit detail",
+    "nothingSelected": "Select a commit to see its detail.",
+    "reading": "Reading the commit…",
+    "notFound": "This commit cannot be found in this repository.",
+    "failed": "The commit could not be read",
+    "retry": "Try again",
+    "sha": "SHA",
+    "author": "Author",
+    "committer": "Committer",
+    "authored": "Written on {{date}}",
+    "committed": "Committed on {{date}}",
+    "parents": "Parents",
+    "parent": "Parent",
+    "noParent": "No parent: this is the first commit.",
+    "selectParent": "Select parent {{sha}}",
+    "files_one": "{{count}} file changed",
+    "files_other": "{{count}} files changed",
+    "noFiles": "This commit changes no file.",
+    "linesLabel": "{{additions}} lines added, {{deletions}} deleted",
+    "binary": "binary",
+    "renamedFrom": "from {{path}}",
+    "status": {
+      "added": "Added",
+      "modified": "Modified",
+      "deleted": "Deleted",
+      "renamed": "Renamed",
+      "copied": "Copied",
+      "type-changed": "Type changed"
+    }
   }
 }

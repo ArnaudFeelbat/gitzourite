@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Outlet } from "react-router"
+import { Outlet, useMatches } from "react-router"
 
 import { RepositoryTabs } from "@/modules/repositories"
 import {
@@ -8,6 +8,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/shared/ui/components/ui/resizable"
+import { detailPanelOf } from "@/shared/ui/module"
 
 import { AppToolbar } from "./app-toolbar"
 import { CommandPalette } from "./command-palette"
@@ -36,6 +37,7 @@ export function AppLayout() {
   const { t } = useTranslation()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const sections = useModulePalette()
+  const detailPanel = detailPanelOf(useMatches().map(({ handle }) => handle))
 
   // Reads the entries of the render the key arrives in.
   const runShortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -96,8 +98,12 @@ export function AppLayout() {
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel {...DETAIL}>
-          <aside aria-label={t("shell.detail")} className="h-full p-4 text-sm">
-            <p className="text-muted-foreground">{t("shell.detailEmpty")}</p>
+          <aside aria-label={t("shell.detail")} className="h-full text-sm">
+            {detailPanel ?? (
+              <p className="p-4 text-muted-foreground">
+                {t("shell.detailEmpty")}
+              </p>
+            )}
           </aside>
         </ResizablePanel>
       </ResizablePanelGroup>

@@ -7,6 +7,7 @@ import {
 import { useContainer } from "@/composition/container-context"
 import type { RepositoryPath } from "@/modules/repositories"
 
+import type { CommitSha } from "../../domain/commit"
 import type { HistoryQuery } from "../../domain/history-query"
 import { historyKeys } from "./query-keys"
 
@@ -47,4 +48,14 @@ export function useInvalidateHistory(): (
   const queryClient = useQueryClient()
   return (repository) =>
     queryClient.invalidateQueries({ queryKey: historyKeys.live(repository) })
+}
+
+/** A commit's message and changed files; a commit never changes. */
+export function useCommitDetail(repository: RepositoryPath, sha: CommitSha) {
+  const { history } = useContainer()
+  return useQuery({
+    queryKey: historyKeys.detail(repository, sha),
+    queryFn: () => history.inspector.detail(repository, sha),
+    staleTime: Infinity,
+  })
 }

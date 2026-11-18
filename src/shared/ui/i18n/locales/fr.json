@@ -15,7 +15,7 @@
     "sidebar": "Barre latérale",
     "sidebarEmpty": "Les branches et les pull requests du dépôt ouvert s’afficheront ici.",
     "detail": "Détail",
-    "detailEmpty": "Sélectionnez un commit pour voir son détail."
+    "detailEmpty": "Le détail de ce que vous sélectionnez s’affichera ici."
   },
   "toolbar": {
     "label": "Actions du dépôt",

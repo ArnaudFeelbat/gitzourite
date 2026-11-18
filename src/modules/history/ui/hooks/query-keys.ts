@@ -1,5 +1,6 @@
 import type { RepositoryPath } from "@/modules/repositories"
 
+import type { CommitSha } from "../../domain/commit"
 import type { HistoryQuery } from "../../domain/history-query"
 
 /** The history module's query keys; Refresh invalidates through it. */
@@ -12,4 +13,7 @@ export const historyKeys = {
   pages: (path: RepositoryPath, query: HistoryQuery) =>
     [...historyKeys.live(path), "pages", query] as const,
   refs: (path: RepositoryPath) => [...historyKeys.live(path), "refs"] as const,
+  /** A commit never changes: its detail is read once. */
+  detail: (path: RepositoryPath, sha: CommitSha) =>
+    [...historyKeys.repository(path), "detail", sha] as const,
 }

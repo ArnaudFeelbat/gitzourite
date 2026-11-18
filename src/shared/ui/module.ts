@@ -1,5 +1,10 @@
 import type { LucideIcon } from "lucide-react"
-import type { ComponentType, ReactNode } from "react"
+import {
+  isValidElement,
+  type ComponentType,
+  type ReactElement,
+  type ReactNode,
+} from "react"
 import type { RouteObject } from "react-router"
 
 /**
@@ -22,6 +27,35 @@ export interface PaletteCommand {
 export interface PaletteSection {
   readonly heading: string
   readonly commands: readonly PaletteCommand[]
+}
+
+/**
+ * What a screen route may declare in its `handle`: what fills the shell's
+ * detail panel while the screen shows. An element, made once with the
+ * route, so the shell renders it without creating a component during its
+ * render. A screen that declares none leaves the shell's placeholder.
+ */
+export interface ScreenHandle {
+  readonly detailPanel: ReactElement
+}
+
+function isScreenHandle(handle: unknown): handle is ScreenHandle {
+  return (
+    typeof handle === "object" &&
+    handle !== null &&
+    "detailPanel" in handle &&
+    isValidElement(handle.detailPanel)
+  )
+}
+
+/**
+ * The detail panel of the deepest matched route that declares one, given
+ * the matches' handles from the root down.
+ */
+export function detailPanelOf(
+  handles: readonly unknown[]
+): ReactElement | null {
+  return handles.filter(isScreenHandle).at(-1)?.detailPanel ?? null
 }
 
 /**

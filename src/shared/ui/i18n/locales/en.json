@@ -15,7 +15,7 @@
     "sidebar": "Sidebar",
     "sidebarEmpty": "The open repository's branches and pull requests will show here.",
     "detail": "Detail",
-    "detailEmpty": "Select a commit to see its detail."
+    "detailEmpty": "The detail of what you select will show here."
   },
   "toolbar": {
     "label": "Repository actions",
