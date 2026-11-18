@@ -9,6 +9,11 @@ import {
   type HistoryServices,
 } from "@/modules/history/composition"
 import {
+  createWorkingCopyServices,
+  type WorkingCopyOverrides,
+  type WorkingCopyServices,
+} from "@/modules/working-copy/composition"
+import {
   createRepositoryServices,
   type RepositoryOverrides,
   type RepositoryServices,
@@ -32,6 +37,7 @@ export interface Container {
   readonly repositories: RepositoryServices
   readonly history: HistoryServices
   readonly branches: BranchServices
+  readonly workingCopy: WorkingCopyServices
 }
 
 /** Lets a test replace any adapter. */
@@ -39,6 +45,7 @@ export interface ContainerOverrides {
   readonly repositories?: RepositoryOverrides
   readonly history?: HistoryOverrides
   readonly branches?: BranchOverrides
+  readonly workingCopy?: WorkingCopyOverrides
 }
 
 export function createContainer(
@@ -58,5 +65,10 @@ export function createContainer(
     ),
     history: createHistoryServices(config, overrides.history, mocks),
     branches: createBranchServices(config, overrides.branches, mocks),
+    workingCopy: createWorkingCopyServices(
+      config,
+      overrides.workingCopy,
+      mocks
+    ),
   }
 }

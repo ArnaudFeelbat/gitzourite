@@ -87,3 +87,37 @@ export interface MockTag {
   readonly name: string
   readonly target: string
 }
+
+/** What a working-copy change is: a commit's kinds, or a file git does not track. */
+export type MockChangeStatus = MockFileStatus | "untracked"
+
+/** A file's change on one side of the index, with its diff. */
+export interface MockChange {
+  readonly status: MockChangeStatus
+  readonly path: string
+  /** The path before a rename or a copy, only for one. */
+  readonly oldPath: string | null
+  readonly diff: MockFileDiff
+}
+
+export type MockConflictKind =
+  | "both-deleted"
+  | "added-by-us"
+  | "deleted-by-them"
+  | "added-by-them"
+  | "deleted-by-us"
+  | "both-added"
+  | "both-modified"
+
+/** A file a merge, a cherry-pick or a rebase left unmerged. */
+export interface MockConflict {
+  readonly path: string
+  readonly kind: MockConflictKind
+}
+
+/** A working copy as it starts. */
+export interface MockWorkingCopySeed {
+  readonly staged: readonly MockChange[]
+  readonly unstaged: readonly MockChange[]
+  readonly conflicted: readonly MockConflict[]
+}

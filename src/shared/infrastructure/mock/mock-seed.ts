@@ -1,6 +1,8 @@
 import { assertNever } from "@/shared/domain"
 
 import type {
+  MockChange,
+  MockChangeStatus,
   MockCommit,
   MockDiffHunk,
   MockDiffLine,
@@ -12,6 +14,7 @@ import type {
   MockRemoteBranch,
   MockSignature,
   MockTag,
+  MockWorkingCopySeed,
 } from "./mock-git-types"
 import { seededRandom, seedOf, type Random } from "./mock-random"
 
@@ -31,6 +34,8 @@ export interface MockRepositorySeed {
   readonly remotes: readonly MockRemoteBranch[]
   /** The remotes' names. */
   readonly remoteNames: readonly string[]
+  /** What is staged, changed and unmerged, as it starts. */
+  readonly workingCopy: MockWorkingCopySeed
 }
 
 /** A diff of lines, as every non-binary mock change has. */
@@ -225,7 +230,9 @@ const seeds = new Map<string, MockRepositorySeed>()
  * repositories mock chooses outcomes: `brouillon` has no commit yet,
  * `lanterne` has a detached HEAD, `canopee` has a merged feature branch
  * checked out, `atelier` has no remote, any other name a history of its
- * own, seeded by the name, with `develop` checked out.
+ * own, seeded by the name, with `develop` checked out. `canopee` has work
+ * in progress of every kind, `lanterne` a cherry-pick stopped on
+ * conflicts; the others are clean.
  */
 export function mockSeedNamed(name: string): MockRepositorySeed {
   const existing = seeds.get(name)
@@ -236,9 +243,77 @@ export function mockSeedNamed(name: string): MockRepositorySeed {
     name === "brouillon"
       ? EMPTY_SEED
       : simulateHistory(seedOf(name), HEADS_BY_NAME.get(name) ?? DEVELOP)
-  const seed = LOCAL_ONLY.has(name) ? withoutRemotes(simulated) : simulated
+  const local = LOCAL_ONLY.has(name) ? withoutRemotes(simulated) : simulated
+  const seed = { ...local, workingCopy: workingCopyOf(name) }
   seeds.set(name, seed)
   return seed
+}
+
+const CLEAN: MockWorkingCopySeed = { staged: [], unstaged: [], conflicted: [] }
+
+/** A working-copy change, with a plausible diff for its status. */
+function pending(
+  random: Random,
+  status: MockChangeStatus,
+  path: string,
+  oldPath: string | null = null
+): MockChange {
+  const { diff } = changed(
+    random,
+    status === "untracked" ? "added" : status,
+    path
+  )
+  return { status, path, oldPath, diff }
+}
+
+/**
+ * The working copy a repository starts with: `canopee` shows every kind of
+ * change (a partly staged file, a rename, a binary, untracked files with
+ * awkward names), `lanterne` unmerged files beside a staged one.
+ */
+function workingCopyOf(name: string): MockWorkingCopySeed {
+  const random = seededRandom(seedOf(`${name}:working-copy`))
+  switch (name) {
+    case "canopee":
+      return {
+        staged: [
+          pending(random, "modified", "src/app/app-layout.tsx"),
+          pending(random, "added", "src/modules/onglets/tab-strip.tsx"),
+          pending(
+            random,
+            "renamed",
+            "src/shared/format-date.ts",
+            "src/lib/dates.ts"
+          ),
+        ],
+        unstaged: [
+          pending(random, "modified", "src/app/app-layout.tsx"),
+          pending(random, "modified", "src/shared/ui/i18n/locales/fr.json"),
+          pending(random, "deleted", "src/styles/onglets-legacy.css"),
+          {
+            status: "modified",
+            path: "public/logo.png",
+            oldPath: null,
+            diff: { kind: "binary" },
+          },
+          pending(random, "untracked", "notes/idées à trier.md"),
+          pending(random, "untracked", "scripts/release check.sh"),
+        ],
+        conflicted: [],
+      }
+    case "lanterne":
+      return {
+        staged: [pending(random, "modified", "README.md")],
+        unstaged: [],
+        conflicted: [
+          { path: "package.json", kind: "both-modified" },
+          { path: "src/app/app-toolbar.tsx", kind: "both-modified" },
+          { path: "docs/guide-en.md", kind: "added-by-them" },
+        ],
+      }
+    default:
+      return CLEAN
+  }
 }
 
 /**
@@ -261,7 +336,9 @@ const HEADS_BY_NAME = new Map<string, SeededHead>([
 /** Repositories made locally and never pushed anywhere. */
 const LOCAL_ONLY: ReadonlySet<string> = new Set(["atelier"])
 
-function withoutRemotes(seed: MockRepositorySeed): MockRepositorySeed {
+function withoutRemotes<Seed extends Omit<MockRepositorySeed, "workingCopy">>(
+  seed: Seed
+): Seed {
   return {
     ...seed,
     localBranches: seed.localBranches.map((branch) => ({
@@ -277,7 +354,7 @@ function withoutRemotes(seed: MockRepositorySeed): MockRepositorySeed {
 /** How far back a detached HEAD sits. */
 const DETACHED_DEPTH = 40
 
-const EMPTY_SEED: MockRepositorySeed = {
+const EMPTY_SEED: Omit<MockRepositorySeed, "workingCopy"> = {
   commits: [],
   head: { kind: "unborn", branch: "main" },
   localBranches: [],
@@ -303,7 +380,7 @@ interface Branch {
 function simulateHistory(
   seed: number,
   seededHead: SeededHead
-): MockRepositorySeed {
+): Omit<MockRepositorySeed, "workingCopy"> {
   const random = seededRandom(seed)
   const created: MockCommit[] = []
   const tags: MockTag[] = []

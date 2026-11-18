@@ -7,6 +7,7 @@ import type {
   MockRemoteBranch,
   MockTag,
 } from "./mock-git-types"
+import { MockWorkTree } from "./mock-work-tree"
 import {
   mockSeedNamed,
   repositoryNameOf,
@@ -45,7 +46,7 @@ function byRemoteRefName(
  * as `git for-each-ref` gives them.
  */
 export class MockGitRepository {
-  readonly #commits: readonly MockCommit[]
+  readonly #commits: MockCommit[]
   readonly #bySha: Map<string, MockCommit>
   #head: MockHead
   readonly #localBranches: Map<string, MockLocalBranch>
@@ -54,6 +55,8 @@ export class MockGitRepository {
   readonly #remotes: Map<string, MockRemoteBranch>
   readonly #remoteNames: readonly string[]
   readonly #tags: readonly MockTag[]
+  /** The index and the work tree. */
+  readonly workTree: MockWorkTree
 
   constructor(seed: MockRepositorySeed) {
     this.#commits = [...seed.commits]
@@ -70,6 +73,7 @@ export class MockGitRepository {
     )
     this.#remoteNames = seed.remoteNames
     this.#tags = [...seed.tags].sort(byName)
+    this.workTree = new MockWorkTree(seed.workingCopy)
   }
 
   /** Every commit the repository holds, newest first. */
@@ -137,6 +141,12 @@ export class MockGitRepository {
     return this.#remotes.get(remoteRefName({ remote, name, tip: "" }))
   }
 
+  /** A new commit, the newest of all; refs are moved separately. */
+  addCommit(commit: MockCommit): void {
+    this.#commits.unshift(commit)
+    this.#bySha.set(commit.sha, commit)
+  }
+
   setHead(head: MockHead): void {
     this.#head = head
   }
@@ -197,6 +207,7 @@ export class MockGitRepository {
  */
 export class MockGitWorld {
   readonly #repositories = new Map<string, MockGitRepository>()
+  readonly #watchers = new Map<string, Set<() => void>>()
 
   /** The fictional repository at `path`, chosen by its folder name. */
   repository(path: string): MockGitRepository {
@@ -208,5 +219,33 @@ export class MockGitWorld {
     const repository = new MockGitRepository(mockSeedNamed(name))
     this.#repositories.set(name, repository)
     return repository
+  }
+
+  /**
+   * Calls `listener` each time the repository at `path` is changed outside
+   * the app, until the returned function is called.
+   */
+  watch(path: string, listener: () => void): () => void {
+    const name = repositoryNameOf(path)
+    const listeners = this.#watchers.get(name) ?? new Set<() => void>()
+    // Each subscription is its own entry, even for one listener twice.
+    const subscription = () => {
+      listener()
+    }
+    listeners.add(subscription)
+    this.#watchers.set(name, listeners)
+    return () => {
+      listeners.delete(subscription)
+    }
+  }
+
+  /**
+   * What a file watcher would see once something outside the app (an
+   * editor, a terminal) changed the repository at `path`.
+   */
+  changedOutside(path: string): void {
+    for (const listener of this.#watchers.get(repositoryNameOf(path)) ?? []) {
+      listener()
+    }
   }
 }
