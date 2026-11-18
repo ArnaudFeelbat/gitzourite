@@ -87,6 +87,7 @@ describe("gatewayErrorOf", () => {
     ["auth-failed", "unauthorized"],
     ["destination-exists", "conflict"],
     ["network", "unavailable"],
+    ["not-found", "not-found"],
     ["failed", "failed"],
   ] as const)("turns %s into %s", (kind, expected) => {
     const error = gatewayErrorOf({ kind, message: "m", details: null })

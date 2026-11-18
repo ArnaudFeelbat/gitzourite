@@ -1,4 +1,9 @@
 import {
+  createHistoryServices,
+  type HistoryOverrides,
+  type HistoryServices,
+} from "@/modules/history/composition"
+import {
   createRepositoryServices,
   type RepositoryOverrides,
   type RepositoryServices,
@@ -15,11 +20,13 @@ export interface Container {
   /** Where the screens' data comes from, so the shell can say it is fictional. */
   readonly dataSource: DataSource
   readonly repositories: RepositoryServices
+  readonly history: HistoryServices
 }
 
 /** Lets a test replace any adapter. */
 export interface ContainerOverrides {
   readonly repositories?: RepositoryOverrides
+  readonly history?: HistoryOverrides
 }
 
 export function createContainer(
@@ -29,5 +36,6 @@ export function createContainer(
   return {
     dataSource: config.dataSource,
     repositories: createRepositoryServices(config, overrides.repositories),
+    history: createHistoryServices(config, overrides.history),
   }
 }

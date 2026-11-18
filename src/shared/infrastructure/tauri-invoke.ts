@@ -12,6 +12,7 @@ const COMMAND_FAILURE_KINDS = [
   "destination-exists",
   "invalid-url",
   "network",
+  "not-found",
   "failed",
 ] as const
 
@@ -78,6 +79,7 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
   switch (kind) {
     case "not-a-repository":
     case "invalid-url":
+    case "not-found":
       return "not-found"
     case "git-missing":
       return "git-missing"
