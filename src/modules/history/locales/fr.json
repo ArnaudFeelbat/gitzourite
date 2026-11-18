@@ -68,6 +68,26 @@
       "renamed": "Renommé",
       "copied": "Copié",
       "type-changed": "Type changé"
-    }
+    },
+    "openDiff": "Voir le diff de {{path}}"
+  },
+  "diff": {
+    "label": "Diff de {{path}}",
+    "back": "Retour à l’historique",
+    "backHint": "Échap",
+    "reading": "Lecture du diff…",
+    "failed": "Le diff n’a pas pu être lu",
+    "retry": "Réessayer",
+    "binaryTitle": "Fichier binaire",
+    "binaryDescription": "Git ne montre pas de diff ligne à ligne pour un fichier binaire.",
+    "emptyTitle": "Aucune ligne modifiée",
+    "emptyDescription": "Ce changement ne touche aucune ligne : un renommage, un fichier vide ou un changement de mode.",
+    "truncated": "Diff tronqué : seules les {{count}} premières lignes sont affichées, pour garder la fenêtre fluide.",
+    "renamed": "{{from}} → {{to}}",
+    "noNewline": "Pas de retour à la ligne en fin de fichier",
+    "addition": "Ajoutée",
+    "deletion": "Supprimée",
+    "oldLine": "ancienne ligne {{number}}",
+    "newLine": "nouvelle ligne {{number}}"
   }
 }

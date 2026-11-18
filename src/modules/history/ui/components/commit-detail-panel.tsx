@@ -27,6 +27,7 @@ import {
 } from "../../domain/commit-detail"
 import { useFormatDate } from "../hooks/use-format-date"
 import { useCommitDetail } from "../hooks/use-history"
+import type { OpenFile } from "../hooks/history-search"
 import { useHistorySearch } from "../hooks/use-history-search"
 import { FileStatusIcon } from "./file-status-icon"
 import { TruncatedText } from "./truncated-text"
@@ -52,21 +53,29 @@ function NothingSelected() {
 }
 
 function SelectedCommit({ repository }: { readonly repository: Repository }) {
-  const { selected, select } = useHistorySearch(repository.path)
-  if (selected === null) {
+  const search = useHistorySearch(repository.path)
+  if (search.selected === null) {
     return <NothingSelected />
   }
   return (
     <CommitDetailView
-      key={selected}
+      key={search.selected}
       repository={repository}
-      sha={selected}
-      onSelect={select}
+      sha={search.selected}
+      onSelect={search.select}
+      openFile={search.file}
+      onOpenFile={search.openFile}
     />
   )
 }
 
-interface CommitDetailViewProps {
+/** What the panel does with the changed files: open one's diff. */
+interface FileOpening {
+  readonly openFile: OpenFile | null
+  readonly onOpenFile: (file: OpenFile) => void
+}
+
+interface CommitDetailViewProps extends FileOpening {
   readonly repository: Repository
   readonly sha: CommitSha
   readonly onSelect: (sha: CommitSha) => void
@@ -76,6 +85,8 @@ function CommitDetailView({
   repository,
   sha,
   onSelect,
+  openFile,
+  onOpenFile,
 }: CommitDetailViewProps) {
   const { t } = useTranslation("history")
   const detail = useCommitDetail(repository.path, sha)
@@ -123,15 +134,27 @@ function CommitDetailView({
       </Empty>
     )
   }
-  return <CommitDetailContent detail={detail.data} onSelect={onSelect} />
+  return (
+    <CommitDetailContent
+      detail={detail.data}
+      onSelect={onSelect}
+      openFile={openFile}
+      onOpenFile={onOpenFile}
+    />
+  )
 }
 
-interface CommitDetailContentProps {
+interface CommitDetailContentProps extends FileOpening {
   readonly detail: CommitDetail
   readonly onSelect: (sha: CommitSha) => void
 }
 
-function CommitDetailContent({ detail, onSelect }: CommitDetailContentProps) {
+function CommitDetailContent({
+  detail,
+  onSelect,
+  openFile,
+  onOpenFile,
+}: CommitDetailContentProps) {
   const { t } = useTranslation("history")
   const formatDate = useFormatDate()
   const { summary, body } = splitMessage(detail.message)
@@ -204,7 +227,12 @@ function CommitDetailContent({ detail, onSelect }: CommitDetailContentProps) {
         </dl>
       </div>
       <Separator />
-      <ChangedFiles files={detail.files} totals={totals} />
+      <ChangedFiles
+        files={detail.files}
+        totals={totals}
+        openFile={openFile}
+        onOpenFile={onOpenFile}
+      />
     </section>
   )
 }
@@ -232,12 +260,17 @@ function Person({
   )
 }
 
-interface ChangedFilesProps {
+interface ChangedFilesProps extends FileOpening {
   readonly files: readonly ChangedFile[]
   readonly totals: ReturnType<typeof lineTotals>
 }
 
-function ChangedFiles({ files, totals }: ChangedFilesProps) {
+function ChangedFiles({
+  files,
+  totals,
+  openFile,
+  onOpenFile,
+}: ChangedFilesProps) {
   const { t } = useTranslation("history")
   return (
     <div className="flex flex-col gap-2 p-4">
@@ -251,7 +284,13 @@ function ChangedFiles({ files, totals }: ChangedFilesProps) {
         <ul className="-mx-2 flex flex-col">
           {files.map((file) => (
             <li key={`${file.oldPath ?? ""}→${file.path}`}>
-              <ChangedFileRow file={file} />
+              <ChangedFileRow
+                file={file}
+                isOpen={openFile?.path === file.path}
+                onOpen={() => {
+                  onOpenFile({ path: file.path, oldPath: file.oldPath })
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -260,11 +299,27 @@ function ChangedFiles({ files, totals }: ChangedFilesProps) {
   )
 }
 
-/** One changed file: its status, its path, and its line counts. */
-function ChangedFileRow({ file }: { readonly file: ChangedFile }) {
+interface ChangedFileRowProps {
+  readonly file: ChangedFile
+  /** Its diff shows in the centre panel. */
+  readonly isOpen: boolean
+  readonly onOpen: () => void
+}
+
+/**
+ * One changed file: its status, its path, and its line counts; choosing it
+ * opens its diff.
+ */
+function ChangedFileRow({ file, isOpen, onOpen }: ChangedFileRowProps) {
   const { t } = useTranslation("history")
   return (
-    <span className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm">
+    <Button
+      variant="ghost"
+      aria-current={isOpen ? "true" : undefined}
+      aria-label={t("detail.openDiff", { path: file.path })}
+      onClick={onOpen}
+      className="h-auto w-full min-w-0 justify-start gap-2 px-2 py-1 font-normal aria-[current=true]:bg-muted"
+    >
       <FileStatusIcon status={file.status} />
       <span className="flex min-w-0 flex-1 flex-col">
         <TruncatedText text={file.path} className="font-mono text-xs" />
@@ -282,7 +337,7 @@ function ChangedFileRow({ file }: { readonly file: ChangedFile }) {
       ) : (
         <LineCounts additions={file.additions} deletions={file.deletions} />
       )}
-    </span>
+    </Button>
   )
 }
 

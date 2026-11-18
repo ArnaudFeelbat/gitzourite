@@ -204,7 +204,7 @@ const SPECIAL_CHANGES: readonly {
 ]
 
 /** The repository name of a path: its last segment. */
-export function repositoryNameOf(path: string): string {
+function repositoryNameOf(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1)
 }
 

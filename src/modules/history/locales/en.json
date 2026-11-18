@@ -68,6 +68,26 @@
       "renamed": "Renamed",
       "copied": "Copied",
       "type-changed": "Type changed"
-    }
+    },
+    "openDiff": "Show the diff of {{path}}"
+  },
+  "diff": {
+    "label": "Diff of {{path}}",
+    "back": "Back to the history",
+    "backHint": "Esc",
+    "reading": "Reading the diff…",
+    "failed": "The diff could not be read",
+    "retry": "Try again",
+    "binaryTitle": "Binary file",
+    "binaryDescription": "Git shows no line-by-line diff for a binary file.",
+    "emptyTitle": "No line changed",
+    "emptyDescription": "This change touches no line: a rename, an empty file or a mode change.",
+    "truncated": "Diff cut short: only the first {{count}} lines show, to keep the window responsive.",
+    "renamed": "{{from}} → {{to}}",
+    "noNewline": "No newline at end of file",
+    "addition": "Added",
+    "deletion": "Deleted",
+    "oldLine": "old line {{number}}",
+    "newLine": "new line {{number}}"
   }
 }

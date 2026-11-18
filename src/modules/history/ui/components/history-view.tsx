@@ -1,8 +1,4 @@
-import {
-  ChevronRightIcon,
-  GitCommitVerticalIcon,
-  SearchXIcon,
-} from "lucide-react"
+import { GitCommitVerticalIcon, SearchXIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -10,11 +6,6 @@ import type { Repository } from "@/modules/repositories"
 import type { GatewayError } from "@/shared/application"
 import { Alert, AlertDescription } from "@/shared/ui/components/ui/alert"
 import { Button } from "@/shared/ui/components/ui/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/ui/components/ui/collapsible"
 import {
   Empty,
   EmptyContent,
@@ -41,9 +32,15 @@ import {
 } from "../hooks/use-history"
 import { useHistorySearch } from "../hooks/use-history-search"
 import { CommitList, type NextPage } from "./commit-list"
+import { FileDiffView } from "./file-diff-view"
+import { GitDetails } from "./git-details"
 import { HistoryFilterBar } from "./history-filter-bar"
 
-/** The centre panel of an open repository: its filtered history. */
+/**
+ * The centre panel of an open repository: its filtered history, or the
+ * diff of a file of the selected commit. The filter's text outlives a trip
+ * to a diff.
+ */
 export function HistoryView({
   repository,
 }: {
@@ -51,9 +48,24 @@ export function HistoryView({
 }) {
   const search = useHistorySearch(repository.path)
   const [text, setText] = useState(search.query.text)
+  // Back from a diff, the keyboard picks up in the graph where it left.
+  const [focusGraph, setFocusGraph] = useState(false)
   const setQuery = (query: HistoryQuery) => {
     setText(query.text)
     search.setQuery(query)
+  }
+  if (search.file !== null && search.selected !== null) {
+    return (
+      <FileDiffView
+        repository={repository}
+        sha={search.selected}
+        file={search.file}
+        onClose={() => {
+          setFocusGraph(true)
+          search.closeFile()
+        }}
+      />
+    )
   }
   return (
     <div className="flex h-full flex-col">
@@ -67,6 +79,7 @@ export function HistoryView({
         repository={repository}
         query={search.query}
         onQueryChange={setQuery}
+        focusGraph={focusGraph}
       />
     </div>
   )
@@ -76,9 +89,15 @@ interface HistoryBodyProps {
   readonly repository: Repository
   readonly query: HistoryQuery
   readonly onQueryChange: (query: HistoryQuery) => void
+  readonly focusGraph: boolean
 }
 
-function HistoryBody({ repository, query, onQueryChange }: HistoryBodyProps) {
+function HistoryBody({
+  repository,
+  query,
+  onQueryChange,
+  focusGraph,
+}: HistoryBodyProps) {
   const { t } = useTranslation("history")
   const { selected, select } = useHistorySearch(repository.path)
   const pages = useHistoryPages(repository.path, query)
@@ -154,6 +173,7 @@ function HistoryBody({ repository, query, onQueryChange }: HistoryBodyProps) {
       refs={refs}
       selected={selected}
       onSelect={select}
+      autoFocus={focusGraph}
       nextPage={{
         exists: pages.hasNextPage,
         loading: pages.isFetchingNextPage,
@@ -172,6 +192,7 @@ interface LoadedHistoryProps {
   readonly refs: ReturnType<typeof useRepositoryRefs>
   readonly selected: CommitSha | null
   readonly onSelect: (sha: CommitSha) => void
+  readonly autoFocus: boolean
   readonly nextPage: NextPage
 }
 
@@ -181,6 +202,7 @@ function LoadedHistory({
   refs,
   selected,
   onSelect,
+  autoFocus,
   nextPage,
 }: LoadedHistoryProps) {
   const { t } = useTranslation("history")
@@ -226,6 +248,7 @@ function LoadedHistory({
         labels={labels}
         selected={selected}
         onSelect={onSelect}
+        autoFocus={autoFocus}
         nextPage={nextPage}
       />
     </>
@@ -275,31 +298,5 @@ function HistoryProblem({ error, onRetry }: HistoryProblemProps) {
         {error.details !== null && <GitDetails details={error.details} />}
       </EmptyContent>
     </Empty>
-  )
-}
-
-/** Git's own words, for whoever needs them. */
-function GitDetails({ details }: { readonly details: string }) {
-  const { t } = useTranslation("history")
-  return (
-    <Collapsible className="w-full max-w-md text-left">
-      <CollapsibleTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground data-panel-open:[&>svg]:rotate-90"
-          />
-        }
-      >
-        <ChevronRightIcon className="transition-transform" />
-        {t("graph.details")}
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <pre className="mt-1 max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap">
-          {details}
-        </pre>
-      </CollapsibleContent>
-    </Collapsible>
   )
 }

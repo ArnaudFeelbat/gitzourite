@@ -6,9 +6,11 @@ import { parseRepositoryPath } from "@/modules/repositories/domain/path"
 import { parseCommitSha } from "../../domain/commit"
 import { DEFAULT_HISTORY_QUERY } from "../../domain/history-query"
 import {
+  fileFromSearch,
   queryFromSearch,
   selectionFromSearch,
   withQuery,
+  withFile,
   withSelection,
 } from "./history-search"
 
@@ -55,6 +57,38 @@ describe("the history's address", () => {
         new URLSearchParams(`repo=${CANOPEE}&commit=HEAD`),
         CANOPEE
       )
+    ).toBeNull()
+  })
+
+  it("opens a file of the selected commit, with where it came from", () => {
+    const selected = withSelection(new URLSearchParams(), CANOPEE, SHA)
+    const file = { path: "src/new name.ts", oldPath: "src/old.ts" }
+
+    expect(fileFromSearch(withFile(selected, file), CANOPEE)).toEqual(file)
+    expect(fileFromSearch(withFile(selected, null), CANOPEE)).toBeNull()
+  })
+
+  it("opens no file without a selected commit", () => {
+    const search = withFile(new URLSearchParams(), {
+      path: "a.ts",
+      oldPath: null,
+    })
+
+    expect(fileFromSearch(search, CANOPEE)).toBeNull()
+  })
+
+  it("closes the file when another commit is selected", () => {
+    const other = parseCommitSha("a".repeat(40))
+    const open = withFile(withSelection(new URLSearchParams(), CANOPEE, SHA), {
+      path: "a.ts",
+      oldPath: null,
+    })
+
+    expect(
+      fileFromSearch(withSelection(open, CANOPEE, SHA), CANOPEE)
+    ).not.toBeNull()
+    expect(
+      fileFromSearch(withSelection(open, CANOPEE, other), CANOPEE)
     ).toBeNull()
   })
 })

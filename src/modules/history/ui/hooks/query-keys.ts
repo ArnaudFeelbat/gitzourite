@@ -1,6 +1,7 @@
 import type { RepositoryPath } from "@/modules/repositories"
 
 import type { CommitSha } from "../../domain/commit"
+import type { DiffRequest } from "../../domain/file-diff"
 import type { HistoryQuery } from "../../domain/history-query"
 
 /** The history module's query keys; Refresh invalidates through it. */
@@ -16,4 +17,12 @@ export const historyKeys = {
   /** A commit never changes: its detail is read once. */
   detail: (path: RepositoryPath, sha: CommitSha) =>
     [...historyKeys.repository(path), "detail", sha] as const,
+  diff: (path: RepositoryPath, request: DiffRequest) =>
+    [
+      ...historyKeys.repository(path),
+      "diff",
+      request.sha,
+      request.path,
+      request.oldPath,
+    ] as const,
 }

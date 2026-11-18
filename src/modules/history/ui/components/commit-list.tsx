@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual"
-import { useId, useRef, type KeyboardEvent } from "react"
+import { useEffect, useId, useRef, type KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/ui/components/ui/button"
@@ -40,6 +40,8 @@ interface CommitListProps {
   readonly labels: ReadonlyMap<CommitSha, readonly RefLabel[]>
   readonly selected: CommitSha | null
   readonly onSelect: (sha: CommitSha) => void
+  /** Take the focus on mount, as when coming back from a diff. */
+  readonly autoFocus: boolean
   readonly nextPage: NextPage
 }
 
@@ -55,6 +57,7 @@ export function CommitList({
   labels,
   selected,
   onSelect,
+  autoFocus,
   nextPage,
 }: CommitListProps) {
   const { t } = useTranslation("history")
@@ -95,6 +98,13 @@ export function CommitList({
     },
   })
   const items = virtualizer.getVirtualItems()
+
+  // Focus is a DOM matter: taken when the list mounts asking for it.
+  useEffect(() => {
+    if (autoFocus) {
+      scroller.current?.focus()
+    }
+  }, [autoFocus])
 
   const moveTo = (index: number) => {
     const target = commits[Math.min(Math.max(index, 0), commits.length - 1)]

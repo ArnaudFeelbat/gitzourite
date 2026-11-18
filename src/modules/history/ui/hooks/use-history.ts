@@ -8,6 +8,7 @@ import { useContainer } from "@/composition/container-context"
 import type { RepositoryPath } from "@/modules/repositories"
 
 import type { CommitSha } from "../../domain/commit"
+import type { DiffRequest } from "../../domain/file-diff"
 import type { HistoryQuery } from "../../domain/history-query"
 import { historyKeys } from "./query-keys"
 
@@ -56,6 +57,16 @@ export function useCommitDetail(repository: RepositoryPath, sha: CommitSha) {
   return useQuery({
     queryKey: historyKeys.detail(repository, sha),
     queryFn: () => history.inspector.detail(repository, sha),
+    staleTime: Infinity,
+  })
+}
+
+/** A file's diff in a commit; a commit never changes. */
+export function useFileDiff(repository: RepositoryPath, request: DiffRequest) {
+  const { history } = useContainer()
+  return useQuery({
+    queryKey: historyKeys.diff(repository, request),
+    queryFn: () => history.inspector.fileDiff(repository, request),
     staleTime: Infinity,
   })
 }
