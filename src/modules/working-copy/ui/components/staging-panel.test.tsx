@@ -190,6 +190,12 @@ describe("StagingPanel", () => {
     fireEvent.keyDown(document.body, { key: "Escape" })
 
     expect(await wipRow()).toHaveAttribute("aria-selected", "true")
+    // The keyboard picks up in the graph, as after a commit's diff.
+    await waitFor(() => {
+      expect(
+        screen.getByRole("listbox", { name: "Historique des commits" })
+      ).toHaveFocus()
+    })
   })
 
   it("shows a binary change as such", async () => {

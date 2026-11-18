@@ -1,5 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router"
 
+import { focusGraphState } from "@/modules/history"
+
 import {
   CHANGES_PATH,
   openChangeFromSearch,
@@ -30,7 +32,8 @@ export function useOpenChange(): OpenChangeControls {
     closeChange: () => {
       void navigate(
         { pathname: "/", search: withOpenChange(search, null).toString() },
-        { replace: true }
+        // The graph takes the keyboard back, as after a commit's diff.
+        { replace: true, state: focusGraphState }
       )
     },
   }

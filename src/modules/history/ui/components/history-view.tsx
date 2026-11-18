@@ -1,6 +1,7 @@
 import { GitCommitVerticalIcon, SearchXIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useLocation } from "react-router"
 
 import type { Repository } from "@/modules/repositories"
 import type { GatewayError } from "@/shared/application"
@@ -34,6 +35,7 @@ import {
   useInvalidateHistory,
   useRepositoryRefs,
 } from "../hooks/use-history"
+import { asksToFocusGraph } from "../hooks/graph-focus"
 import { useHistorySearch } from "../hooks/use-history-search"
 import { CommitList, type NextPage } from "./commit-list"
 import { FileDiffView } from "./file-diff-view"
@@ -52,8 +54,12 @@ export function HistoryView({
 }) {
   const search = useHistorySearch(repository.path)
   const [text, setText] = useState(search.query.text)
-  // Back from a diff, the keyboard picks up in the graph where it left.
-  const [focusGraph, setFocusGraph] = useState(false)
+  // Back from a diff, the keyboard picks up in the graph where it left:
+  // this view's own diff, or one shown in its place that asked for it.
+  const location = useLocation()
+  const [focusGraph, setFocusGraph] = useState(() =>
+    asksToFocusGraph(location.state)
+  )
   const setQuery = (query: HistoryQuery) => {
     setText(query.text)
     search.setQuery(query)

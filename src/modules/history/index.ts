@@ -3,6 +3,7 @@
 // as Rust sends it, and the commit ids the branches point at.
 export { historyModule } from "./module"
 export { DiffViewer } from "./ui/components/diff-viewer"
+export { focusGraphState } from "./ui/hooks/graph-focus"
 export { useSelectCommit } from "./ui/hooks/use-select-commit"
 export { useSelectPinnedRow } from "./ui/hooks/use-select-pinned-row"
 export { parseCommitSha, type CommitSha } from "./domain/commit"
