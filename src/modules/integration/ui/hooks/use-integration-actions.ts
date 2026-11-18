@@ -45,8 +45,11 @@ export interface IntegrationActions {
   readonly showConflicts: () => void
   /** Opens a file of the work tree in the external editor. */
   readonly openInEditor: (path: string) => void
-  /** Stages the unmerged `path` as it is in the work tree. */
-  readonly markResolved: (path: string) => void
+  /**
+   * Stages the unmerged `path` as it is in the work tree, then calls
+   * `onSettled` once every view read the repository again.
+   */
+  readonly markResolved: (path: string, onSettled: () => void) => void
   /** Commits what `operation` stopped on, and goes on with the rest. */
   readonly continueOperation: (operation: OngoingOperation) => void
   /** Asks to confirm aborting `operation`, which then aborts it. */

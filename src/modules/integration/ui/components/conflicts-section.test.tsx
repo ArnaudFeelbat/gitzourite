@@ -138,6 +138,33 @@ describe("ConflictsSection", () => {
     ).toBeInTheDocument()
   })
 
+  it("keeps the keyboard in the list as files leave it, then on Continue", async () => {
+    renderWithRepository(lanterne)
+    const section = await openSection()
+    const [first, second, third] = LANTERNE_CONFLICTS
+    const mark = (path: string | undefined) =>
+      within(section).getByRole("button", {
+        name: `Marquer ${path ?? ""} comme résolu`,
+      })
+    mark(second).focus()
+
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => {
+      expect(mark(third)).toHaveFocus()
+    })
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => {
+      expect(mark(first)).toHaveFocus()
+    })
+    await userEvent.keyboard("{Enter}")
+
+    await waitFor(() => {
+      expect(
+        within(section).getByRole("button", { name: "Continuer" })
+      ).toHaveFocus()
+    })
+  })
+
   it("opens a file in the editor", async () => {
     const mocks = instantMocks()
     const opener = new MockFileOpener(instantClock)

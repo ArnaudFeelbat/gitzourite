@@ -34,7 +34,8 @@ interface WorkTreeFile {
 interface Resolution {
   /** Null while nothing runs; one at a time, as each moves the index. */
   readonly resolving: Resolving | null
-  readonly markResolved: (file: WorkTreeFile) => void
+  /** Marks it resolved, then calls `onSettled` once every view caught up. */
+  readonly markResolved: (file: WorkTreeFile, onSettled: () => void) => void
   readonly continueOperation: (target: ResolutionTarget) => void
   /** Aborts, then calls `onSettled` however it went. */
   readonly abort: (target: ResolutionTarget, onSettled: () => void) => void
@@ -98,9 +99,9 @@ export function useResolution(): Resolution {
 
   return {
     resolving,
-    markResolved: (file) => {
+    markResolved: (file, onSettled) => {
       if (resolving === null) {
-        marking.mutate(file)
+        marking.mutate(file, { onSettled })
       }
     },
     continueOperation: (target) => {

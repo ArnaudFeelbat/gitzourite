@@ -46,9 +46,9 @@ function OperationBanner({
     return null
   }
   return (
-    <Alert className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-none border-x-0 border-t-0 px-3 py-2">
-      <TriangleAlertIcon aria-hidden className="text-warning" />
-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+    <Alert className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-none border-x-0 border-t-0 px-3 py-2 *:[svg]:text-warning">
+      <TriangleAlertIcon aria-hidden />
+      <div className="flex min-w-48 flex-1 flex-wrap items-baseline gap-x-2">
         <AlertTitle>{operationTitle(status, t)}</AlertTitle>
         <AlertDescription className="text-xs">
           {conflictCountText(status, t)}

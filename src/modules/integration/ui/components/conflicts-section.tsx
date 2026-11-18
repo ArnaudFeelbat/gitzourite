@@ -3,7 +3,7 @@ import {
   FileWarningIcon,
   SquareArrowOutUpRightIcon,
 } from "lucide-react"
-import { useId } from "react"
+import { useId, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -49,6 +49,23 @@ function OperationSection({
   const { t, i18n } = useTranslation(["integration", "common"])
   const headingId = useId()
   const status = useOperationStatus(repository)
+  const listRef = useRef<HTMLUListElement>(null)
+  const nextStepRef = useRef<HTMLDivElement>(null)
+
+  // A file marked resolved leaves the list with the button that had the
+  // keyboard: it goes to the file now in its place, else to Continue. The
+  // list may not show the new status yet, so the file left is skipped.
+  const keepFocusAfter = (index: number, path: string) => {
+    const marks = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>(
+        "[data-conflict-action=mark-resolved]"
+      ) ?? []),
+    ].filter((mark) => mark.dataset["conflictPath"] !== path)
+    const next =
+      marks[Math.min(index, marks.length - 1)] ??
+      nextStepRef.current?.querySelector<HTMLElement>("button")
+    next?.focus()
+  }
 
   if (status.isPending) {
     return (
@@ -114,16 +131,21 @@ function OperationSection({
         </span>
       </p>
       {data.conflicts.length > 0 && (
-        <ul className="flex flex-col px-1">
-          {data.conflicts.map((conflict) => (
+        <ul ref={listRef} className="flex flex-col px-1">
+          {data.conflicts.map((conflict, index) => (
             <li key={conflict.path}>
-              <ConflictRow conflict={conflict} />
+              <ConflictRow
+                conflict={conflict}
+                onResolved={() => {
+                  keepFocusAfter(index, conflict.path)
+                }}
+              />
             </li>
           ))}
         </ul>
       )}
       {data.kind === "in-progress" && (
-        <div className="flex flex-wrap gap-2 px-3">
+        <div ref={nextStepRef} className="flex flex-wrap gap-2 px-3">
           <ContinueButton status={data} size="xs" />
           <AbortButton status={data} size="xs" />
         </div>
@@ -133,7 +155,14 @@ function OperationSection({
 }
 
 /** An unmerged file: how it conflicts, opened in the editor, marked resolved. */
-function ConflictRow({ conflict }: { readonly conflict: Conflict }) {
+function ConflictRow({
+  conflict,
+  onResolved,
+}: {
+  readonly conflict: Conflict
+  /** Once it is marked resolved and every view caught up. */
+  readonly onResolved: () => void
+}) {
   const { t } = useTranslation("integration")
   const actions = useIntegrationActions()
   const { resolving } = actions
@@ -175,10 +204,12 @@ function ConflictRow({ conflict }: { readonly conflict: Conflict }) {
               variant="ghost"
               size="icon-xs"
               aria-label={t("conflicts.markResolved", { path: conflict.path })}
+              data-conflict-action="mark-resolved"
+              data-conflict-path={conflict.path}
               disabled={resolving !== null}
               focusableWhenDisabled
               onClick={() => {
-                actions.markResolved(conflict.path)
+                actions.markResolved(conflict.path, onResolved)
               }}
             />
           }

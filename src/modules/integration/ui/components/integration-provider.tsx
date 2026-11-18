@@ -170,9 +170,12 @@ export function IntegrationProvider({
         resolution.openInEditor({ repository: repository.path, path })
       }
     },
-    markResolved: (path) => {
+    markResolved: (path, onSettled) => {
       if (repository !== null) {
-        resolution.markResolved({ repository: repository.path, path })
+        resolution.markResolved(
+          { repository: repository.path, path },
+          onSettled
+        )
       }
     },
     continueOperation: (operation) => {
