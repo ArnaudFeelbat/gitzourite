@@ -22,6 +22,13 @@ pub struct GitOutput {
     pub stderr: String,
 }
 
+/// What a git command printed, before stdout is decoded.
+struct Captured {
+    success: bool,
+    stdout: Vec<u8>,
+    stderr: String,
+}
+
 /// Whether the command talks to a remote, which needs ssh made
 /// non-interactive on top of the usual environment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +64,68 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
+        let captured = self.capture(dir, args, reach)?;
+        Ok(GitOutput {
+            success: captured.success,
+            stdout: decode(captured.stdout, "stdout")?,
+            stderr: captured.stderr,
+        })
+    }
+
+    /// Runs `git -C <dir> <args>` and returns its stdout, or a typed error
+    /// read from its stderr when it fails.
+    pub fn run<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<String, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        decode(self.checked(dir, args, reach)?, "stdout")
+    }
+
+    /// Like `run`, but bytes that are not UTF-8 become U+FFFD instead of
+    /// failing. Only for file contents (a diff of a latin-1 file), which git
+    /// prints as stored: everything else git prints is UTF-8, and a stray
+    /// byte there is a bug worth reporting.
+    pub fn run_lossy<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<String, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let stdout = self.checked(dir, args, reach)?;
+        Ok(String::from_utf8_lossy(&stdout).into_owned())
+    }
+
+    /// The raw stdout of a command that succeeded, or a typed error read
+    /// from its stderr.
+    fn checked<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<Vec<u8>, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let args: Vec<OsString> = args
+            .into_iter()
+            .map(|arg| arg.as_ref().to_owned())
+            .collect();
+        let captured = self.capture(dir, &args, reach)?;
+        if captured.success {
+            return Ok(captured.stdout);
+        }
+        let attempted = args
+            .first()
+            .map(|subcommand| subcommand.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        Err(GitError::new(
+            classify_stderr(&captured.stderr),
+            format!("git {attempted} failed"),
+        )
+        .with_details(captured.stderr))
+    }
+
+    fn capture<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<Captured, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
         let mut command = Command::new(&self.program);
         command
             .arg("-C")
@@ -68,6 +137,9 @@ impl Git {
             .env("LC_ALL", "C")
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("GIT_PAGER", "cat")
+            // A path from the UI is a file name, never pathspec magic: a
+            // file called `:(top)x` or `*.c` must name that one file.
+            .env("GIT_LITERAL_PATHSPECS", "1")
             .stdin(Stdio::null());
         if reach == Reach::Network && self.may_set_ssh_command(dir)? {
             command.env("GIT_SSH_COMMAND", NON_INTERACTIVE_SSH);
@@ -78,37 +150,11 @@ impl Git {
                 format!("git could not be started: {error}"),
             )
         })?;
-        Ok(GitOutput {
+        Ok(Captured {
             success: output.status.success(),
-            stdout: decode(output.stdout, "stdout")?,
+            stdout: output.stdout,
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
         })
-    }
-
-    /// Runs `git -C <dir> <args>` and returns its stdout, or a typed error
-    /// read from its stderr when it fails.
-    pub fn run<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<String, GitError>
-    where
-        I: IntoIterator<Item = S>,
-        S: AsRef<OsStr>,
-    {
-        let args: Vec<OsString> = args
-            .into_iter()
-            .map(|arg| arg.as_ref().to_owned())
-            .collect();
-        let output = self.output(dir, &args, reach)?;
-        if output.success {
-            return Ok(output.stdout);
-        }
-        let attempted = args
-            .first()
-            .map(|subcommand| subcommand.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        Err(GitError::new(
-            classify_stderr(&output.stderr),
-            format!("git {attempted} failed"),
-        )
-        .with_details(output.stderr))
     }
 
     /// The user's own ssh setup wins: only when neither `GIT_SSH_COMMAND`,
@@ -193,6 +239,23 @@ mod tests {
         let version = git.run(dir.path(), ["--version"], Reach::Local).unwrap();
 
         assert!(version.starts_with("git version"));
+    }
+
+    #[test]
+    fn reads_bytes_that_are_not_utf8_lossily_only_when_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = Git::locate().unwrap();
+        git.run(dir.path(), ["init", "-q"], Reach::Local).unwrap();
+        fs::write(dir.path().join("latin1.txt"), b"caf\xe9\n").unwrap();
+        let blob = ["hash-object", "-w", "latin1.txt"];
+        let sha = git.run(dir.path(), blob, Reach::Local).unwrap();
+        let show = ["cat-file", "blob", sha.trim()];
+
+        let strict = git.run(dir.path(), show, Reach::Local).unwrap_err();
+        let lossy = git.run_lossy(dir.path(), show, Reach::Local).unwrap();
+
+        assert_eq!(strict.kind, GitErrorKind::Failed);
+        assert_eq!(lossy, "caf\u{fffd}\n");
     }
 
     #[test]

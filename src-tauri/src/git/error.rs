@@ -20,6 +20,9 @@ pub enum GitErrorKind {
     InvalidUrl,
     /// The remote host could not be reached.
     Network,
+    /// The commit asked for does not exist in the repository, or the text
+    /// given for it is not a commit id at all.
+    NotFound,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -138,6 +141,13 @@ mod tests {
                 "details": "fatal: Authentication failed",
             })
         );
+    }
+
+    #[test]
+    fn serializes_a_missing_commit_as_not_found() {
+        let json = serde_json::to_value(GitErrorKind::NotFound).unwrap();
+
+        assert_eq!(json, serde_json::json!("not-found"));
     }
 
     #[test]

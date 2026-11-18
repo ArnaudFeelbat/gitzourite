@@ -174,8 +174,7 @@ fn path_text(path: &Path) -> Result<String, GitError> {
 
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
-
+    use super::super::testing::git_in;
     use super::*;
 
     const SHA: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
@@ -247,34 +246,6 @@ mod tests {
     }
 
     // Integration: real git in temporary folders.
-
-    /// Runs git in `dir` with an identity and settings of its own, so the
-    /// user's global configuration does not change what a test sees.
-    fn git_in(dir: &Path, args: &[&str]) -> String {
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(dir)
-            .args([
-                "-c",
-                "user.name=GitZourite Test",
-                "-c",
-                "user.email=test@gitzourite.invalid",
-                "-c",
-                "init.defaultBranch=main",
-                "-c",
-                "commit.gpgsign=false",
-            ])
-            .args(args)
-            .env("LC_ALL", "C")
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "git {args:?} failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        String::from_utf8(output.stdout).unwrap()
-    }
 
     fn repository_with_a_commit(dir: &Path) {
         git_in(dir, &["init", "-q"]);
