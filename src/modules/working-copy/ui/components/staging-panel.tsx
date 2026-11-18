@@ -37,12 +37,14 @@ import {
 import { useWorkingCopyStatus } from "../hooks/use-working-copy"
 import type { OpenChange } from "../hooks/working-copy-search"
 import { ChangeStatusIcon } from "./change-status-icon"
+import { CommitForm } from "./commit-form"
 import { GitDetails } from "./git-details"
 
 /**
  * The detail panel of the work in progress: the unstaged and staged files,
- * each moved across with its button, and the unmerged ones, which the
- * integration resolves. Choosing a file shows its diff in the centre.
+ * each moved across with its button, the unmerged ones, which the
+ * integration resolves, and the commit form. Choosing a file shows its
+ * diff in the centre.
  */
 export function StagingPanel() {
   const repository = useActiveRepository()
@@ -97,6 +99,8 @@ function WorkingCopyPanel({
       <div className="min-h-0 flex-1 overflow-auto">
         {isClean(status.data) ? <Clean /> : <Changes status={status.data} />}
       </div>
+      {/* Even with nothing to commit, the last commit can be amended. */}
+      <CommitForm repository={repository} status={status.data} />
     </section>
   )
 }

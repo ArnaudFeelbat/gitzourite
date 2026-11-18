@@ -12,6 +12,7 @@ import {
   type RepositoryPath,
 } from "@/modules/repositories"
 
+import type { LastCommit } from "../../domain/commit"
 import type {
   WorkingCopyStatus,
   WorkingDiffRequest,
@@ -32,6 +33,17 @@ export function useWorkingCopyStatus(
       repository === null
         ? skipToken
         : () => workingCopy.workingCopy.status(repository),
+  })
+}
+
+/** HEAD's commit, or null on a branch with no commit yet. */
+export function useLastCommit(
+  repository: RepositoryPath
+): UseQueryResult<LastCommit | null> {
+  const { workingCopy } = useContainer()
+  return useQuery({
+    queryKey: workingCopyKeys.lastCommit(repository),
+    queryFn: () => workingCopy.committer.lastCommit(repository),
   })
 }
 

@@ -57,5 +57,43 @@
     "goneTitle": "Nothing left to show here",
     "goneDescription": "This file has no change on this side any more: it was staged, unstaged or committed since."
   },
-  "details": "Details"
+  "details": "Details",
+  "commit": {
+    "label": "Commit",
+    "summary": "Summary",
+    "summaryPlaceholder": "Commit summary",
+    "description": "Description",
+    "descriptionPlaceholder": "Description (optional)",
+    "count": "{{length}}/{{limit}}",
+    "summaryLong": "Beyond {{limit}} characters, most tools cut the summary short.",
+    "bodyLineLong": "Line {{line}} of the description is over {{limit}} characters: a terminal will wrap it.",
+    "amend": "Amend the last commit",
+    "amendPushed": "This commit is already on a remote branch: amending rewrites it, and pushing it will need a force push.",
+    "submit_one": "Commit {{formattedCount}} file",
+    "submit_other": "Commit {{formattedCount}} files",
+    "submitAmend": "Amend",
+    "shortcut": "⌘↵",
+    "blocked": {
+      "summary-missing": "Write a summary to commit.",
+      "nothing-staged": "Nothing is staged: stage files, or tick Amend to change only the message.",
+      "unmerged-files": "Resolve the conflicted files first.",
+      "no-commit-to-amend": "There is no commit to amend yet."
+    },
+    "done": "Commit {{sha}} created.",
+    "amended": "Last commit replaced by {{sha}}.",
+    "failed": {
+      "nothing-to-commit": "Nothing is staged: there is nothing to commit.",
+      "nothing-to-amend": "There is no commit to amend yet.",
+      "hook-failed": "A hook refused the commit.",
+      "identity-unknown": "Git does not know who commits: set user.name and user.email in its configuration.",
+      "unmerged-files": "Some files are unmerged: resolve them before committing."
+    }
+  },
+  "palette": {
+    "heading": "Working copy",
+    "show": "Show the work in progress",
+    "stageAll": "Stage all",
+    "unstageAll": "Unstage all",
+    "commit": "Commit…"
+  }
 }

@@ -11,6 +11,9 @@ export const workingCopyKeys = {
   /** Null while no repository is shown, so the query waits. */
   status: (path: RepositoryPath | null) =>
     [...workingCopyKeys.repository(path), "status"] as const,
+  /** HEAD's commit, which an amend replaces. */
+  lastCommit: (path: RepositoryPath) =>
+    [...workingCopyKeys.repository(path), "last-commit"] as const,
   diff: (path: RepositoryPath, request: WorkingDiffRequest) =>
     [
       ...workingCopyKeys.repository(path),

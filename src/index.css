@@ -43,6 +43,7 @@
   --color-diff-deletion: var(--diff-deletion);
   --color-diff-addition-strong: var(--diff-addition-strong);
   --color-diff-deletion-strong: var(--diff-deletion-strong);
+  --color-warning: var(--warning);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -106,6 +107,8 @@
   /* Added and deleted lines' backgrounds: tints the text reads over. */
   --diff-addition: oklch(0.95 0.045 150);
   --diff-deletion: oklch(0.95 0.035 25);
+  /* Advice that blocks nothing, such as a commit summary over 50 characters. */
+  --warning: oklch(0.55 0.13 70);
 }
 
 .dark {
@@ -153,6 +156,7 @@
   --diff-deletion-strong: oklch(0.72 0.17 25);
   --diff-addition: oklch(0.3 0.06 150);
   --diff-deletion: oklch(0.3 0.07 25);
+  --warning: oklch(0.82 0.13 80);
 }
 
 @layer base {

@@ -8,7 +8,7 @@ import { StagingPanel } from "../components/staging-panel"
 import { useWorkingCopyStatus } from "./use-working-copy"
 
 /** What the address names the work in progress by, while it is selected. */
-const WIP_ROW = "wip"
+export const WIP_ROW = "wip"
 
 /**
  * The work in progress, pinned above the graph while the working copy has

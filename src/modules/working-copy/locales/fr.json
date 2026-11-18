@@ -57,5 +57,43 @@
     "goneTitle": "Plus rien à montrer ici",
     "goneDescription": "Ce fichier n’a plus de modification de ce côté : il a été stagé, unstagé ou commité depuis."
   },
-  "details": "Détails"
+  "details": "Détails",
+  "commit": {
+    "label": "Commit",
+    "summary": "Résumé",
+    "summaryPlaceholder": "Résumé du commit",
+    "description": "Description",
+    "descriptionPlaceholder": "Description (facultative)",
+    "count": "{{length}}/{{limit}}",
+    "summaryLong": "Au-delà de {{limit}} caractères, le résumé est coupé dans la plupart des outils.",
+    "bodyLineLong": "La ligne {{line}} de la description dépasse {{limit}} caractères : elle sera coupée dans un terminal.",
+    "amend": "Amend le dernier commit",
+    "amendPushed": "Ce commit est déjà sur une branche distante : l’amender le réécrit, et le pousser demandera un force push.",
+    "submit_one": "Commit {{formattedCount}} fichier",
+    "submit_other": "Commit {{formattedCount}} fichiers",
+    "submitAmend": "Amend",
+    "shortcut": "⌘↵",
+    "blocked": {
+      "summary-missing": "Écrivez un résumé pour commit.",
+      "nothing-staged": "Rien n’est stagé : stagez des fichiers, ou cochez Amend pour ne changer que le message.",
+      "unmerged-files": "Résolvez d’abord les fichiers en conflit.",
+      "no-commit-to-amend": "Il n’y a pas encore de commit à amender."
+    },
+    "done": "Commit {{sha}} créé.",
+    "amended": "Dernier commit remplacé par {{sha}}.",
+    "failed": {
+      "nothing-to-commit": "Rien n’est stagé : il n’y a rien à commit.",
+      "nothing-to-amend": "Il n’y a pas encore de commit à amender.",
+      "hook-failed": "Un hook a refusé le commit.",
+      "identity-unknown": "Git ne sait pas qui commit : renseignez user.name et user.email dans sa configuration.",
+      "unmerged-files": "Des fichiers ne sont pas fusionnés : résolvez-les avant de commit."
+    }
+  },
+  "palette": {
+    "heading": "Working copy",
+    "show": "Afficher les modifications en cours",
+    "stageAll": "Tout stager",
+    "unstageAll": "Tout unstager",
+    "commit": "Commit…"
+  }
 }
