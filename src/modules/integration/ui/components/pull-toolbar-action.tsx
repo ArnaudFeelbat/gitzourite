@@ -46,6 +46,18 @@ export function PullToolbarAction() {
     </div>
   )
 
+  const modesTrigger = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={t("pull.toolbar.modes")}
+      disabled={disabled}
+      focusableWhenDisabled
+    >
+      <ChevronDownIcon />
+    </Button>
+  )
+
   return (
     <ButtonGroup aria-label={t("pull.toolbar.group")}>
       <Tooltip>
@@ -67,27 +79,16 @@ export function PullToolbarAction() {
         <TooltipContent>{explanation}</TooltipContent>
       </Tooltip>
       <DropdownMenu>
-        <Tooltip>
+        {/* The arrow says why it is disabled, as the button beside it
+            does. Enabled, its tooltip stays off: on the same trigger, it
+            would close the menu as it opens. */}
+        <Tooltip disabled={!disabled}>
           <TooltipTrigger
-            render={
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("pull.toolbar.modes")}
-                    disabled={disabled}
-                    focusableWhenDisabled
-                  />
-                }
-              />
-            }
-          >
-            <ChevronDownIcon />
-          </TooltipTrigger>
+            render={<DropdownMenuTrigger render={modesTrigger} />}
+          />
           <TooltipContent>{explanation}</TooltipContent>
         </Tooltip>
-        <DropdownMenuContent align="start" className="min-w-56">
+        <DropdownMenuContent align="start" className="w-auto min-w-56">
           <DropdownMenuGroup>
             <DropdownMenuLabel>{t("pull.toolbar.modes")}</DropdownMenuLabel>
             {/* Each item pulls, even the mode already chosen: a click,
