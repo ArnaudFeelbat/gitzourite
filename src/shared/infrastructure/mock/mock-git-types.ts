@@ -121,3 +121,40 @@ export interface MockWorkingCopySeed {
   readonly unstaged: readonly MockChange[]
   readonly conflicted: readonly MockConflict[]
 }
+
+/** A commit's message as git keeps it: its first line, and what follows. */
+export interface MockMessage {
+  readonly subject: string
+  /** Empty for a one-line message. */
+  readonly body: string
+}
+
+/**
+ * A merge, a squash merge or a cherry-pick stopped on conflicts, with what
+ * continuing or aborting it needs: it stays in progress until then.
+ */
+export type MockOperation =
+  /** Continuing commits HEAD and `theirs`, with `files`, as `message`. */
+  | {
+      readonly kind: "merge"
+      readonly theirs: string
+      readonly message: MockMessage
+      readonly files: readonly MockFile[]
+    }
+  /** Continuing commits `files` on HEAD alone, as `message`. */
+  | {
+      readonly kind: "squash-merge"
+      readonly message: MockMessage
+      readonly files: readonly MockFile[]
+    }
+  /**
+   * Stopped on `current`, with `remaining` to apply after it, oldest
+   * first; aborting puts HEAD back on `originalHead`.
+   */
+  | {
+      readonly kind: "cherry-pick"
+      readonly originalHead: string
+      readonly current: string
+      readonly remaining: readonly string[]
+      readonly recordOrigin: boolean
+    }

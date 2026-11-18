@@ -1,7 +1,10 @@
+import { assertNever } from "@/shared/domain"
+
 import type {
   MockChange,
   MockChangeStatus,
   MockConflict,
+  MockConflictKind,
   MockFileDiff,
   MockWorkingCopySeed,
 } from "./mock-git-types"
@@ -34,6 +37,27 @@ function unstagedStatusOf(status: MockChangeStatus): MockChangeStatus {
       return "untracked"
     default:
       return status
+  }
+}
+
+/**
+ * How a resolved file is staged against HEAD: a file HEAD lacks (their
+ * addition, or ours deleted) is added, one both sides deleted is deleted.
+ */
+function resolvedStatusOf(kind: MockConflictKind): MockChangeStatus {
+  switch (kind) {
+    case "both-deleted":
+      return "deleted"
+    case "added-by-them":
+    case "deleted-by-us":
+      return "added"
+    case "added-by-us":
+    case "both-added":
+    case "deleted-by-them":
+    case "both-modified":
+      return "modified"
+    default:
+      return assertNever(kind)
   }
 }
 
@@ -146,6 +170,38 @@ export class MockWorkTree {
     const staged = this.staged
     this.#staged.clear()
     return staged
+  }
+
+  /** The files an operation left unmerged, in place of any before. */
+  setConflicts(conflicts: readonly MockConflict[]): void {
+    this.#conflicted.clear()
+    for (const conflict of conflicts) {
+      this.#conflicted.set(conflict.path, conflict)
+    }
+  }
+
+  /**
+   * Marks the unmerged `path` resolved, as `git add` does: it is staged as
+   * it is in the work tree, a deletion included.
+   */
+  resolve(path: string): void {
+    const conflict = this.#conflicted.get(path)
+    if (conflict === undefined) {
+      return
+    }
+    this.#conflicted.delete(path)
+    this.#unstaged.delete(path)
+    this.#staged.set(path, {
+      status: resolvedStatusOf(conflict.kind),
+      path,
+      oldPath: null,
+      diff: { kind: "text", hunks: [], truncated: false },
+    })
+  }
+
+  /** What an abort leaves: no unmerged file. */
+  clearConflicts(): void {
+    this.#conflicted.clear()
   }
 
   /** A change made outside the app, such as a file saved in an editor. */

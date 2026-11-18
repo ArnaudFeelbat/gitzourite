@@ -1,5 +1,4 @@
 import { parseCommitSha, type CommitSha } from "@/modules/history"
-import type { RepositoryPath } from "@/modules/repositories"
 import { GatewayError } from "@/shared/application"
 import type { MockGitRepository } from "@/shared/infrastructure/mock/mock-git-world"
 import type {
@@ -21,9 +20,6 @@ import { parseBranchName, type BranchName } from "../../domain/branch-name"
  * clone URL holding "prive" fails.
  */
 export const MOCK_OVERWRITE_WORD = "conflit"
-
-/** Every fetch and push of this fictional repository finds no network. */
-const MOCK_OFFLINE_REPOSITORY = "lanterne"
 
 /** A world's sha, which the world makes well-formed. */
 export function mockSha(text: string): CommitSha {
@@ -95,13 +91,4 @@ export function existingLocalBranch(
     })
   }
   return branch
-}
-
-/** Whether every network command of this repository fails. */
-export function isOffline(path: RepositoryPath): boolean {
-  return path.endsWith(`/${MOCK_OFFLINE_REPOSITORY}`)
-}
-
-export function offlineDetails(remote: string): string {
-  return `fatal: unable to access 'https://github.com/vous/${remote}.git/': Could not resolve host: github.com`
 }

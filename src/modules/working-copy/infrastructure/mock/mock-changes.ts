@@ -1,8 +1,5 @@
 import { parseCommitSha, type CommitSha } from "@/modules/history"
-import type {
-  MockChange,
-  MockFile,
-} from "@/shared/infrastructure/mock/mock-git-types"
+import type { MockChange } from "@/shared/infrastructure/mock/mock-git-types"
 import type { MockWorkTree } from "@/shared/infrastructure/mock/mock-work-tree"
 
 import type {
@@ -29,27 +26,5 @@ export function statusOf(workTree: MockWorkTree): WorkingCopyStatus {
     staged: workTree.staged.map(changeOf),
     unstaged: workTree.unstaged.map(changeOf),
     conflicted: workTree.conflicted.map(({ path, kind }) => ({ path, kind })),
-  }
-}
-
-/** A staged change as the commit that takes it records it. */
-export function committedFileOf(change: MockChange): MockFile {
-  const lines =
-    change.diff.kind === "text"
-      ? change.diff.hunks.flatMap((hunk) => hunk.lines)
-      : null
-  return {
-    status: change.status === "untracked" ? "added" : change.status,
-    path: change.path,
-    oldPath: change.oldPath,
-    additions:
-      lines === null
-        ? null
-        : lines.filter(({ kind }) => kind === "addition").length,
-    deletions:
-      lines === null
-        ? null
-        : lines.filter(({ kind }) => kind === "deletion").length,
-    diff: change.diff,
   }
 }

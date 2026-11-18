@@ -11,6 +11,7 @@ import type {
   MockFileStatus,
   MockHead,
   MockLocalBranch,
+  MockOperation,
   MockRemoteBranch,
   MockSignature,
   MockTag,
@@ -36,6 +37,8 @@ export interface MockRepositorySeed {
   readonly remoteNames: readonly string[]
   /** What is staged, changed and unmerged, as it starts. */
   readonly workingCopy: MockWorkingCopySeed
+  /** The operation stopped in progress on those unmerged files, if any. */
+  readonly operation: MockOperation | null
 }
 
 /** A diff of lines, as every non-binary mock change has. */
@@ -233,6 +236,29 @@ const seeds = new Map<string, MockRepositorySeed>()
  * own, seeded by the name, with `develop` checked out. `canopee` has work
  * in progress of every kind, `lanterne` a cherry-pick stopped on
  * conflicts; the others are clean.
+ *
+ * What the mocks then answer, so every outcome can be tried in `pnpm dev`:
+ * - switching to a branch whose name holds "conflit" would overwrite local
+ *   changes;
+ * - every fetch, push and pull of `lanterne` finds no network;
+ * - a commit, a squash merge or a continue whose message says "WIP" is
+ *   refused by the commit-msg hook;
+ * - merging a branch whose name holds "conflit" stops on conflicts in
+ *   `src/app/app-layout.tsx` and `package.json`, as a merge (a squash
+ *   merge in squash mode);
+ * - cherry-picking a commit that changes `package.json` stops on a
+ *   conflict there, as a cherry-pick, the commits after it pending;
+ * - a merge, a pull or a cherry-pick while tracked files have changes
+ *   (staged or not; untracked files do not count) is refused as
+ *   would-overwrite, git listing them: `canopee`;
+ * - an operation in progress refuses merges, pulls and cherry-picks:
+ *   `lanterne`, whose cherry-pick continues into one commit on its
+ *   detached HEAD, or aborts leaving HEAD where it is;
+ * - the first branch left open is behind its remote: merging or pulling
+ *   its `origin/` branch fast-forwards it, checked out or not; the second
+ *   is ahead of its remote, which has a commit pushed by others since, so
+ *   pulling it needs a merge or a rebase, never a fast-forward;
+ *   `origin/develop` and the merged branches are up to date.
  */
 export function mockSeedNamed(name: string): MockRepositorySeed {
   const existing = seeds.get(name)
@@ -244,9 +270,72 @@ export function mockSeedNamed(name: string): MockRepositorySeed {
       ? EMPTY_SEED
       : simulateHistory(seedOf(name), HEADS_BY_NAME.get(name) ?? DEVELOP)
   const local = LOCAL_ONLY.has(name) ? withoutRemotes(simulated) : simulated
-  const seed = { ...local, workingCopy: workingCopyOf(name) }
+  const seed = {
+    ...local,
+    workingCopy: workingCopyOf(name),
+    operation: STOPPED_OPERATIONS.has(name) ? stoppedCherryPick(local) : null,
+  }
   seeds.set(name, seed)
   return seed
+}
+
+/** Repositories that start with a cherry-pick stopped on their conflicts. */
+const STOPPED_OPERATIONS: ReadonlySet<string> = new Set(["lanterne"])
+
+/**
+ * A cherry-pick stopped on the newest commit HEAD lacks that a branch shows
+ * and is no merge, one changing `package.json` when there is one, as its
+ * conflicts say.
+ */
+function stoppedCherryPick({
+  commits,
+  head,
+  localBranches,
+  remoteBranches,
+}: Omit<MockRepositorySeed, "workingCopy" | "operation">): MockOperation {
+  const headSha =
+    head.kind === "detached"
+      ? head.sha
+      : head.kind === "branch"
+        ? localBranches.find(({ name }) => name === head.name)?.tip
+        : undefined
+  if (headSha === undefined) {
+    throw new Error("The mock stops a cherry-pick only on a commit")
+  }
+  const parentsOf = new Map(commits.map(({ sha, parents }) => [sha, parents]))
+  const reachableFrom = (tips: readonly string[]): ReadonlySet<string> => {
+    const reachable = new Set<string>()
+    const pending = [...tips]
+    for (let sha = pending.pop(); sha !== undefined; sha = pending.pop()) {
+      if (!reachable.has(sha)) {
+        reachable.add(sha)
+        pending.push(...(parentsOf.get(sha) ?? []))
+      }
+    }
+    return reachable
+  }
+  const held = reachableFrom([headSha])
+  const shown = reachableFrom(
+    [...localBranches, ...remoteBranches].map(({ tip }) => tip)
+  )
+  const candidates = commits.filter(
+    ({ sha, parents }) =>
+      shown.has(sha) && !held.has(sha) && parents.length === 1
+  )
+  const current =
+    candidates.find(({ files }) =>
+      files.some(({ path }) => path === "package.json")
+    ) ?? candidates[0]
+  if (current === undefined) {
+    throw new Error("The mock found no commit to stop a cherry-pick on")
+  }
+  return {
+    kind: "cherry-pick",
+    originalHead: headSha,
+    current: current.sha,
+    remaining: [],
+    recordOrigin: false,
+  }
 }
 
 const CLEAN: MockWorkingCopySeed = { staged: [], unstaged: [], conflicted: [] }
@@ -336,9 +425,9 @@ const HEADS_BY_NAME = new Map<string, SeededHead>([
 /** Repositories made locally and never pushed anywhere. */
 const LOCAL_ONLY: ReadonlySet<string> = new Set(["atelier"])
 
-function withoutRemotes<Seed extends Omit<MockRepositorySeed, "workingCopy">>(
-  seed: Seed
-): Seed {
+function withoutRemotes<
+  Seed extends Omit<MockRepositorySeed, "workingCopy" | "operation">,
+>(seed: Seed): Seed {
   return {
     ...seed,
     localBranches: seed.localBranches.map((branch) => ({
@@ -354,7 +443,7 @@ function withoutRemotes<Seed extends Omit<MockRepositorySeed, "workingCopy">>(
 /** How far back a detached HEAD sits. */
 const DETACHED_DEPTH = 40
 
-const EMPTY_SEED: Omit<MockRepositorySeed, "workingCopy"> = {
+const EMPTY_SEED: Omit<MockRepositorySeed, "workingCopy" | "operation"> = {
   commits: [],
   head: { kind: "unborn", branch: "main" },
   localBranches: [],
@@ -380,7 +469,7 @@ interface Branch {
 function simulateHistory(
   seed: number,
   seededHead: SeededHead
-): Omit<MockRepositorySeed, "workingCopy"> {
+): Omit<MockRepositorySeed, "workingCopy" | "operation"> {
   const random = seededRandom(seed)
   const created: MockCommit[] = []
   const tags: MockTag[] = []

@@ -4,6 +4,7 @@ import type {
   MockCommit,
   MockHead,
   MockLocalBranch,
+  MockOperation,
   MockRemoteBranch,
   MockTag,
 } from "./mock-git-types"
@@ -55,6 +56,7 @@ export class MockGitRepository {
   readonly #remotes: Map<string, MockRemoteBranch>
   readonly #remoteNames: readonly string[]
   readonly #tags: readonly MockTag[]
+  #operation: MockOperation | null
   /** The index and the work tree. */
   readonly workTree: MockWorkTree
 
@@ -74,6 +76,7 @@ export class MockGitRepository {
     this.#remoteNames = seed.remoteNames
     this.#tags = [...seed.tags].sort(byName)
     this.workTree = new MockWorkTree(seed.workingCopy)
+    this.#operation = seed.operation
   }
 
   /** Every commit the repository holds, newest first. */
@@ -141,6 +144,16 @@ export class MockGitRepository {
     return this.#remotes.get(remoteRefName({ remote, name, tip: "" }))
   }
 
+  /** The merge, squash merge or cherry-pick stopped in progress, if any. */
+  get operation(): MockOperation | null {
+    return this.#operation
+  }
+
+  /** Starts an operation stopped on conflicts, or ends it with null. */
+  setOperation(operation: MockOperation | null): void {
+    this.#operation = operation
+  }
+
   /** A new commit, the newest of all; refs are moved separately. */
   addCommit(commit: MockCommit): void {
     this.#commits.unshift(commit)
@@ -153,6 +166,42 @@ export class MockGitRepository {
 
   setLocalBranch(branch: MockLocalBranch): void {
     this.#localBranches.set(branch.name, branch)
+  }
+
+  /** Moves the local branch `name` to `tip`, keeping its upstream. */
+  setBranchTip(name: string, tip: string): void {
+    const branch = this.#localBranches.get(name)
+    this.#localBranches.set(name, {
+      name,
+      tip,
+      upstream: branch?.upstream ?? null,
+    })
+  }
+
+  /**
+   * Moves HEAD to `sha` as a commit does: its branch moves, an unborn
+   * branch is born, a detached HEAD moves alone.
+   */
+  advanceHead(sha: string): void {
+    const head = this.#head
+    switch (head.kind) {
+      case "branch":
+        this.setBranchTip(head.name, sha)
+        return
+      case "unborn":
+        this.#localBranches.set(head.branch, {
+          name: head.branch,
+          tip: sha,
+          upstream: null,
+        })
+        this.#head = { kind: "branch", name: head.branch }
+        return
+      case "detached":
+        this.#head = { kind: "detached", sha }
+        return
+      default:
+        assertNever(head)
+    }
   }
 
   deleteLocalBranch(name: string): void {
@@ -188,6 +237,18 @@ export class MockGitRepository {
   /** Whether `ancestor` is `descendant` or one of its ancestors. */
   isAncestor(ancestor: string, descendant: string): boolean {
     return this.reachableFrom([descendant]).has(ancestor)
+  }
+
+  /**
+   * The commits reachable from `tip` and not from `base`, newest first:
+   * what merging `tip` into `base` brings in.
+   */
+  onlyIn(tip: string, base: string | null): readonly MockCommit[] {
+    const fromTip = this.reachableFrom([tip])
+    const fromBase = this.reachableFrom(base === null ? [] : [base])
+    return this.#commits.filter(
+      ({ sha }) => fromTip.has(sha) && !fromBase.has(sha)
+    )
   }
 
   /** The commits `tip` has that `base` lacks, and the other way round. */

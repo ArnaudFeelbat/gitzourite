@@ -6,6 +6,10 @@ import type {
   MockGitRepository,
   MockGitWorld,
 } from "@/shared/infrastructure/mock/mock-git-world"
+import {
+  isOffline,
+  offlineDetails,
+} from "@/shared/infrastructure/mock/mock-network"
 
 import type { RemoteSync } from "../../application/ports/remote-sync"
 import { DEFAULT_REMOTE } from "../../domain/branch"
@@ -17,12 +21,7 @@ import type {
   Pushed,
   PushFailure,
 } from "../../domain/operations"
-import {
-  existingLocalBranch,
-  isOffline,
-  mockBranchName,
-  offlineDetails,
-} from "./mock-branches"
+import { existingLocalBranch, mockBranchName } from "./mock-branches"
 
 /** Long enough for the running state of a fetch or a push to be seen. */
 const MOCK_REMOTE_LATENCY = 900
