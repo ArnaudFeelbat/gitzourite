@@ -12,6 +12,8 @@ use crate::git::committing::{self, CommitMessage, Committed, LastCommit};
 use crate::git::diff::{self, DiffTarget, FileDiff, WorkingDiffTarget};
 use crate::git::error::{GitError, GitErrorKind};
 use crate::git::history::{self, HistoryFilter, HistoryPage};
+use crate::git::integration::Outcome;
+use crate::git::merging::{self, MergeMode, MergePreview, MergeSource};
 use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
 use crate::git::repository::{self, Repository};
@@ -196,6 +198,23 @@ pub async fn commit_changes(
 #[tauri::command]
 pub async fn last_commit(path: String) -> Result<Option<LastCommit>, GitError> {
     off_main_thread(move || committing::last_commit(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// What merging `source` into the branch checked out would bring in.
+#[tauri::command]
+pub async fn merge_preview(path: String, source: MergeSource) -> Result<MergePreview, GitError> {
+    off_main_thread(move || merging::preview(&Git::locate()?, &PathBuf::from(path), &source)).await
+}
+
+/// Merges `source` into the branch checked out, as `mode` says.
+#[tauri::command]
+pub async fn merge_branch(
+    path: String,
+    source: MergeSource,
+    mode: MergeMode,
+) -> Result<Outcome, GitError> {
+    off_main_thread(move || merging::merge(&Git::locate()?, &PathBuf::from(path), &source, &mode))
+        .await
 }
 
 /// Starts reporting the changes of the repository at `path` as

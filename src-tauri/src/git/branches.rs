@@ -326,7 +326,7 @@ fn local_branch_exists(git: &Git, dir: &Path, name: &str) -> Result<bool, GitErr
 /// Whether the full ref `reference` exists. `show-ref --verify` looks the
 /// name up as it is: no revision syntax (`~1`, `^{}`) is interpreted, so a
 /// name from the UI can only ever name itself.
-fn ref_exists(git: &Git, dir: &Path, reference: &str) -> Result<bool, GitError> {
+pub(crate) fn ref_exists(git: &Git, dir: &Path, reference: &str) -> Result<bool, GitError> {
     let output = git.output(
         dir,
         ["show-ref", "--verify", "--quiet", reference],
@@ -347,7 +347,7 @@ fn ref_exists(git: &Git, dir: &Path, reference: &str) -> Result<bool, GitError> 
 }
 
 /// The branch HEAD points at, if any: none when HEAD is detached.
-fn head_branch(git: &Git, dir: &Path) -> Result<Option<String>, GitError> {
+pub(crate) fn head_branch(git: &Git, dir: &Path) -> Result<Option<String>, GitError> {
     let output = git.output(dir, ["symbolic-ref", "-q", "HEAD"], Reach::Local)?;
     if !output.success {
         if output.stderr.trim().is_empty() {

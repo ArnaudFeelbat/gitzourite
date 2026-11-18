@@ -9,9 +9,15 @@ use super::error::{GitError, GitErrorKind, classify_stderr};
 use super::runner::{Git, Reach};
 use super::status;
 
-/// The hooks that may refuse a commit. Only when one of them exists is a
-/// failing commit read as their refusal.
-const COMMIT_HOOKS: &[&str] = &["pre-commit", "prepare-commit-msg", "commit-msg"];
+/// The hooks that may refuse a commit, `pre-merge-commit` for the one a
+/// merge makes. Only when one of them exists is a failing commit read as
+/// their refusal.
+const COMMIT_HOOKS: &[&str] = &[
+    "pre-commit",
+    "pre-merge-commit",
+    "prepare-commit-msg",
+    "commit-msg",
+];
 
 /// Matched against git's stderr under `LC_ALL=C` when it does not know who
 /// commits.
@@ -142,7 +148,7 @@ fn check_ready(git: &Git, dir: &Path, amend: bool) -> Result<(), GitError> {
 /// Why `git commit` failed once the checks passed: an unknown identity, a
 /// hook's refusal when there is a hook, else what stderr says. Hooks print
 /// on either stream, so both are kept.
-fn commit_failure(git: &Git, dir: &Path, stdout: &str, stderr: &str) -> GitError {
+pub(crate) fn commit_failure(git: &Git, dir: &Path, stdout: &str, stderr: &str) -> GitError {
     let printed = [stdout.trim(), stderr.trim()]
         .into_iter()
         .filter(|text| !text.is_empty())

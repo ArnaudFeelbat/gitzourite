@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output};
 
 /// Runs git in `dir` with an identity and settings of its own, so the
 /// user's global configuration does not change what a test sees.
@@ -47,12 +47,68 @@ pub fn commit_file(dir: &Path, file: &str, content: &str, message: &str) {
     git_in(dir, &["commit", "-q", "-m", message]);
 }
 
+/// Gives the repository `dir` an identity and settings in its own
+/// configuration, for the app's `Git`, which runs without `git_in`'s.
+pub fn configure(dir: &Path) {
+    git_in(dir, &["config", "user.name", "Committer"]);
+    git_in(
+        dir,
+        &["config", "user.email", "committer@gitzourite.invalid"],
+    );
+    git_in(dir, &["config", "commit.gpgsign", "false"]);
+}
+
+/// A configured repository `dir/repo` whose `main` holds one commit,
+/// `base`, with `shared.txt` reading `base`.
+pub fn repository(dir: &Path) -> PathBuf {
+    let repo = dir.join("repo");
+    git_in(dir, &["init", "-q", path_arg(&repo)]);
+    configure(&repo);
+    commit_file(&repo, "shared.txt", "base\n", "base");
+    repo
+}
+
+/// Makes `feature` from the branch checked out with `theirs` in `file`,
+/// then commits `ours` in `file` on the branch checked out: the two
+/// diverge, and conflict when `ours` and `theirs` differ.
+pub fn diverge(repo: &Path, file: &str, ours: &str, theirs: &str) {
+    git_in(repo, &["branch", "feature"]);
+    git_in(repo, &["switch", "-q", "feature"]);
+    commit_file(repo, file, theirs, "theirs");
+    git_in(repo, &["switch", "-q", "-"]);
+    commit_file(repo, file, ours, "ours");
+}
+
+/// The full sha `revision` names in `dir`.
+pub fn rev_parse(dir: &Path, revision: &str) -> String {
+    git_in(dir, &["rev-parse", "--verify", revision])
+        .trim()
+        .to_owned()
+}
+
 fn path_arg(path: &Path) -> &str {
     path.to_str().unwrap()
 }
 
+/// Runs a git command that is expected to fail or stop (a merge on
+/// conflicts), as a user would in a terminal, with no editor.
+pub fn git_stops(dir: &Path, args: &[&str]) {
+    let output = pinned(dir, args, &[("GIT_EDITOR", "true")]);
+    assert!(!output.status.success(), "git {args:?} did not stop");
+}
+
 fn git_with(dir: &Path, args: &[&str], envs: &[(&str, &str)]) -> String {
-    let output = Command::new("git")
+    let output = pinned(dir, args, envs);
+    assert!(
+        output.status.success(),
+        "git {args:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn pinned(dir: &Path, args: &[&str], envs: &[(&str, &str)]) -> Output {
+    Command::new("git")
         .arg("-C")
         .arg(dir)
         .args([
@@ -73,11 +129,5 @@ fn git_with(dir: &Path, args: &[&str], envs: &[(&str, &str)]) -> String {
         .env("LC_ALL", "C")
         .envs(envs.iter().copied())
         .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "git {args:?} failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8(output.stdout).unwrap()
+        .unwrap()
 }

@@ -81,7 +81,24 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach, Pathspecs::Literal)?;
+        self.output_with_env(dir, args, reach, &[])
+    }
+
+    /// Like `output`, with extra environment variables for this one run.
+    /// `GIT_EDITOR=true` is what keeps a `--continue` from opening an editor:
+    /// the variable beats both `core.editor` and the user's own `GIT_EDITOR`.
+    pub fn output_with_env<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        reach: Reach,
+        envs: &[(&str, &str)],
+    ) -> Result<GitOutput, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let captured = self.capture(dir, args, reach, Pathspecs::Literal, envs)?;
         Ok(GitOutput {
             success: captured.success,
             stdout: decode(captured.stdout, "stdout")?,
@@ -102,7 +119,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach, Pathspecs::Literal)?;
+        let captured = self.capture(dir, args, reach, Pathspecs::Literal, &[])?;
         Ok(GitOutput {
             success: captured.success,
             stdout: String::from_utf8_lossy(&captured.stdout).into_owned(),
@@ -144,7 +161,7 @@ impl Git {
             .into_iter()
             .map(|arg| arg.as_ref().to_owned())
             .collect();
-        let captured = self.capture(dir, &args, reach, Pathspecs::Literal)?;
+        let captured = self.capture(dir, &args, reach, Pathspecs::Literal, &[])?;
         if captured.success {
             return Ok(captured.stdout);
         }
@@ -172,7 +189,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach, Pathspecs::Magic)?;
+        let captured = self.capture(dir, args, reach, Pathspecs::Magic, &[])?;
         Ok(GitOutput {
             success: captured.success,
             stdout: decode(captured.stdout, "stdout")?,
@@ -186,6 +203,7 @@ impl Git {
         args: I,
         reach: Reach,
         pathspecs: Pathspecs,
+        envs: &[(&str, &str)],
     ) -> Result<Captured, GitError>
     where
         I: IntoIterator<Item = S>,
@@ -196,6 +214,9 @@ impl Git {
             .arg("-C")
             .arg(dir)
             .args(args)
+            // Before the settings below, so a caller's variable can never
+            // undo one of them.
+            .envs(envs.iter().copied())
             // Parseable output and English messages, whatever the user's
             // locale; a missing credential fails instead of waiting on a
             // prompt nobody sees.
@@ -321,6 +342,35 @@ mod tests {
 
         assert_eq!(strict.kind, GitErrorKind::Failed);
         assert_eq!(lossy, "caf\u{fffd}\n");
+    }
+
+    #[test]
+    fn runs_git_with_the_extra_environment_asked_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = Git::locate().unwrap();
+        git.run(dir.path(), ["init", "-q"], Reach::Local).unwrap();
+        git.run(dir.path(), ["config", "core.editor", "vi"], Reach::Local)
+            .unwrap();
+
+        let editor = git
+            .output_with_env(
+                dir.path(),
+                ["var", "GIT_EDITOR"],
+                Reach::Local,
+                &[("GIT_EDITOR", "true")],
+            )
+            .unwrap();
+        let pager = git
+            .output_with_env(
+                dir.path(),
+                ["var", "GIT_PAGER"],
+                Reach::Local,
+                &[("GIT_PAGER", "less")],
+            )
+            .unwrap();
+
+        assert_eq!(editor.stdout, "true\n");
+        assert_eq!(pager.stdout, "cat\n");
     }
 
     #[test]

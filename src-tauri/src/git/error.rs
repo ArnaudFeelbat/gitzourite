@@ -38,7 +38,9 @@ pub enum GitErrorKind {
     InvalidBranchName,
     /// `git branch -d` refused a branch whose commits are not merged.
     NotFullyMerged,
-    /// The branch to delete is checked out, here or in another worktree.
+    /// The branch to delete or update is checked out, here or in another
+    /// worktree, or the branch to merge is the one checked out, which cannot
+    /// be merged into itself.
     CurrentBranch,
     /// A branch with no upstream cannot be pushed: there is no `origin`
     /// remote to push it to.
@@ -58,6 +60,14 @@ pub enum GitErrorKind {
     /// Files are left unmerged by a merge, a cherry-pick or a rebase: they
     /// must be resolved before anything is committed or staged here.
     UnmergedFiles,
+    /// A fast-forward-only merge or pull whose branches have diverged, or a
+    /// branch not checked out that the commits fetched would not just move
+    /// forward.
+    NotFastForward,
+    /// A merge, pull or cherry-pick asked while a merge, a cherry-pick, a
+    /// rebase or a revert is stopped in progress: it must be continued or
+    /// aborted first.
+    OperationInProgress,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -236,6 +246,21 @@ mod tests {
                 "identity-unknown",
                 "unmerged-files",
             ])
+        );
+    }
+
+    #[test]
+    fn serializes_the_integration_kinds_in_kebab_case() {
+        let kinds = [
+            GitErrorKind::NotFastForward,
+            GitErrorKind::OperationInProgress,
+        ];
+
+        let json = serde_json::to_value(kinds).unwrap();
+
+        assert_eq!(
+            json,
+            serde_json::json!(["not-fast-forward", "operation-in-progress"])
         );
     }
 
