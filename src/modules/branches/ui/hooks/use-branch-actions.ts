@@ -1,6 +1,14 @@
 import { createContext, useContext } from "react"
 
-import type { CheckoutTarget } from "../../domain/operations"
+import type { LocalBranch } from "../../domain/branch"
+import type { BranchName } from "../../domain/branch-name"
+import type { BranchStart, CheckoutTarget } from "../../domain/operations"
+
+/** Where a new branch would start, and how the dialog names that place. */
+export interface CreateStart {
+  readonly start: BranchStart
+  readonly label: string
+}
 
 /**
  * The branch operations the sidebar, the toolbar and the palette share. One
@@ -10,6 +18,15 @@ import type { CheckoutTarget } from "../../domain/operations"
 export interface BranchActions {
   readonly checkout: (target: CheckoutTarget) => void
   readonly checkingOut: boolean
+  /** Opens the dialog that names the new branch. */
+  readonly startCreate: (start: CreateStart) => void
+  /** Asks to confirm, then deletes; asks again if it is not merged. */
+  readonly startDelete: (branch: LocalBranch) => void
+  /** A rejected push offers a force push, except for main and master. */
+  readonly push: (branch: BranchName) => void
+  readonly pushing: boolean
+  readonly fetch: () => void
+  readonly fetching: boolean
 }
 
 // The provider lives in branches-provider.tsx, so that each file exports

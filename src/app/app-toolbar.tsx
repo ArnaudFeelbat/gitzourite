@@ -1,9 +1,6 @@
 import type { ParseKeys } from "i18next"
 import {
   ArrowDownToLineIcon,
-  ArrowUpFromLineIcon,
-  CloudDownloadIcon,
-  GitBranchPlusIcon,
   RefreshCwIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -12,6 +9,7 @@ import type { ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
+import { BranchToolbarActions } from "@/modules/branches"
 import {
   HeadSelector,
   RepositorySelector,
@@ -35,30 +33,13 @@ interface RepositoryAction {
   readonly Icon: LucideIcon
 }
 
-// GitKraken's order. Each stays disabled until the module that serves it
-// lands.
-const REPOSITORY_ACTIONS: readonly RepositoryAction[] = [
-  {
-    label: "toolbar.pull",
-    hint: "toolbar.pullHint",
-    Icon: ArrowDownToLineIcon,
-  },
-  {
-    label: "toolbar.push",
-    hint: "toolbar.pushHint",
-    Icon: ArrowUpFromLineIcon,
-  },
-  {
-    label: "toolbar.branchAction",
-    hint: "toolbar.branchHint",
-    Icon: GitBranchPlusIcon,
-  },
-  {
-    label: "toolbar.fetch",
-    hint: "toolbar.fetchHint",
-    Icon: CloudDownloadIcon,
-  },
-]
+// Pulling stays disabled until the module that serves it lands; Push,
+// Branch and Fetch come from the branches module, in GitKraken's order.
+const PULL: RepositoryAction = {
+  label: "toolbar.pull",
+  hint: "toolbar.pullHint",
+  Icon: ArrowDownToLineIcon,
+}
 
 interface AppToolbarProps {
   readonly onOpenPalette: () => void
@@ -79,21 +60,17 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
         <RepositorySelector />
         <HeadSelector />
         <Separator orientation="vertical" className="mx-1 h-6" />
-        {REPOSITORY_ACTIONS.map(({ label, hint, Icon }) => (
-          <DisabledWithReason
-            key={label}
-            trigger={
-              <Button variant="ghost" disabled focusableWhenDisabled>
-                <Icon />
-                {t(label)}
-              </Button>
-            }
-            hint={hint}
-            reason={
-              repositoryOpen ? "toolbar.notYet" : "toolbar.needsRepository"
-            }
-          />
-        ))}
+        <DisabledWithReason
+          trigger={
+            <Button variant="ghost" disabled focusableWhenDisabled>
+              <PULL.Icon />
+              {t(PULL.label)}
+            </Button>
+          }
+          hint={PULL.hint}
+          reason={repositoryOpen ? "toolbar.notYet" : "toolbar.needsRepository"}
+        />
+        <BranchToolbarActions />
         <RefreshButton repositoryOpen={repositoryOpen} />
       </div>
       <div className="ml-auto flex items-center gap-2">

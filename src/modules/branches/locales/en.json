@@ -20,7 +20,10 @@
   },
   "menu": {
     "label": "Actions on {{name}}",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "create": "Create branch here…",
+    "push": "Push",
+    "delete": "Delete…"
   },
   "checkout": {
     "done": "{{branch}} is now the current branch.",
@@ -28,5 +31,84 @@
     "wouldOverwrite": "Cannot check out: your local changes would be overwritten. Commit them first.",
     "branchExists": "A local branch {{name}} already exists but tracks something else: check it out directly."
   },
-  "details": "Details"
+  "details": "Details",
+  "start": {
+    "head": "HEAD ({{name}})"
+  },
+  "create": {
+    "title": "Create a branch",
+    "description": "The new branch starts at {{start}}.",
+    "name": "Branch name",
+    "namePlaceholder": "feat/my-feature",
+    "nameHint": "Slashes file the branch in folders, such as feat/ or fix/.",
+    "switch": "Switch to the new branch",
+    "cancel": "Cancel",
+    "submit": "Create",
+    "submitting": "Creating…",
+    "done": "Branch {{branch}} created.",
+    "doneSwitched": "Branch {{branch}} created, and checked out.",
+    "problem": {
+      "empty": "Enter a name.",
+      "startsWithDash": "The name cannot start with “-”.",
+      "whitespace": "The name cannot hold spaces or control characters.",
+      "forbiddenCharacter": "The name cannot hold “{{character}}”.",
+      "doubleDot": "The name cannot hold “..”.",
+      "misplacedSlash": "A “/” can neither start nor end the name, nor be doubled.",
+      "misplacedDot": "No part of the name can start with “.”, and the name cannot end with “.”.",
+      "lockSuffix": "No part of the name can end with “.lock”.",
+      "atBrace": "The name cannot hold “@{”.",
+      "reserved": "Git reserves this name."
+    },
+    "failure": {
+      "invalidName": "Git refuses this branch name.",
+      "branchExists": "A branch already has this name.",
+      "wouldOverwrite": "The branch was not created: switching to it would overwrite your local changes. Commit them first, or untick the switch.",
+      "startNotFound": "The start point is gone, or the repository has no commit yet."
+    }
+  },
+  "delete": {
+    "title": "Delete branch {{branch}}?",
+    "description": "The local branch {{branch}} will be deleted. Its remote branch, if any, stays.",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "unmergedTitle": "{{branch}} is not merged",
+    "unmergedDescription": "Git refuses to delete {{branch}}: its commits are neither in its remote branch nor in HEAD. Deleting it anyway may lose them.",
+    "keep": "Keep the branch",
+    "force": "Delete anyway",
+    "done": "Branch {{branch}} deleted.",
+    "current": "The current branch cannot be deleted: check out another one first."
+  },
+  "push": {
+    "done": "{{branch}} pushed to {{destination}}.",
+    "doneUpstreamSet": "{{branch}} pushed to {{destination}}, which it now tracks.",
+    "rejectedProtected": "Push of {{branch}} rejected: the remote branch has commits you do not have. Pull, then push again; {{branch}} is never forced.",
+    "rejectedUnseen": "Push of {{branch}} rejected: the remote branch has commits you do not have. Fetch to see them, then pull.",
+    "noRemote": "No “origin” remote to push to."
+  },
+  "forcePush": {
+    "title": "Force push {{branch}}?",
+    "description": "The push was rejected: {{destination}} has commits {{branch}} lacks. Forcing replaces {{destination}} with {{branch}}, and those commits are lost there. With --force-with-lease, git does it only if {{destination}} is still at commit {{sha}}, as last fetched.",
+    "cancel": "Cancel",
+    "confirm": "Force push",
+    "done": "{{branch}} force-pushed to {{destination}}.",
+    "stale": "Force push rejected: the remote branch moved since the last fetch. Fetch, look at what arrived, then try again."
+  },
+  "fetch": {
+    "done": "Fetch done: the remote branches are up to date."
+  },
+  "remote": {
+    "authFailed": "The remote refused your credentials, or none could be read.",
+    "network": "The remote cannot be reached. Check your connection."
+  },
+  "toolbar": {
+    "detached": "HEAD is detached: no branch to push. Check out a branch first.",
+    "unborn": "The repository has no commit yet."
+  },
+  "palette": {
+    "heading": "Branches",
+    "create": "Create a branch…",
+    "fetch": "Fetch",
+    "push": "Push {{branch}}",
+    "checkout": "Checkout {{name}}"
+  }
 }

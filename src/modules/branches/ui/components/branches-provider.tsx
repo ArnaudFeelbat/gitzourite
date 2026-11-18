@@ -1,22 +1,44 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { useContainer } from "@/composition/container-context"
-import { useActiveRepository } from "@/modules/repositories"
+import {
+  useActiveRepository,
+  type RepositoryPath,
+} from "@/modules/repositories"
 import { assertNever } from "@/shared/domain"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
-import { remoteBranchLabel } from "../../domain/branch"
-import type { CheckoutTarget } from "../../domain/operations"
-import { BranchActionsContext } from "../hooks/use-branch-actions"
+import {
+  forcePushLease,
+  pushDestination,
+  remoteBranchLabel,
+  type BranchList,
+  type LocalBranch,
+} from "../../domain/branch"
+import { isProtectedBranch, type BranchName } from "../../domain/branch-name"
+import type { CheckoutTarget, PushFailure } from "../../domain/operations"
+import {
+  BranchActionsContext,
+  type CreateStart,
+} from "../hooks/use-branch-actions"
+import { branchesKeys } from "../hooks/query-keys"
+import {
+  useDialogRequest,
+  type OnRepository,
+} from "../hooks/use-dialog-request"
+import { CreateBranchDialog } from "./create-branch-dialog"
+import { DeleteBranchDialogs } from "./delete-branch-dialogs"
+import { ForcePushDialog, type ForcePushOffer } from "./force-push-dialog"
 import { toastFailure, toastGatewayError } from "./outcome-toasts"
 
 /**
  * The branch operations of the repository shown, for the sidebar, the
- * toolbar and the palette alike; each says how it went in a toast, and
- * reads the repository again in every module once it changed it.
+ * toolbar and the palette alike, and the dialogs they open. Each says how
+ * it went in a toast, and reads the repository again in every module once
+ * it changed it.
  */
 export function BranchesProvider({
   children,
@@ -25,19 +47,21 @@ export function BranchesProvider({
 }) {
   const { t } = useTranslation("branches")
   const { branches } = useContainer()
+  const queryClient = useQueryClient()
   const repository = useActiveRepository()
   const reload = useReloadRepository()
+  const creating = useDialogRequest<OnRepository<CreateStart>>()
+  const deleting = useDialogRequest<OnRepository<LocalBranch>>()
+  const forcing = useDialogRequest<ForcePushOffer>()
 
   const checkout = useMutation({
-    mutationFn: async (target: CheckoutTarget) => {
-      if (repository === null) {
-        throw new Error("A checkout needs a repository open")
-      }
-      return {
-        target,
-        outcome: await branches.operations.checkout(repository.path, target),
-      }
-    },
+    mutationFn: async ({
+      repository: path,
+      subject: target,
+    }: OnRepository<CheckoutTarget>) => ({
+      target,
+      outcome: await branches.operations.checkout(path, target),
+    }),
     onSuccess: async ({ target, outcome }) => {
       if (!outcome.ok) {
         const { error } = outcome
@@ -69,19 +93,152 @@ export function BranchesProvider({
     onError: toastGatewayError,
   })
 
+  /** The lease a force push of `branch` would carry, from the list shown. */
+  const offerForcePush = (
+    path: RepositoryPath,
+    branch: BranchName,
+    details: string | null
+  ): boolean => {
+    const list = queryClient.getQueryData<BranchList>(branchesKeys.list(path))
+    const local = list?.local.find(({ name }) => name === branch)
+    const expected =
+      list === undefined || local === undefined
+        ? null
+        : forcePushLease(list, local)
+    if (local === undefined || expected === null) {
+      return false
+    }
+    const destination = pushDestination(local)
+    forcing.show({
+      repository: path,
+      branch,
+      remote: destination.remote,
+      remoteBranch: destination.name,
+      expected,
+      details,
+    })
+    return true
+  }
+
+  const showPushFailure = (
+    path: RepositoryPath,
+    branch: BranchName,
+    error: PushFailure
+  ) => {
+    switch (error.kind) {
+      case "rejected":
+        if (isProtectedBranch(branch)) {
+          toastFailure(t("push.rejectedProtected", { branch }), error.details)
+        } else if (!offerForcePush(path, branch, error.details)) {
+          toastFailure(t("push.rejectedUnseen", { branch }), error.details)
+        }
+        return
+      case "no-remote":
+        toastFailure(t("push.noRemote"), null)
+        return
+      case "auth-failed":
+        toastFailure(t("remote.authFailed"), error.details)
+        return
+      case "network":
+        toastFailure(t("remote.network"), error.details)
+        return
+      default:
+        return assertNever(error)
+    }
+  }
+
+  const push = useMutation({
+    mutationFn: async ({
+      repository: path,
+      subject: branch,
+    }: OnRepository<BranchName>) => ({
+      path,
+      branch,
+      outcome: await branches.remotes.push(path, branch),
+    }),
+    onSuccess: async ({ path, branch, outcome }) => {
+      if (!outcome.ok) {
+        showPushFailure(path, branch, outcome.error)
+        return
+      }
+      const pushed = outcome.value
+      const destination = remoteBranchLabel({
+        remote: pushed.remote,
+        name: pushed.branch,
+      })
+      toast.success(
+        pushed.upstreamSet
+          ? t("push.doneUpstreamSet", { branch, destination })
+          : t("push.done", { branch, destination })
+      )
+      await reload()
+    },
+    onError: toastGatewayError,
+  })
+
+  const fetch = useMutation({
+    mutationFn: (path: RepositoryPath) => branches.remotes.fetch(path),
+    onSuccess: async (outcome) => {
+      if (!outcome.ok) {
+        const { error } = outcome
+        toastFailure(
+          error.kind === "auth-failed"
+            ? t("remote.authFailed")
+            : t("remote.network"),
+          error.details
+        )
+        return
+      }
+      toast.success(t("fetch.done"))
+      await reload()
+    },
+    onError: toastGatewayError,
+  })
+
+  // Each operation runs on the repository shown, once at a time: a second
+  // one sent while it runs would race it on the same refs.
+  const on = <Subject,>(
+    subject: Subject,
+    run: (operation: OnRepository<Subject>) => void
+  ) => {
+    if (repository !== null) {
+      run({ repository: repository.path, subject })
+    }
+  }
+
   return (
     <BranchActionsContext
       value={{
         checkout: (target) => {
-          // A checkout running owns HEAD: a second would race it.
           if (!checkout.isPending) {
-            checkout.mutate(target)
+            on(target, checkout.mutate)
           }
         },
         checkingOut: checkout.isPending,
+        startCreate: (start) => {
+          on(start, creating.show)
+        },
+        startDelete: (branch) => {
+          on(branch, deleting.show)
+        },
+        push: (branch) => {
+          if (!push.isPending) {
+            on(branch, push.mutate)
+          }
+        },
+        pushing: push.isPending,
+        fetch: () => {
+          if (repository !== null && !fetch.isPending) {
+            fetch.mutate(repository.path)
+          }
+        },
+        fetching: fetch.isPending,
       }}
     >
       {children}
+      <CreateBranchDialog dialog={creating} />
+      <DeleteBranchDialogs dialog={deleting} />
+      <ForcePushDialog dialog={forcing} />
     </BranchActionsContext>
   )
 }

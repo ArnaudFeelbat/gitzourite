@@ -4,7 +4,9 @@ import { parseCommitSha } from "@/modules/history"
 import { branch } from "@/test/branches"
 
 import {
+  forcePushLease,
   headBranch,
+  pushDestination,
   remoteBranchesByRemote,
   remoteBranchLabel,
   type LocalBranch,
@@ -61,5 +63,57 @@ describe("remoteBranchLabel", () => {
     expect(
       remoteBranchLabel({ remote: "origin", name: branch("feat/x") })
     ).toBe("origin/feat/x")
+  })
+})
+
+describe("forcePushLease", () => {
+  const sha = (digit: string) => {
+    const parsed = parseCommitSha(digit.repeat(40))
+    if (parsed === null) throw new Error("fixture")
+    return parsed
+  }
+
+  it("is the tip of the remote branch the upstream names, as last fetched", () => {
+    const tracking: LocalBranch = {
+      ...local("feat/x", false),
+      upstream: {
+        remote: "origin",
+        name: branch("feat/y"),
+        state: { kind: "tracking", ahead: 1, behind: 1 },
+      },
+    }
+    const list = {
+      local: [tracking],
+      remote: [
+        { remote: "origin", name: branch("feat/x"), tip: sha("b") },
+        { remote: "origin", name: branch("feat/y"), tip: sha("c") },
+      ],
+    }
+
+    expect(forcePushLease(list, tracking)).toBe(sha("c"))
+    expect(pushDestination(tracking)).toEqual({
+      remote: "origin",
+      name: "feat/y",
+    })
+  })
+
+  it("is origin's branch of the same name for a branch with no upstream", () => {
+    const plain = local("feat/x", false)
+
+    expect(
+      forcePushLease(
+        {
+          local: [plain],
+          remote: [{ remote: "origin", name: branch("feat/x"), tip: sha("d") }],
+        },
+        plain
+      )
+    ).toBe(sha("d"))
+  })
+
+  it("is null when the remote branch was never fetched", () => {
+    const plain = local("feat/x", false)
+
+    expect(forcePushLease({ local: [plain], remote: [] }, plain)).toBeNull()
   })
 })

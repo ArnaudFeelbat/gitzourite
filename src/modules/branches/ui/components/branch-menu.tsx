@@ -1,20 +1,38 @@
-import { GitBranchIcon } from "lucide-react"
+import {
+  ArrowUpFromLineIcon,
+  GitBranchIcon,
+  GitBranchPlusIcon,
+  Trash2Icon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/shared/ui/components/ui/context-menu"
 
 import { remoteBranchLabel } from "../../domain/branch"
+import type { BranchStart } from "../../domain/operations"
 import { useBranchActions } from "../hooks/use-branch-actions"
 import type { BranchRow } from "./branch-tree-rows"
 import { checkoutTargetOf } from "./checkout-target"
 
 type BranchMenuProps = React.ComponentProps<typeof ContextMenuTrigger> & {
   readonly row: BranchRow
+}
+
+/** The row's full name: `main`, `origin/main`. */
+function fullNameOf(row: BranchRow): string {
+  return row.kind === "local" ? row.branch.name : remoteBranchLabel(row.branch)
+}
+
+function startOf(row: BranchRow): BranchStart {
+  return row.kind === "local"
+    ? { kind: "local", name: row.branch.name }
+    : { kind: "remote", remote: row.branch.remote, name: row.branch.name }
 }
 
 /**
@@ -24,18 +42,16 @@ type BranchMenuProps = React.ComponentProps<typeof ContextMenuTrigger> & {
 export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
   const { t } = useTranslation("branches")
   const actions = useBranchActions()
-  const current = row.kind === "local" && row.branch.isHead
+  const local = row.kind === "local" ? row.branch : null
+  const current = local?.isHead === true
+  const name = fullNameOf(row)
 
   return (
     <ContextMenu>
       <ContextMenuTrigger {...trigger} />
       <ContextMenuContent
-        aria-label={t("menu.label", {
-          name:
-            row.kind === "local"
-              ? row.branch.name
-              : remoteBranchLabel(row.branch),
-        })}
+        aria-label={t("menu.label", { name })}
+        className="min-w-52"
       >
         <ContextMenuItem
           disabled={current || actions.checkingOut}
@@ -46,6 +62,38 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
           <GitBranchIcon />
           {t("menu.checkout")}
         </ContextMenuItem>
+        <ContextMenuItem
+          onClick={() => {
+            actions.startCreate({ start: startOf(row), label: name })
+          }}
+        >
+          <GitBranchPlusIcon />
+          {t("menu.create")}
+        </ContextMenuItem>
+        {local !== null && (
+          <>
+            <ContextMenuItem
+              disabled={actions.pushing}
+              onClick={() => {
+                actions.push(local.name)
+              }}
+            >
+              <ArrowUpFromLineIcon />
+              {t("menu.push")}
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuItem
+              variant="destructive"
+              disabled={current}
+              onClick={() => {
+                actions.startDelete(local)
+              }}
+            >
+              <Trash2Icon />
+              {t("menu.delete")}
+            </ContextMenuItem>
+          </>
+        )}
       </ContextMenuContent>
     </ContextMenu>
   )

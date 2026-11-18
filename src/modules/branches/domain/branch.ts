@@ -72,5 +72,32 @@ export function remoteBranchesByRemote(
   return [...groups].map(([name, branches]) => ({ remote: name, branches }))
 }
 
+/**
+ * The tip a force push may replace: where the remote branch was when the
+ * person last saw it. Null when the list holds no such remote branch, as
+ * when it was never fetched: nothing seen, nothing to lease on.
+ */
+export function forcePushLease(
+  list: BranchList,
+  branch: LocalBranch
+): CommitSha | null {
+  const { remote, name } = pushDestination(branch)
+  return (
+    list.remote.find(
+      (candidate) => candidate.remote === remote && candidate.name === name
+    )?.tip ?? null
+  )
+}
+
+/** Where a push sends a branch: its upstream, else the same name on origin. */
+export function pushDestination(branch: LocalBranch): {
+  readonly remote: string
+  readonly name: BranchName
+} {
+  return branch.upstream === null
+    ? { remote: DEFAULT_REMOTE, name: branch.name }
+    : { remote: branch.upstream.remote, name: branch.upstream.name }
+}
+
 /** Where a branch with no upstream is pushed to (CLAUDE.md, Branches). */
 export const DEFAULT_REMOTE = "origin"

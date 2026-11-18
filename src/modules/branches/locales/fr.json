@@ -20,7 +20,10 @@
   },
   "menu": {
     "label": "Actions sur {{name}}",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "create": "Créer une branche ici…",
+    "push": "Push",
+    "delete": "Supprimer…"
   },
   "checkout": {
     "done": "{{branch}} est maintenant la branche courante.",
@@ -28,5 +31,84 @@
     "wouldOverwrite": "Checkout impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
     "branchExists": "Une branche locale {{name}} existe déjà, mais elle suit autre chose : checkoutez-la directement."
   },
-  "details": "Détails"
+  "details": "Détails",
+  "start": {
+    "head": "HEAD ({{name}})"
+  },
+  "create": {
+    "title": "Créer une branche",
+    "description": "La nouvelle branche part de {{start}}.",
+    "name": "Nom de la branche",
+    "namePlaceholder": "feat/ma-fonctionnalite",
+    "nameHint": "Des « / » rangent la branche dans des dossiers, comme feat/ ou fix/.",
+    "switch": "Basculer sur la nouvelle branche",
+    "cancel": "Annuler",
+    "submit": "Créer",
+    "submitting": "Création…",
+    "done": "Branche {{branch}} créée.",
+    "doneSwitched": "Branche {{branch}} créée, et checkoutée.",
+    "problem": {
+      "empty": "Indiquez un nom.",
+      "startsWithDash": "Le nom ne peut pas commencer par « - ».",
+      "whitespace": "Le nom ne peut contenir ni espace ni caractère de contrôle.",
+      "forbiddenCharacter": "Le nom ne peut pas contenir « {{character}} ».",
+      "doubleDot": "Le nom ne peut pas contenir « .. ».",
+      "misplacedSlash": "Un « / » ne peut ni commencer ni finir le nom, ni être doublé.",
+      "misplacedDot": "Aucune partie du nom ne peut commencer par « . », et le nom ne peut pas finir par « . ».",
+      "lockSuffix": "Aucune partie du nom ne peut finir par « .lock ».",
+      "atBrace": "Le nom ne peut pas contenir « @{ ».",
+      "reserved": "Ce nom est réservé par Git."
+    },
+    "failure": {
+      "invalidName": "Git refuse ce nom de branche.",
+      "branchExists": "Une branche porte déjà ce nom.",
+      "wouldOverwrite": "La branche n’a pas été créée : y basculer écraserait vos modifications locales. Commitez-les d’abord, ou décochez la bascule.",
+      "startNotFound": "Le point de départ n’existe plus, ou le dépôt n’a pas encore de commit."
+    }
+  },
+  "delete": {
+    "title": "Supprimer la branche {{branch}} ?",
+    "description": "La branche locale {{branch}} sera supprimée. Sa branche distante, s’il y en a une, reste en place.",
+    "cancel": "Annuler",
+    "confirm": "Supprimer",
+    "unmergedTitle": "{{branch}} n’est pas fusionnée",
+    "unmergedDescription": "Git refuse de supprimer {{branch}} : ses commits ne sont ni dans sa branche distante ni dans HEAD. Les supprimer quand même peut les faire perdre.",
+    "keep": "Garder la branche",
+    "force": "Supprimer quand même",
+    "done": "Branche {{branch}} supprimée.",
+    "current": "La branche courante ne peut pas être supprimée : checkoutez-en une autre d’abord."
+  },
+  "push": {
+    "done": "{{branch}} poussée vers {{destination}}.",
+    "doneUpstreamSet": "{{branch}} poussée vers {{destination}}, qu’elle suit désormais.",
+    "rejectedProtected": "Push de {{branch}} refusé : la branche distante a des commits que vous n’avez pas. Faites un pull, puis poussez à nouveau ; {{branch}} n’est jamais forcée.",
+    "rejectedUnseen": "Push de {{branch}} refusé : la branche distante a des commits que vous n’avez pas. Faites un fetch pour les voir, puis un pull.",
+    "noRemote": "Aucun dépôt distant « origin » vers lequel pousser."
+  },
+  "forcePush": {
+    "title": "Forcer le push de {{branch}} ?",
+    "description": "Le push a été refusé : {{destination}} a des commits que {{branch}} n’a pas. Forcer remplace {{destination}} par {{branch}}, et ces commits y seront perdus. Avec --force-with-lease, Git ne le fait que si {{destination}} est encore au commit {{sha}} vu au dernier fetch.",
+    "cancel": "Annuler",
+    "confirm": "Forcer le push",
+    "done": "{{branch}} poussée en force vers {{destination}}.",
+    "stale": "Push forcé refusé : la branche distante a bougé depuis le dernier fetch. Faites un fetch, regardez ce qui est arrivé, puis réessayez."
+  },
+  "fetch": {
+    "done": "Fetch terminé : les branches distantes sont à jour."
+  },
+  "remote": {
+    "authFailed": "Le dépôt distant refuse vos identifiants, ou aucun n’a pu être lu.",
+    "network": "Le dépôt distant est injoignable. Vérifiez votre connexion."
+  },
+  "toolbar": {
+    "detached": "HEAD est détachée : aucune branche à pousser. Checkoutez une branche d’abord.",
+    "unborn": "Le dépôt n’a pas encore de commit."
+  },
+  "palette": {
+    "heading": "Branches",
+    "create": "Créer une branche…",
+    "fetch": "Fetch",
+    "push": "Push {{branch}}",
+    "checkout": "Checkout {{name}}"
+  }
 }
