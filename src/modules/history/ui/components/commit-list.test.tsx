@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react"
+import { createElement } from "react"
 import { describe, expect, it, vi } from "vitest"
 
 import { giveElementsASize } from "@/test/history"
@@ -41,6 +42,15 @@ function commit(digit: number): CommitSummary {
 }
 
 const COMMITS = [1, 2, 3, 4, 5].map(commit)
+
+const WIP = {
+  id: "wip",
+  repository: "/Users/vous/Projets/canopee",
+  inGraph: true,
+  title: "// WIP",
+  summary: "3 changed files",
+  detailPanel: createElement("p", null, "staging"),
+}
 
 describe("CommitList", () => {
   it("moves from the last row it asked for when keys outrun the selection", () => {
@@ -132,5 +142,76 @@ describe("CommitList", () => {
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "ArrowUp" })
 
     expect(onSelect).toHaveBeenLastCalledWith(sha(3))
+  })
+
+  it("lists the pinned rows above the commits, as options of one list", () => {
+    giveElementsASize()
+    render(
+      <CommitList
+        commits={COMMITS}
+        layout={null}
+        labels={new Map()}
+        selected={null}
+        onSelect={vi.fn()}
+        autoFocus={false}
+        nextPage={NO_NEXT_PAGE}
+        pinnedRows={[WIP]}
+        selectedPinned="wip"
+        onSelectPinned={vi.fn()}
+      />
+    )
+
+    const options = screen.getAllByRole("option")
+    expect(options[0]).toHaveAccessibleName("// WIP 3 changed files")
+    expect(options[0]).toHaveAttribute("aria-selected", "true")
+    expect(options[1]).toHaveTextContent(/Commit 1/)
+  })
+
+  it("moves between a pinned row and the commits with the arrow keys", () => {
+    giveElementsASize()
+    const onSelect = vi.fn()
+    const onSelectPinned = vi.fn()
+    const props = {
+      commits: COMMITS,
+      layout: null,
+      labels: new Map(),
+      onSelect,
+      autoFocus: false,
+      nextPage: NO_NEXT_PAGE,
+      pinnedRows: [WIP],
+      onSelectPinned,
+    }
+    const { rerender } = render(
+      <CommitList {...props} selected={null} selectedPinned="wip" />
+    )
+
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "ArrowDown" })
+    rerender(<CommitList {...props} selected={sha(1)} selectedPinned={null} />)
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "ArrowUp" })
+
+    expect(onSelect.mock.calls).toEqual([[sha(1)]])
+    expect(onSelectPinned.mock.calls).toEqual([["wip"]])
+  })
+
+  it("selects a pinned row on click", () => {
+    giveElementsASize()
+    const onSelectPinned = vi.fn()
+    render(
+      <CommitList
+        commits={COMMITS}
+        layout={null}
+        labels={new Map()}
+        selected={sha(2)}
+        onSelect={vi.fn()}
+        autoFocus={false}
+        nextPage={NO_NEXT_PAGE}
+        pinnedRows={[WIP]}
+        onSelectPinned={onSelectPinned}
+      />
+    )
+
+    fireEvent.click(screen.getAllByRole("option")[0] ?? document.body)
+
+    expect(onSelectPinned).toHaveBeenCalledWith("wip")
   })
 })

@@ -15,6 +15,10 @@ import {
   EmptyTitle,
 } from "@/shared/ui/components/ui/empty"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
+import {
+  usePinnedRows,
+  type GraphPinnedRow,
+} from "@/shared/ui/hooks/use-graph-pinned-rows"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import type { CommitSha } from "../../domain/commit"
@@ -99,10 +103,17 @@ function HistoryBody({
   focusGraph,
 }: HistoryBodyProps) {
   const { t } = useTranslation("history")
-  const { selected, select } = useHistorySearch(repository.path)
+  const { selected, select, pinned, selectPinned } = useHistorySearch(
+    repository.path
+  )
   const pages = useHistoryPages(repository.path, query)
   const refs = useRepositoryRefs(repository.path)
   const invalidate = useInvalidateHistory()
+  // A search lists the commits that match it, and nothing else.
+  const pinnedRows = usePinnedRows().filter(
+    (row) =>
+      row.repository === repository.path && row.inGraph && !isSearch(query)
+  )
 
   if (pages.isPending) {
     return <GraphSkeleton />
@@ -117,7 +128,10 @@ function HistoryBody({
       />
     )
   }
-  if (pages.data.pages.every((page) => page.commits.length === 0)) {
+  if (
+    pinnedRows.length === 0 &&
+    pages.data.pages.every((page) => page.commits.length === 0)
+  ) {
     return isSearch(query) ? (
       <Empty className="h-full">
         <EmptyHeader>
@@ -173,6 +187,9 @@ function HistoryBody({
       refs={refs}
       selected={selected}
       onSelect={select}
+      pinnedRows={pinnedRows}
+      selectedPinned={pinned}
+      onSelectPinned={selectPinned}
       autoFocus={focusGraph}
       nextPage={{
         exists: pages.hasNextPage,
@@ -192,6 +209,9 @@ interface LoadedHistoryProps {
   readonly refs: ReturnType<typeof useRepositoryRefs>
   readonly selected: CommitSha | null
   readonly onSelect: (sha: CommitSha) => void
+  readonly pinnedRows: readonly GraphPinnedRow[]
+  readonly selectedPinned: string | null
+  readonly onSelectPinned: (id: string) => void
   readonly autoFocus: boolean
   readonly nextPage: NextPage
 }
@@ -202,6 +222,9 @@ function LoadedHistory({
   refs,
   selected,
   onSelect,
+  pinnedRows,
+  selectedPinned,
+  onSelectPinned,
   autoFocus,
   nextPage,
 }: LoadedHistoryProps) {
@@ -212,6 +235,12 @@ function LoadedHistory({
     const loaded = pages.flatMap((page) => page.commits)
     return { commits: loaded, layout: searching ? null : layoutGraph(loaded) }
   }, [pages, searching])
+  const head = refs.data?.head
+  const headSha =
+    head?.kind === "branch" || head?.kind === "detached" ? head.sha : null
+  const headIndex = commits.findIndex(({ sha }) => sha === headSha)
+  // The pinned rows stand above HEAD's lane, when HEAD is loaded.
+  const pinnedColumn = layout?.rows[headIndex]?.column ?? 0
   const labels = useMemo(
     () =>
       refs.data === undefined
@@ -248,6 +277,10 @@ function LoadedHistory({
         labels={labels}
         selected={selected}
         onSelect={onSelect}
+        pinnedRows={pinnedRows}
+        selectedPinned={selectedPinned}
+        onSelectPinned={onSelectPinned}
+        pinnedColumn={pinnedColumn}
         autoFocus={autoFocus}
         nextPage={nextPage}
       />

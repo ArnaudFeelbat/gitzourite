@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/ui/components/ui/button"
+import type { GraphPinnedRow } from "@/shared/ui/hooks/use-graph-pinned-rows"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { cn } from "@/shared/ui/lib/utils"
 
@@ -20,7 +21,7 @@ import {
 import type { GraphLayout } from "../../domain/lane-layout"
 import type { RefLabel } from "../../domain/refs"
 import { useFormatDate } from "../hooks/use-format-date"
-import { GraphCell } from "./graph-cell"
+import { GraphCell, PinnedCell } from "./graph-cell"
 import { ROW_HEIGHT } from "./graph-geometry"
 import { RefBadges } from "./ref-badges"
 import { TruncatedText } from "./truncated-text"
@@ -31,6 +32,17 @@ const OVERSCAN = 12
 const PREFETCH_ROWS = 40
 
 const NO_LABELS: readonly RefLabel[] = []
+const NO_PINNED_ROWS: readonly GraphPinnedRow[] = []
+
+/**
+ * What identifies a row of the list, whichever kind it is. A pinned row's
+ * key cannot be taken for a commit's, which is only hex digits.
+ */
+type RowKey = string
+
+function pinnedKey(id: string): RowKey {
+  return `pinned:${id}`
+}
 
 export interface NextPage {
   readonly exists: boolean
@@ -49,13 +61,20 @@ interface CommitListProps {
   /** Take the focus on mount, as when coming back from a diff. */
   readonly autoFocus: boolean
   readonly nextPage: NextPage
+  /** Rows other modules pin above the commits, as the work in progress. */
+  readonly pinnedRows?: readonly GraphPinnedRow[]
+  /** The pinned row selected, in place of a commit. */
+  readonly selectedPinned?: string | null
+  readonly onSelectPinned?: (id: string) => void
+  /** The graph column of HEAD, where a pinned row's node sits. */
+  readonly pinnedColumn?: number
 }
 
 /**
- * The commits as a single-selection list, one row per commit, rendered only
- * where the eye is. Arrow keys, Home, End, Page Up and Page Down move the
- * selection and scroll it into view; nearing the last loaded row asks for
- * the next page.
+ * The commits as a single-selection list, one row per commit, below the
+ * rows other modules pin above them, rendered only where the eye is. Arrow
+ * keys, Home, End, Page Up and Page Down move the selection over both and
+ * scroll it into view; nearing the last loaded row asks for the next page.
  */
 export function CommitList({
   commits,
@@ -65,18 +84,39 @@ export function CommitList({
   onSelect,
   autoFocus,
   nextPage,
+  pinnedRows = NO_PINNED_ROWS,
+  selectedPinned = null,
+  onSelectPinned,
+  pinnedColumn = 0,
 }: CommitListProps) {
   const { t } = useTranslation("history")
   const formatDate = useFormatDate()
   const scroller = useRef<HTMLDivElement>(null)
   const idPrefix = useId()
-  const selectedIndex = commits.findIndex(({ sha }) => sha === selected)
+  const pinnedCount = pinnedRows.length
+  const rowCount = pinnedCount + commits.length
+  const keyAt = (index: number): RowKey | null => {
+    const pinned = pinnedRows[index]
+    if (pinned !== undefined) {
+      return pinnedKey(pinned.id)
+    }
+    return commits[index - pinnedCount]?.sha ?? null
+  }
+  const selectedKey: RowKey | null =
+    selectedPinned === null ? selected : pinnedKey(selectedPinned)
+  const selectedCommit = commits.findIndex(({ sha }) => sha === selected)
+  const selectedIndex =
+    selectedPinned !== null
+      ? pinnedRows.findIndex(({ id }) => id === selectedPinned)
+      : selectedCommit === -1
+        ? -1
+        : selectedCommit + pinnedCount
   // One more row while a next page exists: where it loads, or failed.
-  const count = commits.length + (nextPage.exists ? 1 : 0)
+  const count = rowCount + (nextPage.exists ? 1 : 0)
 
   const loadNearing = (index: number) => {
     if (
-      index >= commits.length - PREFETCH_ROWS &&
+      index >= rowCount - PREFETCH_ROWS &&
       nextPage.exists &&
       !nextPage.loading &&
       !nextPage.failed
@@ -119,18 +159,28 @@ export function CommitList({
   // next move starts. Once the address has caught up, or the selection was
   // changed by someone else, `selected` is the truth again.
   const burst = useRef<{
-    readonly through: ReadonlySet<CommitSha | null>
-    readonly last: CommitSha
+    readonly through: ReadonlySet<RowKey | null>
+    readonly last: RowKey
     readonly index: number
   } | null>(null)
   const inBurst = () =>
-    burst.current !== null && burst.current.through.has(selected)
-  const ask = (sha: CommitSha, index: number) => {
+    burst.current !== null && burst.current.through.has(selectedKey)
+  const ask = (index: number) => {
+    const key = keyAt(index)
+    if (key === null) {
+      return
+    }
     const through = inBurst()
-      ? (burst.current?.through ?? new Set<CommitSha | null>())
-      : new Set<CommitSha | null>([selected])
-    burst.current = { through: new Set(through).add(sha), last: sha, index }
-    onSelect(sha)
+      ? (burst.current?.through ?? new Set<RowKey | null>())
+      : new Set<RowKey | null>([selectedKey])
+    burst.current = { through: new Set(through).add(key), last: key, index }
+    const pinned = pinnedRows[index]
+    const commit = commits[index - pinnedCount]
+    if (pinned !== undefined) {
+      onSelectPinned?.(pinned.id)
+    } else if (commit !== undefined) {
+      onSelect(commit.sha)
+    }
   }
   const currentIndex = () =>
     inBurst() ? (burst.current?.index ?? selectedIndex) : selectedIndex
@@ -138,10 +188,10 @@ export function CommitList({
   // The router commits navigations outside React's event handlers; the
   // burst ends when the address shows its last row.
   useEffect(() => {
-    if (burst.current?.last === selected) {
+    if (burst.current?.last === selectedKey) {
       burst.current = null
     }
-  }, [selected])
+  }, [selectedKey])
 
   // A selection made elsewhere, such as a branch picked in the sidebar, is
   // scrolled into view; the list's own moves scroll as they go, and while
@@ -154,15 +204,14 @@ export function CommitList({
   })
   useEffect(() => {
     revealSelection()
-  }, [selected])
+  }, [selectedKey])
 
   const moveTo = (index: number) => {
-    const target = commits[Math.min(Math.max(index, 0), commits.length - 1)]
-    if (target === undefined) {
+    if (rowCount === 0) {
       return
     }
-    const targetIndex = commits.indexOf(target)
-    ask(target.sha, targetIndex)
+    const targetIndex = Math.min(Math.max(index, 0), rowCount - 1)
+    ask(targetIndex)
     virtualizer.scrollToIndex(targetIndex, { align: "auto" })
     loadNearing(targetIndex)
   }
@@ -177,7 +226,7 @@ export function CommitList({
       ArrowDown: from + 1,
       ArrowUp: from === -1 ? 0 : from - 1,
       Home: 0,
-      End: commits.length - 1,
+      End: rowCount - 1,
       PageDown: from + visibleRows,
       PageUp: from - visibleRows,
     }
@@ -205,10 +254,46 @@ export function CommitList({
     >
       <div style={{ height: virtualizer.getTotalSize() }} className="relative">
         {items.map((item) => {
-          const commit = commits[item.index]
+          const pinned = pinnedRows[item.index]
+          const commit = commits[item.index - pinnedCount]
           const style = {
             height: ROW_HEIGHT,
             transform: `translateY(${item.start}px)`,
+          }
+          const isSelected = item.index === selectedIndex
+          if (pinned !== undefined) {
+            return (
+              <div
+                key={pinnedKey(pinned.id)}
+                id={optionId(item.index)}
+                role="option"
+                // Read as one phrase, not as the two pieces laid out apart.
+                aria-label={`${pinned.title} ${pinned.summary}`}
+                aria-selected={isSelected}
+                aria-posinset={item.index + 1}
+                aria-setsize={nextPage.exists ? -1 : rowCount}
+                style={style}
+                onClick={() => {
+                  ask(item.index)
+                  scroller.current?.focus()
+                }}
+                className={cn(
+                  "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 pl-1 text-sm hover:bg-muted/60",
+                  isSelected && "bg-primary/10 hover:bg-primary/15"
+                )}
+              >
+                <PinnedCell
+                  column={pinnedColumn}
+                  columns={layout?.columns ?? 1}
+                />
+                <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                  <span className="shrink-0 font-mono text-muted-foreground">
+                    {pinned.title}
+                  </span>
+                  <TruncatedText text={pinned.summary} />
+                </span>
+              </div>
+            )
           }
           if (commit === undefined) {
             return (
@@ -233,7 +318,6 @@ export function CommitList({
               </div>
             )
           }
-          const isSelected = item.index === selectedIndex
           return (
             <div
               key={commit.sha}
@@ -241,10 +325,10 @@ export function CommitList({
               role="option"
               aria-selected={isSelected}
               aria-posinset={item.index + 1}
-              aria-setsize={nextPage.exists ? -1 : commits.length}
+              aria-setsize={nextPage.exists ? -1 : rowCount}
               style={style}
               onClick={() => {
-                ask(commit.sha, item.index)
+                ask(item.index)
                 scroller.current?.focus()
               }}
               className={cn(
@@ -253,7 +337,7 @@ export function CommitList({
               )}
             >
               <GraphCell
-                row={layout?.rows[item.index] ?? null}
+                row={layout?.rows[item.index - pinnedCount] ?? null}
                 columns={layout?.columns ?? 1}
                 isMerge={commit.parents.length > 1}
               />

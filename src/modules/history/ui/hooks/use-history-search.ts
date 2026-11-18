@@ -6,9 +6,11 @@ import type { CommitSha } from "../../domain/commit"
 import type { HistoryQuery } from "../../domain/history-query"
 import {
   fileFromSearch,
+  pinnedFromSearch,
   queryFromSearch,
   selectionFromSearch,
   withFile,
+  withPinned,
   withQuery,
   withSelection,
   type OpenFile,
@@ -19,6 +21,9 @@ export interface HistorySearch {
   readonly setQuery: (query: HistoryQuery) => void
   readonly selected: CommitSha | null
   readonly select: (sha: CommitSha | null) => void
+  /** The pinned row selected in place of a commit. */
+  readonly pinned: string | null
+  readonly selectPinned: (id: string) => void
   /** The selected commit's file whose diff shows in place of the graph. */
   readonly file: OpenFile | null
   readonly openFile: (file: OpenFile) => void
@@ -40,6 +45,12 @@ export function useHistorySearch(repository: RepositoryPath): HistorySearch {
     selected: selectionFromSearch(search, repository),
     select: (sha) => {
       setSearch((current) => withSelection(current, repository, sha), {
+        replace: true,
+      })
+    },
+    pinned: pinnedFromSearch(search, repository),
+    selectPinned: (id) => {
+      setSearch((current) => withPinned(current, repository, id), {
         replace: true,
       })
     },

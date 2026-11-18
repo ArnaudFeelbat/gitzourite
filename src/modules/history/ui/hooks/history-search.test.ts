@@ -7,10 +7,12 @@ import { parseCommitSha } from "../../domain/commit"
 import { DEFAULT_HISTORY_QUERY } from "../../domain/history-query"
 import {
   fileFromSearch,
+  pinnedFromSearch,
   queryFromSearch,
   selectionFromSearch,
   withQuery,
   withFile,
+  withPinned,
   withSelection,
 } from "./history-search"
 
@@ -90,5 +92,38 @@ describe("the history's address", () => {
     expect(
       fileFromSearch(withSelection(open, CANOPEE, other), CANOPEE)
     ).toBeNull()
+  })
+
+  it("selects a pinned row in place of a commit and its file", () => {
+    if (SHA === null) throw new Error("fixture")
+    const onFile = withFile(
+      withSelection(new URLSearchParams(), CANOPEE, SHA),
+      {
+        path: "a.ts",
+        oldPath: null,
+      }
+    )
+
+    const pinned = withPinned(onFile, CANOPEE, "wip")
+
+    expect(pinnedFromSearch(pinned, CANOPEE)).toBe("wip")
+    expect(
+      pinnedFromSearch(pinned, path("/Users/vous/Projets/lanterne"))
+    ).toBeNull()
+    expect(selectionFromSearch(pinned, CANOPEE)).toBeNull()
+    expect(fileFromSearch(pinned, CANOPEE)).toBeNull()
+  })
+
+  it("leaves the pinned row once a commit is selected", () => {
+    if (SHA === null) throw new Error("fixture")
+
+    const search = withSelection(
+      withPinned(new URLSearchParams(), CANOPEE, "wip"),
+      CANOPEE,
+      SHA
+    )
+
+    expect(pinnedFromSearch(search, CANOPEE)).toBeNull()
+    expect(selectionFromSearch(search, CANOPEE)).toBe(SHA)
   })
 })

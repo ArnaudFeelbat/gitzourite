@@ -7,6 +7,8 @@ import {
 } from "react"
 import type { RouteObject } from "react-router"
 
+import type { GraphPinnedRow } from "./hooks/use-graph-pinned-rows"
+
 /**
  * A letter that, with Cmd (or Ctrl), runs a palette entry from anywhere in
  * the window.
@@ -86,4 +88,9 @@ export interface GitZouriteModule {
    * part of the module registered before it.
    */
   readonly SidebarSection?: ComponentType
+  /**
+   * The rows the module pins above the graph's commits, for the
+   * repository shown. A hook, so the rows follow the module's state.
+   */
+  readonly useGraphPinnedRows?: () => readonly GraphPinnedRow[]
 }

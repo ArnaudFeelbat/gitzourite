@@ -6,11 +6,12 @@ import type { HistoryQuery } from "../../domain/history-query"
 /**
  * The history's state in the address, so it survives leaving the screen
  * and returning to it: the repository the selection belongs to, the
- * selected commit, and the filter.
+ * selected commit or pinned row, and the filter.
  */
 const PARAM = {
   repository: "repo",
   commit: "commit",
+  pinned: "pinned",
   text: "q",
   remotes: "remotes",
   tags: "tags",
@@ -54,7 +55,10 @@ export function selectionFromSearch(
   return parseCommitSha(search.get(PARAM.commit) ?? "")
 }
 
-/** Selecting another commit closes the diff of the last one's file. */
+/**
+ * Selecting another commit closes the diff of the last one's file, and
+ * leaves the pinned row selected before.
+ */
 export function withSelection(
   search: URLSearchParams,
   repository: RepositoryPath,
@@ -65,8 +69,33 @@ export function withSelection(
     next.delete(PARAM.file)
     next.delete(PARAM.oldPath)
   }
+  if (sha !== null) {
+    next.delete(PARAM.pinned)
+  }
   setOrDelete(next, PARAM.repository, sha === null ? null : repository)
   setOrDelete(next, PARAM.commit, sha)
+  return next
+}
+
+/** The pinned row selected, if it belongs to `repository`. */
+export function pinnedFromSearch(
+  search: URLSearchParams,
+  repository: RepositoryPath
+): string | null {
+  return search.get(PARAM.repository) === repository
+    ? search.get(PARAM.pinned)
+    : null
+}
+
+/** Selecting a pinned row leaves the commit selected before, and its file. */
+export function withPinned(
+  search: URLSearchParams,
+  repository: RepositoryPath,
+  id: string
+): URLSearchParams {
+  const next = withSelection(search, repository, null)
+  next.set(PARAM.repository, repository)
+  next.set(PARAM.pinned, id)
   return next
 }
 

@@ -6,6 +6,7 @@ import {
 } from "@/shared/ui/components/route-error"
 
 import { AppLayout } from "./app-layout"
+import { GraphPinnedRowsProvider } from "./graph-pinned-rows-provider"
 import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
 import { ReloadRepositoryProvider } from "./reload-repository-provider"
@@ -22,7 +23,9 @@ export function createAppRoutes(): RouteObject[] {
       element: (
         <ReloadRepositoryProvider>
           <ModuleProviders>
-            <AppLayout />
+            <GraphPinnedRowsProvider>
+              <AppLayout />
+            </GraphPinnedRowsProvider>
           </ModuleProviders>
         </ReloadRepositoryProvider>
       ),

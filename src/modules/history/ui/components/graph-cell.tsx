@@ -77,3 +77,41 @@ export function GraphCell({ row, columns, isMerge }: GraphCellProps) {
     </svg>
   )
 }
+
+interface PinnedCellProps {
+  /** The column of HEAD, which the pinned row stands above. */
+  readonly column: number
+  readonly columns: number
+}
+
+/**
+ * A pinned row's place in the graph: a hollow, dashed node above HEAD's
+ * lane, for work not committed yet. Decorative, as a commit's node.
+ */
+export function PinnedCell({ column, columns }: PinnedCellProps) {
+  const width = Math.min(Math.max(columns, 1), MAX_VISIBLE_COLUMNS) * LANE_WIDTH
+  return (
+    <svg
+      aria-hidden
+      width={width}
+      height={ROW_HEIGHT}
+      className="shrink-0 overflow-hidden text-muted-foreground"
+    >
+      <path
+        d={`M ${x(column)} ${MIDDLE + NODE_RADIUS} L ${x(column)} ${ROW_HEIGHT}`}
+        stroke="currentColor"
+        strokeWidth={LINE_WIDTH}
+        strokeDasharray="2 2"
+      />
+      <circle
+        cx={x(column)}
+        cy={MIDDLE}
+        r={NODE_RADIUS}
+        fill="var(--background)"
+        stroke="currentColor"
+        strokeWidth={LINE_WIDTH}
+        strokeDasharray="2 2"
+      />
+    </svg>
+  )
+}

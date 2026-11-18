@@ -11,6 +11,7 @@ import {
 } from "@/shared/ui/components/ui/empty"
 import { Separator } from "@/shared/ui/components/ui/separator"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
+import { usePinnedRows } from "@/shared/ui/hooks/use-graph-pinned-rows"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import {
@@ -54,6 +55,15 @@ function NothingSelected() {
 
 function SelectedCommit({ repository }: { readonly repository: Repository }) {
   const search = useHistorySearch(repository.path)
+  const pinnedRows = usePinnedRows()
+  if (search.pinned !== null) {
+    // A pinned row's panel is its module's, listed in the graph or not.
+    const row = pinnedRows.find(
+      ({ id, repository: path }) =>
+        id === search.pinned && path === repository.path
+    )
+    return row?.detailPanel ?? <NothingSelected />
+  }
   if (search.selected === null) {
     return <NothingSelected />
   }
