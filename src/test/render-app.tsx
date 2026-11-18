@@ -9,12 +9,13 @@ import {
   type ContainerOverrides,
 } from "@/composition/container"
 
+import { instantHistory } from "./history"
 import { instantRepositories } from "./repositories"
 
 /**
  * The whole app at `path`, on the mock adapters, as a user would see it.
- * The repositories answer at once and start with nothing open unless
- * `overrides` say otherwise.
+ * The repositories and the history answer at once, and nothing is open
+ * unless `overrides` say otherwise.
  */
 export function renderApp(
   path = "/",
@@ -27,7 +28,11 @@ export function renderApp(
     <AppProviders
       container={createContainer(
         { dataSource: "mock" },
-        { repositories: instantRepositories(), ...overrides }
+        {
+          repositories: instantRepositories(),
+          history: instantHistory(),
+          ...overrides,
+        }
       )}
       queryClient={createQueryClient()}
     >

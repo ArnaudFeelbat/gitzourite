@@ -1,4 +1,5 @@
-import { FolderXIcon, HistoryIcon } from "lucide-react"
+import { FolderXIcon } from "lucide-react"
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/ui/components/ui/button"
@@ -13,17 +14,26 @@ import {
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
-import type { KnownRepository } from "../../domain/repository"
+import type { KnownRepository, Repository } from "../../domain/repository"
 import { activeTab } from "../../domain/workspace"
 import { NoRepository } from "../components/no-repository"
 import { useRepository } from "../hooks/use-repository"
 import { useCloseRepository, useWorkspace } from "../hooks/use-workspace"
 
+/** What the centre panel shows of an open repository. */
+type RenderRepository = (repository: Repository) => ReactNode
+
 /**
- * The centre panel: how to open a repository while none is, else the
- * repository shown. The history module will take that second place.
+ * The centre panel's workspace states: how to open a repository while none
+ * is, the repository being read or gone, and otherwise what `children`
+ * renders of it. The screen of the module that shows a repository wraps
+ * itself in it; this module does not know which one it is.
  */
-export function WorkspacePage() {
+export function WorkspacePage({
+  children,
+}: {
+  readonly children: RenderRepository
+}) {
   const { t } = useTranslation(["repositories", "common"])
   const workspace = useWorkspace()
 
@@ -57,11 +67,18 @@ export function WorkspacePage() {
   return shown === null ? (
     <NoRepository recents={workspace.data.recents} />
   ) : (
-    <RepositoryShown key={shown.path} known={shown} />
+    <RepositoryShown key={shown.path} known={shown}>
+      {children}
+    </RepositoryShown>
   )
 }
 
-function RepositoryShown({ known }: { readonly known: KnownRepository }) {
+interface RepositoryShownProps {
+  readonly known: KnownRepository
+  readonly children: RenderRepository
+}
+
+function RepositoryShown({ known, children }: RepositoryShownProps) {
   const { t } = useTranslation(["repositories", "common"])
   const repository = useRepository(known)
   const close = useCloseRepository()
@@ -109,19 +126,7 @@ function RepositoryShown({ known }: { readonly known: KnownRepository }) {
       </Empty>
     )
   }
-  return (
-    <Empty className="h-full">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <HistoryIcon />
-        </EmptyMedia>
-        <EmptyTitle>
-          <h1>{repository.data.value.name}</h1>
-        </EmptyTitle>
-        <EmptyDescription>{t("repository.historyLater")}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  )
+  return children(repository.data.value)
 }
 
 function CentreSkeleton({ label }: { readonly label: string }) {

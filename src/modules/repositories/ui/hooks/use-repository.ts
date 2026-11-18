@@ -1,4 +1,9 @@
-import { skipToken, useQuery, type UseQueryResult } from "@tanstack/react-query"
+import {
+  skipToken,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query"
 
 import { useContainer } from "@/composition/container-context"
 import type { Result } from "@/shared/domain"
@@ -42,4 +47,16 @@ export function useActiveTab(): KnownRepository | null {
 export function useActiveRepository(): Repository | null {
   const repository = useRepository(useActiveTab())
   return repository.data?.ok === true ? repository.data.value : null
+}
+
+/** What the toolbar's Refresh reads again here: the shown repository's HEAD. */
+export function useRepositoryRefresh(): () => Promise<void> {
+  const queryClient = useQueryClient()
+  const activeTab = useActiveTab()
+  return () =>
+    activeTab === null
+      ? Promise.resolve()
+      : queryClient.invalidateQueries({
+          queryKey: repositoriesKeys.repository(activeTab.path),
+        })
 }

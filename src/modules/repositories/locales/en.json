@@ -50,8 +50,7 @@
   "repository": {
     "reading": "Reading {{name}}…",
     "goneTitle": "“{{name}}” cannot be found",
-    "goneDescription": "{{path}} is no longer a Git repository: its folder was moved or deleted.",
-    "historyLater": "This repository's history will show here."
+    "goneDescription": "{{path}} is no longer a Git repository: its folder was moved or deleted."
   },
   "palette": {
     "heading": "Repositories"

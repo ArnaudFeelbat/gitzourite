@@ -1,0 +1,224 @@
+import { useVirtualizer } from "@tanstack/react-virtual"
+import { useId, useRef, type KeyboardEvent } from "react"
+import { useTranslation } from "react-i18next"
+
+import { Button } from "@/shared/ui/components/ui/button"
+import { Spinner } from "@/shared/ui/components/ui/spinner"
+import { cn } from "@/shared/ui/lib/utils"
+
+import {
+  shortSha,
+  type CommitSha,
+  type CommitSummary,
+} from "../../domain/commit"
+import type { GraphLayout } from "../../domain/lane-layout"
+import type { RefLabel } from "../../domain/refs"
+import { useFormatDate } from "../hooks/use-format-date"
+import { GraphCell } from "./graph-cell"
+import { ROW_HEIGHT } from "./graph-geometry"
+import { RefBadges } from "./ref-badges"
+import { TruncatedText } from "./truncated-text"
+
+/** Rows drawn beyond the visible ones, so a fast scroll shows no gap. */
+const OVERSCAN = 12
+/** How close to the last loaded row the next page is asked for. */
+const PREFETCH_ROWS = 40
+
+const NO_LABELS: readonly RefLabel[] = []
+
+export interface NextPage {
+  readonly exists: boolean
+  readonly loading: boolean
+  readonly failed: boolean
+  readonly load: () => void
+}
+
+interface CommitListProps {
+  readonly commits: readonly CommitSummary[]
+  /** Null for a search's flat list. */
+  readonly layout: GraphLayout | null
+  readonly labels: ReadonlyMap<CommitSha, readonly RefLabel[]>
+  readonly selected: CommitSha | null
+  readonly onSelect: (sha: CommitSha) => void
+  readonly nextPage: NextPage
+}
+
+/**
+ * The commits as a single-selection list, one row per commit, rendered only
+ * where the eye is. Arrow keys, Home, End, Page Up and Page Down move the
+ * selection and scroll it into view; nearing the last loaded row asks for
+ * the next page.
+ */
+export function CommitList({
+  commits,
+  layout,
+  labels,
+  selected,
+  onSelect,
+  nextPage,
+}: CommitListProps) {
+  const { t } = useTranslation("history")
+  const formatDate = useFormatDate()
+  const scroller = useRef<HTMLDivElement>(null)
+  const idPrefix = useId()
+  const selectedIndex = commits.findIndex(({ sha }) => sha === selected)
+  // One more row while a next page exists: where it loads, or failed.
+  const count = commits.length + (nextPage.exists ? 1 : 0)
+
+  const loadNearing = (index: number) => {
+    if (
+      index >= commits.length - PREFETCH_ROWS &&
+      nextPage.exists &&
+      !nextPage.loading &&
+      !nextPage.failed
+    ) {
+      nextPage.load()
+    }
+  }
+
+  const virtualizer = useVirtualizer({
+    count,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: OVERSCAN,
+    // Back from a diff, the selection is where the list opens.
+    initialOffset: () =>
+      Math.max(
+        0,
+        selectedIndex * ROW_HEIGHT - (scroller.current?.clientHeight ?? 0) / 2
+      ),
+    onChange: (instance) => {
+      const last = instance.getVirtualItems().at(-1)
+      if (last !== undefined) {
+        loadNearing(last.index)
+      }
+    },
+  })
+  const items = virtualizer.getVirtualItems()
+
+  const moveTo = (index: number) => {
+    const target = commits[Math.min(Math.max(index, 0), commits.length - 1)]
+    if (target === undefined) {
+      return
+    }
+    const targetIndex = commits.indexOf(target)
+    onSelect(target.sha)
+    virtualizer.scrollToIndex(targetIndex, { align: "auto" })
+    loadNearing(targetIndex)
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const visibleRows = Math.max(
+      1,
+      Math.floor((scroller.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1
+    )
+    const from = selectedIndex
+    const moves: Readonly<Record<string, number>> = {
+      ArrowDown: from + 1,
+      ArrowUp: from === -1 ? 0 : from - 1,
+      Home: 0,
+      End: commits.length - 1,
+      PageDown: from + visibleRows,
+      PageUp: from - visibleRows,
+    }
+    const target = moves[event.key]
+    if (target !== undefined) {
+      event.preventDefault()
+      moveTo(target)
+    }
+  }
+
+  const optionId = (index: number) => `${idPrefix}-commit-${index}`
+  const selectedRendered = items.some((item) => item.index === selectedIndex)
+
+  return (
+    <div
+      ref={scroller}
+      role="listbox"
+      tabIndex={0}
+      aria-label={t("graph.label")}
+      aria-activedescendant={
+        selectedRendered ? optionId(selectedIndex) : undefined
+      }
+      onKeyDown={onKeyDown}
+      className="@container relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+    >
+      <div style={{ height: virtualizer.getTotalSize() }} className="relative">
+        {items.map((item) => {
+          const commit = commits[item.index]
+          const style = {
+            height: ROW_HEIGHT,
+            transform: `translateY(${item.start}px)`,
+          }
+          if (commit === undefined) {
+            return (
+              <div
+                key="next-page"
+                style={style}
+                className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 text-sm text-muted-foreground"
+              >
+                {nextPage.failed ? (
+                  <>
+                    <span>{t("graph.moreFailed")}</span>
+                    <Button variant="link" size="sm" onClick={nextPage.load}>
+                      {t("graph.retry")}
+                    </Button>
+                  </>
+                ) : (
+                  <span role="status" className="flex items-center gap-2">
+                    <Spinner aria-hidden />
+                    {t("graph.loadingMore")}
+                  </span>
+                )}
+              </div>
+            )
+          }
+          const isSelected = item.index === selectedIndex
+          return (
+            <div
+              key={commit.sha}
+              id={optionId(item.index)}
+              role="option"
+              aria-selected={isSelected}
+              aria-posinset={item.index + 1}
+              aria-setsize={nextPage.exists ? -1 : commits.length}
+              style={style}
+              onClick={() => {
+                onSelect(commit.sha)
+                scroller.current?.focus()
+              }}
+              className={cn(
+                "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 pl-1 text-sm hover:bg-muted/60",
+                isSelected && "bg-primary/10 hover:bg-primary/15"
+              )}
+            >
+              <GraphCell
+                row={layout?.rows[item.index] ?? null}
+                columns={layout?.columns ?? 1}
+                isMerge={commit.parents.length > 1}
+              />
+              {/* Clipped, so long labels never run over the next column. */}
+              <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                <RefBadges labels={labels.get(commit.sha) ?? NO_LABELS} />
+                <TruncatedText text={commit.subject} />
+              </span>
+              <TruncatedText
+                text={commit.author.name}
+                className="hidden w-32 shrink-0 text-muted-foreground @2xl:block"
+              />
+              <time
+                dateTime={commit.author.date.toISOString()}
+                className="hidden w-36 shrink-0 truncate text-muted-foreground tabular-nums @lg:block"
+              >
+                {formatDate(commit.author.date)}
+              </time>
+              <span className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @xl:block">
+                {shortSha(commit.sha)}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

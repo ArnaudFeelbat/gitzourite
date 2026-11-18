@@ -1,0 +1,42 @@
+{
+  "graph": {
+    "label": "Historique des commits",
+    "reading": "Lecture de l’historique…",
+    "loadingMore": "Chargement des commits suivants…",
+    "moreFailed": "Les commits suivants n’ont pas pu être lus.",
+    "failed": "L’historique n’a pas pu être lu",
+    "retry": "Réessayer",
+    "details": "Détails",
+    "refsFailed": "Les branches et les tags n’ont pas pu être lus : ils n’apparaissent pas dans le graphe.",
+    "noCommitsTitle": "Aucun commit",
+    "noCommitsDescription": "Ce dépôt n’a encore aucun commit. Le premier apparaîtra ici dès qu’il sera créé.",
+    "refresh": "Actualiser",
+    "noMatchesTitle": "Aucun commit ne correspond",
+    "noMatchesDescription": "Aucun message, auteur ni identifiant de commit ne contient « {{text}} ».",
+    "clearFilter": "Effacer le filtre"
+  },
+  "filter": {
+    "label": "Filtrer les commits",
+    "placeholder": "Message, auteur ou SHA…",
+    "clear": "Effacer le filtre",
+    "remotes": "Branches distantes",
+    "remotesHint": "Afficher les commits des branches distantes et leurs étiquettes.",
+    "tags": "Tags",
+    "tagsHint": "Afficher les commits des tags et leurs étiquettes.",
+    "searching": "Résultats de la recherche, sans le graphe des branches."
+  },
+  "refs": {
+    "head": "HEAD",
+    "headBranch": "HEAD sur la branche {{name}}",
+    "detachedHead": "HEAD détachée",
+    "localBranch": "Branche locale {{name}}",
+    "remoteBranch": "Branche distante {{name}}",
+    "tag": "Tag {{name}}",
+    "more": "+{{count}}"
+  },
+  "palette": {
+    "heading": "Historique",
+    "refresh": "Actualiser l’historique",
+    "filter": "Filtrer les commits"
+  }
+}

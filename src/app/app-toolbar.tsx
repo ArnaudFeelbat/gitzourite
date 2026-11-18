@@ -7,6 +7,7 @@ import {
   RefreshCwIcon,
   type LucideIcon,
 } from "lucide-react"
+import { useMutation } from "@tanstack/react-query"
 import type { ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -20,11 +21,14 @@ import { Badge } from "@/shared/ui/components/ui/badge"
 import { Button } from "@/shared/ui/components/ui/button"
 import { Kbd } from "@/shared/ui/components/ui/kbd"
 import { Separator } from "@/shared/ui/components/ui/separator"
+import { Spinner } from "@/shared/ui/components/ui/spinner"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/ui/components/ui/tooltip"
+
+import { useModuleRefresh } from "./use-module-refresh"
 
 interface RepositoryAction {
   readonly label: ParseKeys
@@ -54,11 +58,6 @@ const REPOSITORY_ACTIONS: readonly RepositoryAction[] = [
     label: "toolbar.fetch",
     hint: "toolbar.fetchHint",
     Icon: CloudDownloadIcon,
-  },
-  {
-    label: "toolbar.refresh",
-    hint: "toolbar.refreshHint",
-    Icon: RefreshCwIcon,
   },
 ]
 
@@ -96,6 +95,7 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
             }
           />
         ))}
+        <RefreshButton repositoryOpen={repositoryOpen} />
       </div>
       <div className="ml-auto flex items-center gap-2">
         {dataSource === "mock" && (
@@ -113,6 +113,55 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
         </Button>
       </div>
     </header>
+  )
+}
+
+/**
+ * Reads the repository shown again, in every module that shows part of it.
+ * It cannot be sent twice: it waits while a refresh runs.
+ */
+function RefreshButton({
+  repositoryOpen,
+}: {
+  readonly repositoryOpen: boolean
+}) {
+  const { t } = useTranslation()
+  const refresh = useMutation({ mutationFn: useModuleRefresh() })
+  const icon = refresh.isPending ? <Spinner aria-hidden /> : <RefreshCwIcon />
+
+  if (!repositoryOpen) {
+    return (
+      <DisabledWithReason
+        trigger={
+          <Button variant="ghost" disabled focusableWhenDisabled>
+            {icon}
+            {t("toolbar.refresh")}
+          </Button>
+        }
+        hint="toolbar.refreshHint"
+        reason="toolbar.needsRepository"
+      />
+    )
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            disabled={refresh.isPending}
+            focusableWhenDisabled
+            onClick={() => {
+              refresh.mutate()
+            }}
+          />
+        }
+      >
+        {icon}
+        {t("toolbar.refresh")}
+      </TooltipTrigger>
+      <TooltipContent>{t("toolbar.refreshHint")}</TooltipContent>
+    </Tooltip>
   )
 }
 

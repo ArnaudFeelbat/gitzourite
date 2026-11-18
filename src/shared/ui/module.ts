@@ -41,4 +41,10 @@ export interface GitZouriteModule {
    * module's state and call the same handler as its button.
    */
   readonly usePaletteSection?: () => PaletteSection
+  /**
+   * What the toolbar's Refresh reads again of the module's data, for the
+   * repository shown. A hook, so it can reach the module's state; the
+   * shell runs every module's in turn and waits for all.
+   */
+  readonly useRefresh?: () => () => Promise<void>
 }

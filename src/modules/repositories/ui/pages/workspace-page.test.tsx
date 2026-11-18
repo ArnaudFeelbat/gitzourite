@@ -41,7 +41,7 @@ describe("WorkspacePage, with no repository open", () => {
       await within(actions).findByRole("button", { name: "main" })
     ).toBeInTheDocument()
     expect(
-      screen.getByText("L’historique de ce dépôt s’affichera ici.")
+      await screen.findByRole("listbox", { name: "Historique des commits" })
     ).toBeInTheDocument()
   })
 

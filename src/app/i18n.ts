@@ -1,6 +1,7 @@
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 
+import { historyLocales } from "@/modules/history/locales"
 import { repositoriesLocales } from "@/modules/repositories/locales"
 import {
   DEFAULT_LANGUAGE,
@@ -18,6 +19,7 @@ import { commonLocales } from "@/shared/ui/i18n/locales"
 const NAMESPACES = {
   common: commonLocales,
   repositories: repositoriesLocales,
+  history: historyLocales,
 }
 
 type Namespace = keyof typeof NAMESPACES

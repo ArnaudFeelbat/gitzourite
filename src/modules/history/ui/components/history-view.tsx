@@ -1,0 +1,305 @@
+import {
+  ChevronRightIcon,
+  GitCommitVerticalIcon,
+  SearchXIcon,
+} from "lucide-react"
+import { useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
+
+import type { Repository } from "@/modules/repositories"
+import type { GatewayError } from "@/shared/application"
+import { Alert, AlertDescription } from "@/shared/ui/components/ui/alert"
+import { Button } from "@/shared/ui/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/ui/components/ui/collapsible"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/shared/ui/components/ui/empty"
+import { Skeleton } from "@/shared/ui/components/ui/skeleton"
+import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
+
+import type { CommitSha } from "../../domain/commit"
+import {
+  isSearch,
+  type HistoryPage,
+  type HistoryQuery,
+} from "../../domain/history-query"
+import { layoutGraph } from "../../domain/lane-layout"
+import { labelsByCommit, type RefLabel } from "../../domain/refs"
+import {
+  useHistoryPages,
+  useInvalidateHistory,
+  useRepositoryRefs,
+} from "../hooks/use-history"
+import { useHistorySearch } from "../hooks/use-history-search"
+import { CommitList, type NextPage } from "./commit-list"
+import { HistoryFilterBar } from "./history-filter-bar"
+
+/** The centre panel of an open repository: its filtered history. */
+export function HistoryView({
+  repository,
+}: {
+  readonly repository: Repository
+}) {
+  const search = useHistorySearch(repository.path)
+  const [text, setText] = useState(search.query.text)
+  const setQuery = (query: HistoryQuery) => {
+    setText(query.text)
+    search.setQuery(query)
+  }
+  return (
+    <div className="flex h-full flex-col">
+      <HistoryFilterBar
+        query={search.query}
+        onQueryChange={setQuery}
+        text={text}
+        onTextChange={setText}
+      />
+      <HistoryBody
+        repository={repository}
+        query={search.query}
+        onQueryChange={setQuery}
+      />
+    </div>
+  )
+}
+
+interface HistoryBodyProps {
+  readonly repository: Repository
+  readonly query: HistoryQuery
+  readonly onQueryChange: (query: HistoryQuery) => void
+}
+
+function HistoryBody({ repository, query, onQueryChange }: HistoryBodyProps) {
+  const { t } = useTranslation("history")
+  const { selected, select } = useHistorySearch(repository.path)
+  const pages = useHistoryPages(repository.path, query)
+  const refs = useRepositoryRefs(repository.path)
+  const invalidate = useInvalidateHistory()
+
+  if (pages.isPending) {
+    return <GraphSkeleton />
+  }
+  if (pages.isError) {
+    return (
+      <HistoryProblem
+        error={pages.error}
+        onRetry={() => {
+          void pages.refetch()
+        }}
+      />
+    )
+  }
+  if (pages.data.pages.every((page) => page.commits.length === 0)) {
+    return isSearch(query) ? (
+      <Empty className="h-full">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon />
+          </EmptyMedia>
+          <EmptyTitle>
+            <h2>{t("graph.noMatchesTitle")}</h2>
+          </EmptyTitle>
+          <EmptyDescription>
+            {t("graph.noMatchesDescription", { text: query.text.trim() })}
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button
+            variant="outline"
+            onClick={() => {
+              onQueryChange({ ...query, text: "" })
+            }}
+          >
+            {t("graph.clearFilter")}
+          </Button>
+        </EmptyContent>
+      </Empty>
+    ) : (
+      <Empty className="h-full">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <GitCommitVerticalIcon />
+          </EmptyMedia>
+          <EmptyTitle>
+            <h2>{t("graph.noCommitsTitle")}</h2>
+          </EmptyTitle>
+          <EmptyDescription>{t("graph.noCommitsDescription")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button
+            variant="outline"
+            onClick={() => {
+              void invalidate(repository.path)
+            }}
+          >
+            {t("graph.refresh")}
+          </Button>
+        </EmptyContent>
+      </Empty>
+    )
+  }
+  return (
+    <LoadedHistory
+      pages={pages.data.pages}
+      query={query}
+      refs={refs}
+      selected={selected}
+      onSelect={select}
+      nextPage={{
+        exists: pages.hasNextPage,
+        loading: pages.isFetchingNextPage,
+        failed: pages.isFetchNextPageError,
+        load: () => {
+          void pages.fetchNextPage()
+        },
+      }}
+    />
+  )
+}
+
+interface LoadedHistoryProps {
+  readonly pages: readonly HistoryPage[]
+  readonly query: HistoryQuery
+  readonly refs: ReturnType<typeof useRepositoryRefs>
+  readonly selected: CommitSha | null
+  readonly onSelect: (sha: CommitSha) => void
+  readonly nextPage: NextPage
+}
+
+function LoadedHistory({
+  pages,
+  query,
+  refs,
+  selected,
+  onSelect,
+  nextPage,
+}: LoadedHistoryProps) {
+  const { t } = useTranslation("history")
+  const searching = isSearch(query)
+  // Laid out again only when a page arrives, not on every selection.
+  const { commits, layout } = useMemo(() => {
+    const loaded = pages.flatMap((page) => page.commits)
+    return { commits: loaded, layout: searching ? null : layoutGraph(loaded) }
+  }, [pages, searching])
+  const labels = useMemo(
+    () =>
+      refs.data === undefined
+        ? new Map<CommitSha, readonly RefLabel[]>()
+        : labelsByCommit(refs.data, query),
+    [refs.data, query]
+  )
+  return (
+    <>
+      {searching && (
+        <p className="shrink-0 border-b px-3 py-1 text-xs text-muted-foreground">
+          {t("filter.searching")}
+        </p>
+      )}
+      {refs.isError && (
+        <Alert className="m-2 w-auto shrink-0">
+          <AlertDescription className="flex items-center justify-between gap-2">
+            {t("graph.refsFailed")}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void refs.refetch()
+              }}
+            >
+              {t("graph.retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      <CommitList
+        commits={commits}
+        layout={layout}
+        labels={labels}
+        selected={selected}
+        onSelect={onSelect}
+        nextPage={nextPage}
+      />
+    </>
+  )
+}
+
+/** The shape of the history to come: rows of a graph and text. */
+function GraphSkeleton() {
+  const { t } = useTranslation("history")
+  return (
+    <div
+      role="status"
+      aria-label={t("graph.reading")}
+      className="flex flex-col gap-2 p-3"
+    >
+      {Array.from({ length: 12 }, (_, row) => (
+        <div key={row} className="flex items-center gap-3">
+          <Skeleton className="size-3 rounded-full" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+interface HistoryProblemProps {
+  readonly error: GatewayError
+  readonly onRetry: () => void
+}
+
+function HistoryProblem({ error, onRetry }: HistoryProblemProps) {
+  const { t } = useTranslation("history")
+  return (
+    <Empty className="h-full">
+      <EmptyHeader>
+        <EmptyTitle>
+          <h2>{t("graph.failed")}</h2>
+        </EmptyTitle>
+        <EmptyDescription>
+          {t(gatewayErrorTextKey(error.kind), { ns: "common" })}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button onClick={onRetry}>{t("graph.retry")}</Button>
+        {error.details !== null && <GitDetails details={error.details} />}
+      </EmptyContent>
+    </Empty>
+  )
+}
+
+/** Git's own words, for whoever needs them. */
+function GitDetails({ details }: { readonly details: string }) {
+  const { t } = useTranslation("history")
+  return (
+    <Collapsible className="w-full max-w-md text-left">
+      <CollapsibleTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="xs"
+            className="text-muted-foreground data-panel-open:[&>svg]:rotate-90"
+          />
+        }
+      >
+        <ChevronRightIcon className="transition-transform" />
+        {t("graph.details")}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <pre className="mt-1 max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap">
+          {details}
+        </pre>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}

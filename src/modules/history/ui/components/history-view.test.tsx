@@ -1,0 +1,220 @@
+import { screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it, vi } from "vitest"
+
+import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
+import { giveElementsASize, instantHistory } from "@/test/history"
+import { renderApp } from "@/test/render-app"
+import { instantRepositories, known } from "@/test/repositories"
+
+import { GatewayError } from "@/shared/application"
+import type { KnownRepository } from "@/modules/repositories/domain/repository"
+import { MOCK_PAGE_SIZE } from "../../infrastructure/mock/mock-commit-history"
+
+/** The app with `repository` open in a tab, on instant mocks. */
+function renderWithOpen(
+  repository: KnownRepository,
+  history = instantHistory()
+) {
+  giveElementsASize()
+  renderApp("/", {
+    repositories: instantRepositories({
+      kept: {
+        tabs: [known(repository)],
+        activePath: repository.path,
+        recents: [],
+      },
+    }),
+    history,
+  })
+  return history
+}
+
+/**
+ * Types into the filter. Focused first rather than clicked: in jsdom every
+ * box is at 0,0, where the resizable panels' handle takes the pointer.
+ */
+async function typeInFilter(text: string): Promise<HTMLElement> {
+  const field = screen.getByRole("searchbox", { name: "Filtrer les commits" })
+  field.focus()
+  await userEvent.keyboard(text)
+  return field
+}
+
+async function graph(): Promise<HTMLElement> {
+  return screen.findByRole("listbox", { name: "Historique des commits" })
+}
+
+describe("HistoryView", () => {
+  it("lists the commits, newest first, with HEAD's branch labelled", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+
+    const rows = within(await graph()).getAllByRole("option")
+
+    expect(rows.length).toBeGreaterThan(10)
+    expect(rows[0]).toHaveTextContent("HEAD sur la branche develop")
+    expect(rows[0]).toHaveAttribute("aria-selected", "false")
+  })
+
+  it("selects a commit on click", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    const rows = within(await graph()).getAllByRole("option")
+    const third = rows[2]
+    if (third === undefined) throw new Error("fixture")
+
+    await userEvent.click(third)
+
+    expect(third).toHaveAttribute("aria-selected", "true")
+    expect(await graph()).toHaveFocus()
+  })
+
+  it("moves the selection with the arrow keys, Home and End", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    const list = await graph()
+    list.focus()
+
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}")
+
+    const rows = within(list).getAllByRole("option")
+    expect(rows[1]).toHaveAttribute("aria-selected", "true")
+    expect(list).toHaveAttribute("aria-activedescendant", rows[1]?.id)
+
+    await userEvent.keyboard("{ArrowUp}")
+    expect(rows[0]).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("asks for the next page when the selection nears the end", async () => {
+    const history = instantHistory()
+    const page = vi.spyOn(history.history, "page")
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, history)
+    const list = await graph()
+    list.focus()
+
+    await userEvent.keyboard("{ArrowDown}{End}")
+
+    await waitFor(() => {
+      expect(page).toHaveBeenCalledWith(
+        MOCK_REPOSITORIES.gitzourite.path,
+        expect.anything(),
+        MOCK_PAGE_SIZE
+      )
+    })
+  })
+
+  it("searches once typing pauses, in a flat list", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    await graph()
+
+    await typeInFilter("vendor the")
+
+    expect(
+      await screen.findByText(
+        "Résultats de la recherche, sans le graphe des branches."
+      )
+    ).toBeInTheDocument()
+    const rows = within(await graph()).getAllByRole("option")
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent("Vendor the generated GitHub schema")
+  })
+
+  it("says when nothing matches, and clears the filter", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    await graph()
+    const field = await typeInFilter("rien de tel")
+    const emptyState = await screen.findByRole("heading", {
+      name: "Aucun commit ne correspond",
+    })
+    await userEvent.click(
+      within(
+        emptyState.closest("[data-slot=empty]") ?? document.body
+      ).getByRole("button", { name: "Effacer le filtre" })
+    )
+
+    expect(field).toHaveValue("")
+    expect(within(await graph()).getAllByRole("option").length).toBeGreaterThan(
+      10
+    )
+  })
+
+  it("hides the remote branches' labels when they are toggled off", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    await graph()
+    expect(screen.getAllByText(/^Branche distante /).length).toBeGreaterThan(0)
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Branches distantes" })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryAllByText(/^Branche distante /)).toHaveLength(0)
+    })
+  })
+
+  it("says a repository has no commit yet", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.brouillon)
+
+    expect(
+      await screen.findByRole("heading", { name: "Aucun commit" })
+    ).toBeInTheDocument()
+  })
+
+  it("says the history failed, and tries again", async () => {
+    const history = instantHistory()
+    const page = vi
+      .spyOn(history.history, "page")
+      .mockRejectedValueOnce(
+        new GatewayError("failed", { details: "fatal: bad tree" })
+      )
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, history)
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Réessayer" })
+    )
+
+    expect(await graph()).toBeInTheDocument()
+    expect(page).toHaveBeenCalledTimes(2)
+  })
+
+  it("reads the history again on Refresh", async () => {
+    const history = instantHistory()
+    const page = vi.spyOn(history.history, "page")
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, history)
+    await graph()
+    const calls = page.mock.calls.length
+
+    await userEvent.click(screen.getByRole("button", { name: "Actualiser" }))
+
+    await waitFor(() => {
+      expect(page.mock.calls.length).toBeGreaterThan(calls)
+    })
+  })
+
+  it("clears the filter with Escape", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    await graph()
+
+    const field = await typeInFilter("vendor")
+    await userEvent.keyboard("{Escape}")
+
+    expect(field).toHaveValue("")
+  })
+
+  it("offers to refresh the history and to filter it from the palette", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    await graph()
+
+    await userEvent.keyboard("{Control>}k{/Control}")
+
+    expect(
+      await screen.findByRole("option", { name: "Actualiser l’historique" })
+    ).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole("option", { name: "Filtrer les commits" })
+    )
+    await waitFor(() => {
+      expect(
+        screen.getByRole("searchbox", { name: "Filtrer les commits" })
+      ).toHaveFocus()
+    })
+  })
+})

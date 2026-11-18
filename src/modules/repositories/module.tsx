@@ -1,18 +1,14 @@
-import { RouteError } from "@/shared/ui/components/route-error"
 import type { GitZouriteModule } from "@/shared/ui/module"
 
 import { RepositoryDialogs } from "./ui/components/repository-dialogs"
 import { useRepositoryPalette } from "./ui/hooks/use-repository-palette"
-import { WorkspacePage } from "./ui/pages/workspace-page"
+import { useRepositoryRefresh } from "./ui/hooks/use-repository"
 
 export const repositoriesModule: GitZouriteModule = {
-  routes: [
-    {
-      index: true,
-      element: <WorkspacePage />,
-      errorElement: <RouteError />,
-    },
-  ],
+  // Its screen states wrap the screen of the module showing a repository
+  // (WorkspacePage), so it routes nothing of its own.
+  routes: [],
   Provider: RepositoryDialogs,
   usePaletteSection: useRepositoryPalette,
+  useRefresh: useRepositoryRefresh,
 }

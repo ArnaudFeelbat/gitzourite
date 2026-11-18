@@ -1,0 +1,50 @@
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+
+import { useContainer } from "@/composition/container-context"
+import type { RepositoryPath } from "@/modules/repositories"
+
+import type { HistoryQuery } from "../../domain/history-query"
+import { historyKeys } from "./query-keys"
+
+/** The history `query` selects, a page at a time, fetched as it scrolls. */
+export function useHistoryPages(
+  repository: RepositoryPath,
+  query: HistoryQuery
+) {
+  const { history } = useContainer()
+  return useInfiniteQuery({
+    queryKey: historyKeys.pages(repository, query),
+    queryFn: ({ pageParam }) =>
+      history.history.page(repository, query, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.hasMore
+        ? pages.reduce((count, page) => count + page.commits.length, 0)
+        : undefined,
+  })
+}
+
+/** The branches, tags and HEAD that label the graph. */
+export function useRepositoryRefs(repository: RepositoryPath) {
+  const { history } = useContainer()
+  return useQuery({
+    queryKey: historyKeys.refs(repository),
+    queryFn: () => history.history.refs(repository),
+  })
+}
+
+/**
+ * Reads the history of `repository` again: its pages and refs. A commit's
+ * detail and diffs never change, so they stay.
+ */
+export function useInvalidateHistory(): (
+  repository: RepositoryPath
+) => Promise<void> {
+  const queryClient = useQueryClient()
+  return (repository) =>
+    queryClient.invalidateQueries({ queryKey: historyKeys.live(repository) })
+}

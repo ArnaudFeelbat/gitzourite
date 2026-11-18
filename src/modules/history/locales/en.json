@@ -1,0 +1,42 @@
+{
+  "graph": {
+    "label": "Commit history",
+    "reading": "Reading the history…",
+    "loadingMore": "Loading the next commits…",
+    "moreFailed": "The next commits could not be read.",
+    "failed": "The history could not be read",
+    "retry": "Try again",
+    "details": "Details",
+    "refsFailed": "The branches and tags could not be read: the graph shows none of them.",
+    "noCommitsTitle": "No commits",
+    "noCommitsDescription": "This repository has no commit yet. The first one will show here as soon as it is made.",
+    "refresh": "Refresh",
+    "noMatchesTitle": "No commit matches",
+    "noMatchesDescription": "No commit message, author or id contains “{{text}}”.",
+    "clearFilter": "Clear the filter"
+  },
+  "filter": {
+    "label": "Filter commits",
+    "placeholder": "Message, author or SHA…",
+    "clear": "Clear the filter",
+    "remotes": "Remote branches",
+    "remotesHint": "Show the commits of remote branches, and their labels.",
+    "tags": "Tags",
+    "tagsHint": "Show the commits of tags, and their labels.",
+    "searching": "Search results, without the branch graph."
+  },
+  "refs": {
+    "head": "HEAD",
+    "headBranch": "HEAD on branch {{name}}",
+    "detachedHead": "Detached HEAD",
+    "localBranch": "Local branch {{name}}",
+    "remoteBranch": "Remote branch {{name}}",
+    "tag": "Tag {{name}}",
+    "more": "+{{count}}"
+  },
+  "palette": {
+    "heading": "History",
+    "refresh": "Refresh the history",
+    "filter": "Filter commits"
+  }
+}

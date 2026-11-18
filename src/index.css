@@ -84,6 +84,18 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /*
+   * The history graph's lanes: eight hues apart, dark enough to read on a
+   * light background. The dark theme lightens them.
+   */
+  --graph-lane-0: oklch(0.55 0.19 255);
+  --graph-lane-1: oklch(0.55 0.16 150);
+  --graph-lane-2: oklch(0.6 0.17 55);
+  --graph-lane-3: oklch(0.55 0.21 330);
+  --graph-lane-4: oklch(0.55 0.12 200);
+  --graph-lane-5: oklch(0.62 0.15 95);
+  --graph-lane-6: oklch(0.55 0.2 25);
+  --graph-lane-7: oklch(0.52 0.2 290);
 }
 
 .dark {
@@ -119,6 +131,14 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --graph-lane-0: oklch(0.72 0.15 255);
+  --graph-lane-1: oklch(0.75 0.15 150);
+  --graph-lane-2: oklch(0.78 0.15 60);
+  --graph-lane-3: oklch(0.72 0.18 330);
+  --graph-lane-4: oklch(0.78 0.11 200);
+  --graph-lane-5: oklch(0.84 0.14 95);
+  --graph-lane-6: oklch(0.7 0.18 25);
+  --graph-lane-7: oklch(0.72 0.16 290);
 }
 
 @layer base {

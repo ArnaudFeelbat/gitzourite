@@ -50,8 +50,7 @@
   "repository": {
     "reading": "Lecture de {{name}}…",
     "goneTitle": "« {{name}} » est introuvable",
-    "goneDescription": "{{path}} n’est plus un dépôt Git : son dossier a été déplacé ou supprimé.",
-    "historyLater": "L’historique de ce dépôt s’affichera ici."
+    "goneDescription": "{{path}} n’est plus un dépôt Git : son dossier a été déplacé ou supprimé."
   },
   "palette": {
     "heading": "Dépôts"
