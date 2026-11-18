@@ -45,6 +45,19 @@ pub enum GitErrorKind {
     NoRemote,
     /// A force push of `main` or `master`, which the app never sends.
     ProtectedBranch,
+    /// A commit with nothing staged; amending is how to change only the
+    /// message.
+    NothingToCommit,
+    /// An amend on a branch with no commit yet.
+    NothingToAmend,
+    /// A pre-commit, prepare-commit-msg or commit-msg hook refused the
+    /// commit; its output is in the details.
+    HookFailed,
+    /// Git does not know who commits: `user.name` or `user.email` is unset.
+    IdentityUnknown,
+    /// Files are left unmerged by a merge, a cherry-pick or a rebase: they
+    /// must be resolved before anything is committed or staged here.
+    UnmergedFiles,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -198,6 +211,30 @@ mod tests {
                 "current-branch",
                 "no-remote",
                 "protected-branch",
+            ])
+        );
+    }
+
+    #[test]
+    fn serializes_the_working_copy_kinds_in_kebab_case() {
+        let kinds = [
+            GitErrorKind::NothingToCommit,
+            GitErrorKind::NothingToAmend,
+            GitErrorKind::HookFailed,
+            GitErrorKind::IdentityUnknown,
+            GitErrorKind::UnmergedFiles,
+        ];
+
+        let json = serde_json::to_value(kinds).unwrap();
+
+        assert_eq!(
+            json,
+            serde_json::json!([
+                "nothing-to-commit",
+                "nothing-to-amend",
+                "hook-failed",
+                "identity-unknown",
+                "unmerged-files",
             ])
         );
     }

@@ -5,13 +5,16 @@ use std::path::PathBuf;
 
 use crate::git::branches::{self, BranchList, BranchStart, CheckedOut, CheckoutTarget};
 use crate::git::commit::{self, CommitDetail};
-use crate::git::diff::{self, DiffTarget, FileDiff};
+use crate::git::committing::{self, CommitMessage, Committed, LastCommit};
+use crate::git::diff::{self, DiffTarget, FileDiff, WorkingDiffTarget};
 use crate::git::error::{GitError, GitErrorKind};
 use crate::git::history::{self, HistoryFilter, HistoryPage};
 use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
 use crate::git::repository::{self, Repository};
 use crate::git::runner::Git;
+use crate::git::staging::{self, StagingTarget};
+use crate::git::status::{self, WorkingCopyStatus};
 
 /// The repository that holds `path`.
 #[tauri::command]
@@ -121,6 +124,64 @@ pub async fn force_push_branch(
         remote::force_push(&Git::locate()?, &PathBuf::from(path), &name, &expected)
     })
     .await
+}
+
+/// The staged, unstaged and conflicted files of the working copy.
+#[tauri::command]
+pub async fn working_copy_status(path: String) -> Result<WorkingCopyStatus, GitError> {
+    off_main_thread(move || status::read(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Stages one file's changes.
+#[tauri::command]
+pub async fn stage_file(path: String, file: StagingTarget) -> Result<(), GitError> {
+    off_main_thread(move || staging::stage(&Git::locate()?, &PathBuf::from(path), &file)).await
+}
+
+/// Unstages one file's changes.
+#[tauri::command]
+pub async fn unstage_file(path: String, file: StagingTarget) -> Result<(), GitError> {
+    off_main_thread(move || staging::unstage(&Git::locate()?, &PathBuf::from(path), &file)).await
+}
+
+/// Stages every change but the unmerged files.
+#[tauri::command]
+pub async fn stage_all(path: String) -> Result<(), GitError> {
+    off_main_thread(move || staging::stage_all(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Unstages every staged change.
+#[tauri::command]
+pub async fn unstage_all(path: String) -> Result<(), GitError> {
+    off_main_thread(move || staging::unstage_all(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// The diff of one file of the working copy, staged, unstaged or untracked.
+#[tauri::command]
+pub async fn working_file_diff(
+    path: String,
+    file: WorkingDiffTarget,
+) -> Result<FileDiff, GitError> {
+    off_main_thread(move || diff::read_working(&Git::locate()?, &PathBuf::from(path), &file)).await
+}
+
+/// Commits the staged changes, or amends the last commit.
+#[tauri::command]
+pub async fn commit_changes(
+    path: String,
+    message: CommitMessage,
+    amend: bool,
+) -> Result<Committed, GitError> {
+    off_main_thread(move || {
+        committing::commit(&Git::locate()?, &PathBuf::from(path), &message, amend)
+    })
+    .await
+}
+
+/// HEAD's commit, for an amend, or nothing on an unborn branch.
+#[tauri::command]
+pub async fn last_commit(path: String) -> Result<Option<LastCommit>, GitError> {
+    off_main_thread(move || committing::last_commit(&Git::locate()?, &PathBuf::from(path))).await
 }
 
 /// Git may run for minutes (a clone over a slow network): on a blocking

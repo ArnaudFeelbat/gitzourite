@@ -4,6 +4,7 @@
 pub mod branches;
 pub mod changes;
 pub mod commit;
+pub mod committing;
 pub mod diff;
 pub mod error;
 pub mod history;
@@ -11,5 +12,7 @@ pub mod refs;
 pub mod remote;
 pub mod repository;
 pub mod runner;
+pub mod staging;
+pub mod status;
 #[cfg(test)]
 mod testing;

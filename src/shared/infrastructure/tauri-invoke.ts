@@ -21,6 +21,11 @@ const COMMAND_FAILURE_KINDS = [
   "current-branch",
   "no-remote",
   "protected-branch",
+  "nothing-to-commit",
+  "nothing-to-amend",
+  "hook-failed",
+  "identity-unknown",
+  "unmerged-files",
   "failed",
 ] as const
 
@@ -104,10 +109,16 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
     case "branch-exists":
     case "not-fully-merged":
     case "current-branch":
+    case "nothing-to-commit":
+    case "nothing-to-amend":
+    case "unmerged-files":
       return "conflict"
+    case "hook-failed":
+      return "rejected"
     case "no-remote":
       return "not-found"
     case "invalid-branch-name":
+    case "identity-unknown":
     case "failed":
       return "failed"
     default:

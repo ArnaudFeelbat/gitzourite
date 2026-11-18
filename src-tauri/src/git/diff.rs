@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::commit;
-use super::error::{GitError, GitErrorKind};
+use super::error::{GitError, GitErrorKind, classify_stderr};
 use super::runner::{Git, Reach};
 
 /// The most lines a diff shows across its hunks. Rendering more freezes the
@@ -109,6 +109,76 @@ pub fn read(git: &Git, dir: &Path, text: &str, target: &DiffTarget) -> Result<Fi
     args.push(&target.path);
     // A file's content is printed as stored, in whatever encoding it has.
     parse_diff(&git.run_lossy(dir, args, Reach::Local)?, LIMITS)
+}
+
+/// Which side of the working copy a file's diff is read from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WorkingSide {
+    /// The index against HEAD: what the next commit holds.
+    Staged,
+    /// The work tree against the index.
+    Unstaged,
+    /// A file git does not track, shown whole as new.
+    Untracked,
+}
+
+/// A file of the working copy whose diff is asked for.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkingDiffTarget {
+    pub path: String,
+    /// The path before a staged rename or copy, so git pairs the two.
+    pub old_path: Option<String>,
+    pub side: WorkingSide,
+}
+
+/// The diff of one file of the working copy, on the side asked for. On a
+/// branch with no commit yet, the staged side is compared with nothing.
+pub fn read_working(
+    git: &Git,
+    dir: &Path,
+    target: &WorkingDiffTarget,
+) -> Result<FileDiff, GitError> {
+    let mut args = vec!["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
+    match target.side {
+        WorkingSide::Staged => args.extend(["--cached", "-M", "-C", "--"]),
+        WorkingSide::Unstaged => args.push("--"),
+        WorkingSide::Untracked => return read_untracked(git, dir, &target.path),
+    }
+    if let Some(old_path) = &target.old_path {
+        args.push(old_path);
+    }
+    args.push(&target.path);
+    parse_diff(&git.run_lossy(dir, args, Reach::Local)?, LIMITS)
+}
+
+/// An untracked file against nothing. `--no-index` exits 1 when the two
+/// differ, which they always do here: only a message on stderr is a
+/// failure.
+fn read_untracked(git: &Git, dir: &Path, path: &str) -> Result<FileDiff, GitError> {
+    let output = git.output_lossy(
+        dir,
+        [
+            "diff",
+            "--no-index",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--",
+            "/dev/null",
+            path,
+        ],
+        Reach::Local,
+    )?;
+    if !output.success && !output.stderr.trim().is_empty() {
+        return Err(GitError::new(
+            classify_stderr(&output.stderr),
+            format!("git could not read the untracked file {path}"),
+        )
+        .with_details(output.stderr));
+    }
+    parse_diff(&output.stdout, LIMITS)
 }
 
 /// The id of the empty tree in this repository's hash (sha-1 or sha-256),
@@ -638,5 +708,163 @@ mod tests {
         let error = read(&git(), dir.path(), "deadbeef", &target("a", None)).unwrap_err();
 
         assert_eq!(error.kind, GitErrorKind::NotFound);
+    }
+
+    fn working(path: &str, old_path: Option<&str>, side: WorkingSide) -> WorkingDiffTarget {
+        WorkingDiffTarget {
+            path: path.to_owned(),
+            old_path: old_path.map(str::to_owned),
+            side,
+        }
+    }
+
+    #[test]
+    fn diffs_the_staged_and_the_unstaged_side_of_a_file() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        fs::write(dir.path().join("a b.txt"), "one\n").unwrap();
+        commit_all(dir.path(), 1_700_000_000, "first");
+        fs::write(dir.path().join("a b.txt"), "one\ntwo\n").unwrap();
+        git_in(dir.path(), &["add", "--", "a b.txt"]);
+        fs::write(dir.path().join("a b.txt"), "one\ntwo\nthree\n").unwrap();
+
+        let (staged, _) = hunks_of(
+            read_working(
+                &git(),
+                dir.path(),
+                &working("a b.txt", None, WorkingSide::Staged),
+            )
+            .unwrap(),
+        );
+        let (unstaged, _) = hunks_of(
+            read_working(
+                &git(),
+                dir.path(),
+                &working("a b.txt", None, WorkingSide::Unstaged),
+            )
+            .unwrap(),
+        );
+
+        let added = |hunks: &[Hunk]| -> Vec<String> {
+            hunks
+                .iter()
+                .flat_map(|hunk| &hunk.lines)
+                .filter(|line| line.kind == LineKind::Addition)
+                .map(|line| line.content.clone())
+                .collect()
+        };
+        assert_eq!(added(&staged), ["two"]);
+        assert_eq!(added(&unstaged), ["three"]);
+    }
+
+    #[test]
+    fn diffs_a_staged_rename_against_its_old_path() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        let body = "a stable line\n".repeat(20);
+        fs::write(dir.path().join("before.txt"), &body).unwrap();
+        commit_all(dir.path(), 1_700_000_000, "first");
+        git_in(dir.path(), &["mv", "before.txt", "after.txt"]);
+
+        let diff = read_working(
+            &git(),
+            dir.path(),
+            &working("after.txt", Some("before.txt"), WorkingSide::Staged),
+        )
+        .unwrap();
+
+        assert_eq!(
+            diff,
+            FileDiff::Text {
+                hunks: vec![],
+                truncated: false
+            }
+        );
+    }
+
+    #[test]
+    fn diffs_a_staged_file_in_a_repository_with_no_commit() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        fs::write(dir.path().join("new.txt"), "x\n").unwrap();
+        git_in(dir.path(), &["add", "new.txt"]);
+
+        let (hunks, _) = hunks_of(
+            read_working(
+                &git(),
+                dir.path(),
+                &working("new.txt", None, WorkingSide::Staged),
+            )
+            .unwrap(),
+        );
+
+        assert_eq!(
+            hunks[0].lines,
+            [line(LineKind::Addition, "x", None, Some(1))]
+        );
+    }
+
+    #[test]
+    fn diffs_an_untracked_file_as_new_whatever_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        let awkward = "-n été\nnext";
+        fs::write(dir.path().join(awkward), "first\nsecond").unwrap();
+        fs::write(dir.path().join("pixel.bin"), [0_u8, 1, 2]).unwrap();
+
+        let (hunks, _) = hunks_of(
+            read_working(
+                &git(),
+                dir.path(),
+                &working(awkward, None, WorkingSide::Untracked),
+            )
+            .unwrap(),
+        );
+        let binary = read_working(
+            &git(),
+            dir.path(),
+            &working("pixel.bin", None, WorkingSide::Untracked),
+        )
+        .unwrap();
+
+        assert_eq!(hunks[0].header, "@@ -0,0 +1,2 @@");
+        assert_eq!(
+            hunks[0].lines,
+            [
+                line(LineKind::Addition, "first", None, Some(1)),
+                DiffLine {
+                    no_newline: true,
+                    ..line(LineKind::Addition, "second", None, Some(2))
+                },
+            ]
+        );
+        assert_eq!(binary, FileDiff::Binary {});
+    }
+
+    #[test]
+    fn reports_an_untracked_file_that_is_gone() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+
+        let error = read_working(
+            &git(),
+            dir.path(),
+            &working("nowhere.txt", None, WorkingSide::Untracked),
+        )
+        .unwrap_err();
+
+        assert!(error.details.is_some());
+    }
+
+    #[test]
+    fn deserializes_a_working_target() {
+        let target: WorkingDiffTarget = serde_json::from_value(serde_json::json!({
+            "path": "b",
+            "oldPath": null,
+            "side": "untracked",
+        }))
+        .unwrap();
+
+        assert_eq!(target, working("b", None, WorkingSide::Untracked));
     }
 }

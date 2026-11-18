@@ -72,6 +72,27 @@ impl Git {
         })
     }
 
+    /// Like `output`, with stdout read as `run_lossy` reads it: for a
+    /// command whose non-zero status is an answer and that prints file
+    /// contents (`diff --no-index` exits 1 when the files differ).
+    pub fn output_lossy<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        reach: Reach,
+    ) -> Result<GitOutput, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let captured = self.capture(dir, args, reach)?;
+        Ok(GitOutput {
+            success: captured.success,
+            stdout: String::from_utf8_lossy(&captured.stdout).into_owned(),
+            stderr: captured.stderr,
+        })
+    }
+
     /// Runs `git -C <dir> <args>` and returns its stdout, or a typed error
     /// read from its stderr when it fails.
     pub fn run<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<String, GitError>

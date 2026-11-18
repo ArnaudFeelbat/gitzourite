@@ -95,6 +95,11 @@ describe("gatewayErrorOf", () => {
     ["not-fully-merged", "conflict"],
     ["current-branch", "conflict"],
     ["no-remote", "not-found"],
+    ["nothing-to-commit", "conflict"],
+    ["nothing-to-amend", "conflict"],
+    ["unmerged-files", "conflict"],
+    ["hook-failed", "rejected"],
+    ["identity-unknown", "failed"],
     ["invalid-branch-name", "failed"],
     ["failed", "failed"],
   ] as const)("turns %s into %s", (kind, expected) => {
