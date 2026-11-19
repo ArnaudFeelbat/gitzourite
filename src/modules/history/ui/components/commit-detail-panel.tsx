@@ -26,7 +26,7 @@ import {
   type ChangedFile,
   type CommitDetail,
 } from "../../domain/commit-detail"
-import { useFormatDate } from "../hooks/use-format-date"
+import { useFormatDate } from "@/shared/ui/hooks/use-format-date"
 import { useCommitDetail } from "../hooks/use-history"
 import type { OpenFile } from "../hooks/history-search"
 import { useHistorySearch } from "../hooks/use-history-search"

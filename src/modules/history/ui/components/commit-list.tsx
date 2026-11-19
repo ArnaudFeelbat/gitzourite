@@ -39,7 +39,7 @@ import {
   toggleCommit,
   type CommitSelection,
 } from "../../domain/selection"
-import { useFormatDate } from "../hooks/use-format-date"
+import { useFormatDate } from "@/shared/ui/hooks/use-format-date"
 import { GraphCell, PinnedCell } from "./graph-cell"
 import { ROW_HEIGHT, laneColour } from "./graph-geometry"
 import { REF_COLUMN_WIDTH, RefColumn } from "./ref-column"

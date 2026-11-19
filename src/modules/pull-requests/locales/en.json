@@ -1,0 +1,150 @@
+{
+  "section": {
+    "label": "Pull requests",
+    "list": "Open pull requests",
+    "reading": "Reading the pull requests…",
+    "noOrigin": "This repository has no origin remote: it has no pull request to read.",
+    "otherHost": "The origin remote is not on github.com: GitZourite reads GitHub pull requests only.",
+    "signedOut": "GitZourite has no GitHub token. Sign the gh CLI in with “gh auth login”, then refresh.",
+    "empty": "No open pull request on {{repository}}.",
+    "originFailed": "The origin remote could not be read.",
+    "failed": "The pull requests could not be read.",
+    "retry": "Try again",
+    "row": "#{{number}} {{title}}, by {{author}}, {{source}} into {{target}}",
+    "rowDraft": "#{{number}} {{title}}, draft, by {{author}}, {{source}} into {{target}}",
+    "branches": "{{source}} → {{target}}",
+    "draft": "Draft"
+  },
+  "gitHubError": {
+    "unavailable": "GitHub does not answer. Check the connection, then try again.",
+    "notFound": "GitHub cannot find this repository, or the token has no access to it.",
+    "unauthorized": "GitHub refuses the token: it expired or lacks the rights needed.",
+    "rateLimited": "GitHub limits the number of requests. Try again in a few minutes.",
+    "invalidResponse": "GitHub sent an unreadable answer. Report it if it happens again."
+  },
+  "author": {
+    "deleted": "a deleted account"
+  },
+  "palette": {
+    "heading": "Pull requests",
+    "focus": "Go to the pull requests",
+    "refresh": "Refresh the pull requests",
+    "open": "Open pull request #{{number}}: {{title}}"
+  },
+  "screen": {
+    "label": "Pull request #{{number}}",
+    "back": "Back to the history",
+    "backHint": "Esc",
+    "reading": "Reading the pull request…",
+    "notOnGitHub": "This repository is no longer linked to GitHub",
+    "notOnGitHubDescription": "Its origin remote changed: the pull request can no longer be read.",
+    "failed": "The pull request could not be read",
+    "notFound": "This pull request does not exist, or the token has no access to it.",
+    "retry": "Try again",
+    "details": "Details",
+    "opened": "{{author}} wants to merge",
+    "into": "into",
+    "fromFork": "from a fork",
+    "onGitHub": "View on GitHub",
+    "updated": "Updated on {{date}}",
+    "description": "Description",
+    "noDescription": "The author wrote no description.",
+    "state": {
+      "open": "Open",
+      "closed": "Closed",
+      "merged": "Merged"
+    },
+    "draft": "Draft"
+  },
+  "commits": {
+    "heading_one": "{{count}} commit",
+    "heading_other": "{{count}} commits",
+    "reading": "Reading the commits…",
+    "failed": "The commits could not be read.",
+    "authored": "{{author}}, on {{date}}"
+  },
+  "panel": {
+    "label": "Pull request detail",
+    "nothingSelected": "Pick a pull request in the sidebar to see its detail.",
+    "reading": "Reading the detail…",
+    "unreadable": "The detail will show as soon as the pull request can be read."
+  },
+  "mergeability": {
+    "heading": "Merge",
+    "checking": "GitHub is still working out whether it can be merged…",
+    "clean": "Ready to merge: nothing holds it back.",
+    "unstable": "Can be merged, but checks that are not required fail or still run.",
+    "behind": "The target branch moved on: branch protection wants the pull request brought up to date first.",
+    "blocked": "Blocked by branch protection: a required review or check is missing.",
+    "conflicting": "Conflicts with the target branch: the conflicts must be resolved before merging.",
+    "draft": "It is a draft: it cannot be merged until it is ready.",
+    "closed": "It is closed.",
+    "merged": "It is merged already."
+  },
+  "checks": {
+    "heading": "Checks",
+    "reading": "Reading the checks…",
+    "failed": "The checks could not be read.",
+    "open": "Open {{name}}",
+    "rollup": {
+      "none": "No check on this commit.",
+      "pending": "Some checks are still running.",
+      "passing": "All checks pass.",
+      "failing": "Some checks fail."
+    },
+    "state": {
+      "pending": "Running",
+      "success": "Passed",
+      "failure": "Failed",
+      "neutral": "Neutral",
+      "skipped": "Skipped",
+      "cancelled": "Cancelled"
+    }
+  },
+  "reviews": {
+    "heading": "Reviews",
+    "reading": "Reading the reviews…",
+    "failed": "The reviews could not be read.",
+    "team": "Team {{name}}",
+    "rollup": {
+      "none": "No review asked for or received.",
+      "pending": "Reviews are awaited.",
+      "approved": "Approved.",
+      "changes-requested": "Changes are requested."
+    },
+    "verdict": {
+      "approved": "Approved",
+      "changes-requested": "Requested changes",
+      "commented": "Commented",
+      "dismissed": "Review dismissed",
+      "pending": "Review awaited"
+    }
+  },
+  "files": {
+    "heading_one": "{{count}} file changed",
+    "heading_other": "{{count}} files changed",
+    "reading": "Reading the files…",
+    "failed": "The changed files could not be read.",
+    "none": "This pull request changes no file.",
+    "open": "Show the diff of {{path}}",
+    "renamedFrom": "from {{path}}",
+    "lines": "{{additions}} lines added, {{deletions}} deleted",
+    "status": {
+      "added": "Added",
+      "modified": "Modified",
+      "deleted": "Deleted",
+      "renamed": "Renamed",
+      "copied": "Copied",
+      "type-changed": "Type changed",
+      "unchanged": "Unchanged"
+    }
+  },
+  "diff": {
+    "back": "Back to the pull request",
+    "backHint": "Esc",
+    "renamed": "{{from}} → {{to}}",
+    "reading": "Reading the diff…",
+    "goneTitle": "This file is no longer in the pull request",
+    "goneDescription": "A push removed it since: go back to the pull request to see its files."
+  }
+}

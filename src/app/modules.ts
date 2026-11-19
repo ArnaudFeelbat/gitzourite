@@ -1,6 +1,7 @@
 import { branchesModule } from "@/modules/branches"
 import { historyModule } from "@/modules/history"
 import { integrationModule } from "@/modules/integration"
+import { pullRequestsModule } from "@/modules/pull-requests"
 import { repositoriesModule } from "@/modules/repositories"
 import { workingCopyModule } from "@/modules/working-copy"
 import type { GitZouriteModule } from "@/shared/ui/module"
@@ -15,4 +16,5 @@ export const GITZOURITE_MODULES: readonly GitZouriteModule[] = [
   branchesModule,
   workingCopyModule,
   integrationModule,
+  pullRequestsModule,
 ]

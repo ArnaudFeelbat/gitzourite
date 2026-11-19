@@ -232,7 +232,10 @@ function pullRequest(shape: SeedShape): MockPullRequestSeed {
           ? null
           : {
               login: shape.author,
-              avatarUrl: `https://avatars.githubusercontent.com/${shape.author}`,
+              // A host that never resolves (RFC 2606): the avatar falls back to
+              // the initial, and no real account sharing a fictional login is
+              // fetched.
+              avatarUrl: `https://avatars.example.invalid/${shape.author}`,
             },
       source: {
         branch: branchNamed(shape.branch),

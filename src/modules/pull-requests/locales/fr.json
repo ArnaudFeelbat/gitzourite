@@ -1,0 +1,150 @@
+{
+  "section": {
+    "label": "Pull requests",
+    "list": "Pull requests ouvertes",
+    "reading": "Lecture des pull requests…",
+    "noOrigin": "Ce dépôt n’a pas de remote origin : il n’a pas de pull request à lire.",
+    "otherHost": "Le remote origin n’est pas sur github.com : GitZourite ne lit que les pull requests GitHub.",
+    "signedOut": "GitZourite n’a pas de jeton GitHub. Connectez la CLI gh avec « gh auth login », puis actualisez.",
+    "empty": "Aucune pull request ouverte sur {{repository}}.",
+    "originFailed": "Le remote origin n’a pas pu être lu.",
+    "failed": "Les pull requests n’ont pas pu être lues.",
+    "retry": "Réessayer",
+    "row": "#{{number}} {{title}}, par {{author}}, {{source}} vers {{target}}",
+    "rowDraft": "#{{number}} {{title}}, brouillon, par {{author}}, {{source}} vers {{target}}",
+    "branches": "{{source}} → {{target}}",
+    "draft": "Brouillon"
+  },
+  "gitHubError": {
+    "unavailable": "GitHub ne répond pas. Vérifiez la connexion, puis réessayez.",
+    "notFound": "GitHub ne trouve pas ce dépôt, ou le jeton n’y a pas accès.",
+    "unauthorized": "GitHub refuse le jeton : il a expiré ou n’a pas les droits nécessaires.",
+    "rateLimited": "GitHub limite le nombre de requêtes. Réessayez dans quelques minutes.",
+    "invalidResponse": "GitHub a envoyé une réponse illisible. Signalez-le si cela se reproduit."
+  },
+  "author": {
+    "deleted": "un compte supprimé"
+  },
+  "palette": {
+    "heading": "Pull requests",
+    "focus": "Aller aux pull requests",
+    "refresh": "Actualiser les pull requests",
+    "open": "Ouvrir la pull request #{{number}} : {{title}}"
+  },
+  "screen": {
+    "label": "Pull request #{{number}}",
+    "back": "Retour à l’historique",
+    "backHint": "Échap",
+    "reading": "Lecture de la pull request…",
+    "notOnGitHub": "Ce dépôt n’est plus relié à GitHub",
+    "notOnGitHubDescription": "Son remote origin a changé : la pull request ne peut plus être lue.",
+    "failed": "La pull request n’a pas pu être lue",
+    "notFound": "Cette pull request n’existe pas, ou le jeton n’y a pas accès.",
+    "retry": "Réessayer",
+    "details": "Détails",
+    "opened": "{{author}} veut merger",
+    "into": "dans",
+    "fromFork": "depuis un fork",
+    "onGitHub": "Voir sur GitHub",
+    "updated": "Mise à jour le {{date}}",
+    "description": "Description",
+    "noDescription": "L’auteur n’a pas écrit de description.",
+    "state": {
+      "open": "Ouverte",
+      "closed": "Fermée",
+      "merged": "Mergée"
+    },
+    "draft": "Brouillon"
+  },
+  "commits": {
+    "heading_one": "{{count}} commit",
+    "heading_other": "{{count}} commits",
+    "reading": "Lecture des commits…",
+    "failed": "Les commits n’ont pas pu être lus.",
+    "authored": "{{author}}, le {{date}}"
+  },
+  "panel": {
+    "label": "Détail de la pull request",
+    "nothingSelected": "Choisissez une pull request dans la barre latérale pour voir son détail.",
+    "reading": "Lecture du détail…",
+    "unreadable": "Le détail s’affichera dès que la pull request pourra être lue."
+  },
+  "mergeability": {
+    "heading": "Merge",
+    "checking": "GitHub calcule encore si elle peut être mergée…",
+    "clean": "Prête à être mergée : rien ne la retient.",
+    "unstable": "Peut être mergée, mais des checks non obligatoires échouent ou tournent encore.",
+    "behind": "La branche cible a avancé : la protection de branche exige de mettre la pull request à jour d’abord.",
+    "blocked": "Bloquée par la protection de branche : une review ou un check obligatoire manque.",
+    "conflicting": "En conflit avec la branche cible : les conflits doivent être résolus avant de merger.",
+    "draft": "C’est un brouillon : elle ne peut pas être mergée tant qu’elle n’est pas prête.",
+    "closed": "Elle est fermée.",
+    "merged": "Elle est déjà mergée."
+  },
+  "checks": {
+    "heading": "Checks",
+    "reading": "Lecture des checks…",
+    "failed": "Les checks n’ont pas pu être lus.",
+    "open": "Ouvrir {{name}}",
+    "rollup": {
+      "none": "Aucun check sur ce commit.",
+      "pending": "Des checks tournent encore.",
+      "passing": "Tous les checks passent.",
+      "failing": "Des checks échouent."
+    },
+    "state": {
+      "pending": "En cours",
+      "success": "Réussi",
+      "failure": "Échoué",
+      "neutral": "Neutre",
+      "skipped": "Ignoré",
+      "cancelled": "Annulé"
+    }
+  },
+  "reviews": {
+    "heading": "Reviews",
+    "reading": "Lecture des reviews…",
+    "failed": "Les reviews n’ont pas pu être lues.",
+    "team": "Équipe {{name}}",
+    "rollup": {
+      "none": "Aucune review demandée ni reçue.",
+      "pending": "Des reviews sont attendues.",
+      "approved": "Approuvée.",
+      "changes-requested": "Des changements sont demandés."
+    },
+    "verdict": {
+      "approved": "A approuvé",
+      "changes-requested": "Demande des changements",
+      "commented": "A commenté",
+      "dismissed": "Review écartée",
+      "pending": "Review attendue"
+    }
+  },
+  "files": {
+    "heading_one": "{{count}} fichier modifié",
+    "heading_other": "{{count}} fichiers modifiés",
+    "reading": "Lecture des fichiers…",
+    "failed": "Les fichiers modifiés n’ont pas pu être lus.",
+    "none": "Cette pull request ne modifie aucun fichier.",
+    "open": "Voir le diff de {{path}}",
+    "renamedFrom": "depuis {{path}}",
+    "lines": "{{additions}} lignes ajoutées, {{deletions}} supprimées",
+    "status": {
+      "added": "Ajouté",
+      "modified": "Modifié",
+      "deleted": "Supprimé",
+      "renamed": "Renommé",
+      "copied": "Copié",
+      "type-changed": "Type changé",
+      "unchanged": "Inchangé"
+    }
+  },
+  "diff": {
+    "back": "Retour à la pull request",
+    "backHint": "Échap",
+    "renamed": "{{from}} → {{to}}",
+    "reading": "Lecture du diff…",
+    "goneTitle": "Ce fichier n’est plus dans la pull request",
+    "goneDescription": "Un push l’a retiré depuis : revenez à la pull request pour voir ses fichiers."
+  }
+}
