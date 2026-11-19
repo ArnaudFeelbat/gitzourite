@@ -3,12 +3,30 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
+import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
 import {
   pullRequestAddress,
   renderWithPullRequests,
 } from "@/test/pull-requests"
 
+import type { PullRequestOverrides } from "../../composition"
+import { MockGitHub } from "../../infrastructure/mock/mock-github"
+import { MockGitHubAccount } from "../../infrastructure/mock/mock-github-account"
+import { MockPullRequestHost } from "../../infrastructure/mock/mock-pull-request-host"
+
 const { gitzourite, brouillon } = MOCK_REPOSITORIES
+
+/** The account's mocks, on a fictional GitHub signed in as `options` say. */
+function signedInAs(options: {
+  readonly gh?: boolean
+  readonly keychain?: boolean
+}): PullRequestOverrides {
+  const github = new MockGitHub(options)
+  return {
+    account: new MockGitHubAccount(github, instantClock),
+    host: new MockPullRequestHost(github, instantClock),
+  }
+}
 
 async function openPalette(): Promise<HTMLElement> {
   await userEvent.keyboard("{Meta>}k{/Meta}")
@@ -98,6 +116,75 @@ describe("usePullRequestsPalette", () => {
     ).toBeInTheDocument()
     expect(
       within(palette).queryByRole("option", { name: /^Merger la pull request/ })
+    ).not.toBeInTheDocument()
+  })
+
+  it("connects to GitHub while there is no token", async () => {
+    renderWithPullRequests(gitzourite, {
+      pullRequests: signedInAs({ keychain: false }),
+    })
+    await screen.findByText(/n’a pas de jeton GitHub/)
+    const palette = await openPalette()
+
+    expect(
+      within(palette).queryByRole("option", {
+        name: "Oublier le jeton GitHub enregistré",
+      })
+    ).not.toBeInTheDocument()
+    await userEvent.click(
+      within(palette).getByRole("option", { name: "Se connecter à GitHub" })
+    )
+
+    expect(
+      await screen.findByRole("dialog", { name: "Se connecter à GitHub" })
+    ).toBeInTheDocument()
+  })
+
+  it("replaces or forgets the token saved in the Keychain", async () => {
+    renderWithPullRequests(gitzourite)
+    await screen.findByText("Connecté à GitHub avec un jeton enregistré.")
+    let palette = await openPalette()
+
+    expect(
+      within(palette).queryByRole("option", { name: "Se connecter à GitHub" })
+    ).not.toBeInTheDocument()
+    await userEvent.click(
+      within(palette).getByRole("option", {
+        name: "Remplacer le jeton GitHub enregistré",
+      })
+    )
+    const dialog = await screen.findByRole("dialog", {
+      name: "Se connecter à GitHub",
+    })
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Annuler" })
+    )
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    palette = await openPalette()
+    await userEvent.click(
+      within(palette).getByRole("option", {
+        name: "Oublier le jeton GitHub enregistré",
+      })
+    )
+
+    expect(
+      await screen.findByRole("alertdialog", {
+        name: "Oublier le jeton GitHub enregistré ?",
+      })
+    ).toBeInTheDocument()
+  })
+
+  it("offers no account entry while gh is logged in", async () => {
+    renderWithPullRequests(gitzourite, {
+      pullRequests: signedInAs({ gh: true }),
+    })
+    await screen.findByText("Connecté à GitHub par la CLI gh.")
+    const palette = await openPalette()
+
+    expect(
+      within(palette).queryByRole("option", { name: /jeton GitHub|GitHub$/ })
     ).not.toBeInTheDocument()
   })
 })

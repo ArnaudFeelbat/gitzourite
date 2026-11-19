@@ -82,7 +82,7 @@ describe("PullRequestsSection", () => {
     ).toBeInTheDocument()
   })
 
-  it("says when the app holds no GitHub token, with no dead button", async () => {
+  it("says when the app holds no GitHub token, and offers to connect", async () => {
     const signedOut = new MockGitHub({ keychain: false })
     renderWithPullRequests(gitzourite, {
       pullRequests: {
@@ -95,8 +95,10 @@ describe("PullRequestsSection", () => {
       await screen.findByText(/GitZourite n’a pas de jeton GitHub/)
     ).toBeInTheDocument()
     expect(
-      within(await section()).queryByRole("button")
-    ).not.toBeInTheDocument()
+      within(await section()).getByRole("button", {
+        name: "Se connecter à GitHub…",
+      })
+    ).toBeInTheDocument()
   })
 
   it("lists them on Refresh once signed in, without asking GitHub again after", async () => {

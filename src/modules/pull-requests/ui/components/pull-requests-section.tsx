@@ -8,10 +8,14 @@ import { Button } from "@/shared/ui/components/ui/button"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
+import type { TokenSource } from "../../domain/credentials"
 import { useGitHubErrorText } from "../hooks/github-error-text"
+import { useAccountActions } from "../hooks/use-account-actions"
+import { useGitHubAccountOf } from "../hooks/use-github-account"
 import { useListSection } from "../hooks/use-list-focus"
 import { useOpenPullRequest } from "../hooks/use-open-pull-request"
 import { usePullRequestListing } from "../hooks/use-pull-request-listing"
+import { CommandLine, GH_LOGOUT } from "./command-line"
 import { GatewayDetails } from "./gateway-details"
 import { PullRequestList } from "./pull-request-list"
 
@@ -20,13 +24,14 @@ const SKELETON_ROWS = 3
 /**
  * The sidebar's open pull requests, below the branches, or why there are
  * none to show: no `origin`, one not on GitHub, no token, or GitHub
- * failing.
+ * failing; and, once signed in, through what.
  */
 export function PullRequestsSection() {
   const { t } = useTranslation("pullRequests")
   const repository = useActiveRepository()
   const section = useListSection()
   const headingId = useId()
+  const account = useGitHubAccountOf(repository?.path ?? null)
 
   return (
     <section
@@ -44,6 +49,7 @@ export function PullRequestsSection() {
         {t("section.label")}
       </h2>
       {repository !== null && <SectionBody repository={repository} />}
+      {account?.kind === "signed-in" && <AccountLine source={account.source} />}
     </section>
   )
 }
@@ -80,13 +86,15 @@ function SectionBody({ repository }: { readonly repository: Repository }) {
     case "other-host":
       return <Note text={t("section.otherHost")} />
     case "signed-out":
-      return <Note text={t("section.signedOut")} />
+      return <SignedOut />
     case "failed":
       return (
         <Failure
           title={t("section.failed")}
           error={listing.error}
           onRetry={retry}
+          // GitHub refused the token: offer another.
+          reconnect={listing.error.kind === "unauthorized"}
         />
       )
     case "listed":
@@ -110,6 +118,63 @@ function SectionBody({ repository }: { readonly repository: Repository }) {
   }
 }
 
+/** No token: why nothing is listed, and the way to give one. */
+function SignedOut() {
+  const { t } = useTranslation("pullRequests")
+  const { connect } = useAccountActions()
+  return (
+    <div className="flex flex-col items-start gap-2 px-3">
+      <p className="text-muted-foreground">{t("section.signedOut")}</p>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={(event) => {
+          connect(event.currentTarget)
+        }}
+      >
+        {t("account.connect")}
+      </Button>
+    </div>
+  )
+}
+
+/**
+ * Through what the app calls GitHub. Only a pasted token can be forgotten
+ * from here: `gh`'s login is `gh`'s, and is ended in a terminal.
+ */
+function AccountLine({ source }: { readonly source: TokenSource }) {
+  const { t } = useTranslation("pullRequests")
+  const { forget } = useAccountActions()
+  switch (source) {
+    case "gh":
+      return (
+        <div className="flex flex-col gap-1 px-3 text-xs text-muted-foreground">
+          <p>{t("account.throughGh")}</p>
+          <p>
+            {t("account.ghSignOut")} <CommandLine command={GH_LOGOUT} />
+          </p>
+        </div>
+      )
+    case "keychain":
+      return (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 text-xs text-muted-foreground">
+          <p>{t("account.throughKeychain")}</p>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={(event) => {
+              forget(event.currentTarget)
+            }}
+          >
+            {t("account.forget")}
+          </Button>
+        </div>
+      )
+    default:
+      return assertNever(source)
+  }
+}
+
 function Note({ text }: { readonly text: string }) {
   return <p className="px-3 text-muted-foreground">{text}</p>
 }
@@ -120,10 +185,19 @@ interface FailureProps {
   readonly onRetry: () => void
   /** The failure is git's or the app's, not GitHub's. */
   readonly common?: boolean
+  /** Offers the "Connect to GitHub" dialog beside the retry. */
+  readonly reconnect?: boolean
 }
 
-function Failure({ title, error, onRetry, common = false }: FailureProps) {
+function Failure({
+  title,
+  error,
+  onRetry,
+  common = false,
+  reconnect = false,
+}: FailureProps) {
   const { t } = useTranslation(["pullRequests", "common"])
+  const { connect } = useAccountActions()
   const gitHubErrorText = useGitHubErrorText()
   const titleId = useId()
   return (
@@ -140,9 +214,22 @@ function Failure({ title, error, onRetry, common = false }: FailureProps) {
           ? t(gatewayErrorTextKey(error.kind), { ns: "common" })
           : gitHubErrorText(error.kind)}
       </p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {t("section.retry")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          {t("section.retry")}
+        </Button>
+        {reconnect && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(event) => {
+              connect(event.currentTarget)
+            }}
+          >
+            {t("account.reconnect")}
+          </Button>
+        )}
+      </div>
       {error.details !== null && <GatewayDetails details={error.details} />}
     </div>
   )
