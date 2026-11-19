@@ -74,6 +74,9 @@ pub enum GitErrorKind {
     /// A continue, an abort or a file marked resolved while no operation is
     /// stopped in progress.
     NoOperation,
+    /// A reset of the branch the UI showed checked out, after HEAD moved to
+    /// another branch or was detached.
+    HeadMoved,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -262,6 +265,7 @@ mod tests {
             GitErrorKind::OperationInProgress,
             GitErrorKind::NoUpstream,
             GitErrorKind::NoOperation,
+            GitErrorKind::HeadMoved,
         ];
 
         let json = serde_json::to_value(kinds).unwrap();
@@ -273,6 +277,7 @@ mod tests {
                 "operation-in-progress",
                 "no-upstream",
                 "no-operation",
+                "head-moved",
             ])
         );
     }

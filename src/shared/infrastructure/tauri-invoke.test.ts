@@ -101,6 +101,7 @@ describe("gatewayErrorOf", () => {
     ["not-fast-forward", "conflict"],
     ["operation-in-progress", "conflict"],
     ["no-operation", "conflict"],
+    ["head-moved", "conflict"],
     ["no-upstream", "not-found"],
     ["hook-failed", "rejected"],
     ["invalid-token", "rejected"],

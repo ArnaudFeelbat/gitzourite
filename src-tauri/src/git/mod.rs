@@ -17,6 +17,7 @@ pub mod pulling;
 pub mod refs;
 pub mod remote;
 pub mod repository;
+pub mod resetting;
 pub mod runner;
 pub mod staging;
 pub mod status;

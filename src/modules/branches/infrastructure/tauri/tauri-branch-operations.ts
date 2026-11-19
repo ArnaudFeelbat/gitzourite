@@ -18,6 +18,8 @@ import type {
   CreateBranchRequest,
   DeleteBranchFailure,
   DeleteBranchRequest,
+  ResetFailure,
+  ResetRequest,
 } from "../../domain/operations"
 import { toDomain } from "./answer"
 import { checkedOutDto, commitIdDto, nothingDto } from "./dto"
@@ -76,6 +78,20 @@ export class TauriBranchOperations implements BranchOperations {
     )
     return outcome.ok ? succeed(name) : fail(deleteFailureOf(outcome.error))
   }
+
+  async reset(
+    repository: RepositoryPath,
+    { branch, target, mode }: ResetRequest
+  ): Promise<Result<CommitSha, ResetFailure>> {
+    const outcome = await invokeCommand(
+      "reset_branch",
+      { path: repository, branch, sha: target, mode },
+      commitIdDto
+    )
+    return outcome.ok
+      ? succeed(toDomain(outcome.value, commitShaFromDto))
+      : fail(resetFailureOf(outcome.error))
+  }
 }
 
 /** The failures a checkout expects; any other one is a GatewayError. */
@@ -119,6 +135,17 @@ function deleteFailureOf(failure: CommandFailure): DeleteBranchFailure {
       return { kind: failure.kind, details: failure.details }
     case "current-branch":
       return { kind: failure.kind }
+    default:
+      throw gatewayErrorOf(failure)
+  }
+}
+
+function resetFailureOf(failure: CommandFailure): ResetFailure {
+  switch (failure.kind) {
+    case "head-moved":
+    case "operation-in-progress":
+    case "unmerged-files":
+      return { kind: failure.kind, details: failure.details }
     default:
       throw gatewayErrorOf(failure)
   }

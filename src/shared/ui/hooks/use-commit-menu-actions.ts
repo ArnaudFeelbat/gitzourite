@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react"
 
-import type { MenuAction } from "../lib/menu-action"
+import type { MenuEntry } from "../lib/menu-action"
 
 /** A local branch pointing at a commit of the menu. */
 interface CommitMenuLocalBranch {
@@ -59,7 +59,7 @@ export interface CommitMenuSubject {
 /** What every module adds to the menu of the commits selected. */
 export type CommitMenuActions = (
   selection: CommitMenuSubject
-) => readonly MenuAction[]
+) => readonly MenuEntry[]
 
 const NO_ACTIONS: CommitMenuActions = () => []
 

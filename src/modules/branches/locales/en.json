@@ -28,7 +28,10 @@
   "commitMenu": {
     "checkout": "Checkout this commit",
     "alreadyDetached": "HEAD is already detached at this commit.",
-    "checkingOut": "A checkout is already running."
+    "checkingOut": "A checkout is already running.",
+    "reset": "Reset {{branch}} to this commit",
+    "alreadyThere": "{{branch}} is already at this commit.",
+    "resetting": "A reset is already running."
   },
   "checkout": {
     "done": "{{branch}} is now the current branch.",
@@ -36,6 +39,21 @@
     "wouldOverwrite": "Cannot check out: your local changes would be overwritten. Commit them first.",
     "branchExists": "A local branch {{name}} already exists but tracks something else: check it out directly.",
     "detached": "HEAD is detached at {{sha}}: no branch is checked out. Create a branch to keep the commits you make here."
+  },
+  "reset": {
+    "soft": "Soft: keep the changes staged",
+    "mixed": "Mixed: keep the changes, unstaged",
+    "hard": "Hard: discard all changes…",
+    "done": "{{branch}} is now at {{sha}}.",
+    "doneSoft": "{{branch}} is now at {{sha}}; the changes of the commits taken off are staged.",
+    "doneMixed": "{{branch}} is now at {{sha}}; the changes of the commits taken off are in the working copy.",
+    "hardTitle": "Hard reset {{branch}} to {{sha}}?",
+    "hardDescription": "{{branch}} will be moved back to commit {{sha}}. The commits of {{branch}} after it will be taken off the branch, and every uncommitted change to tracked files will be lost. Untracked files stay in place.",
+    "cancel": "Cancel",
+    "confirm": "Hard reset",
+    "headMoved": "Reset cancelled: HEAD is no longer on {{branch}}. Nothing was changed.",
+    "operationInProgress": "Cannot reset: an operation is in progress. Finish or abort it first.",
+    "unmergedFiles": "Cannot reset: some files are still conflicted. Resolve them first."
   },
   "details": "Details",
   "start": {

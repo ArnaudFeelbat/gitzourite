@@ -209,6 +209,34 @@ export class MockWorkTree {
     this.#putUnstaged(change)
   }
 
+  /**
+   * A change put in the index without passing by the work tree, as a soft
+   * reset leaves what the commits it undid brought in.
+   */
+  writeStaged(change: MockChange): void {
+    const before = this.#staged.get(change.path)
+    this.#staged.set(
+      change.path,
+      before === undefined
+        ? change
+        : { ...before, diff: joinDiffs(before.diff, change.diff) }
+    )
+  }
+
+  /**
+   * What a hard reset leaves: no staged change, no change to a tracked
+   * file, no unmerged file. Untracked files stay, as git leaves them.
+   */
+  discardTracked(): void {
+    this.#staged.clear()
+    this.#conflicted.clear()
+    for (const { status, path } of this.unstaged) {
+      if (status !== "untracked") {
+        this.#unstaged.delete(path)
+      }
+    }
+  }
+
   /** The change of `path` with what the work tree already had of it. */
   #putUnstaged(change: MockChange): void {
     const existing = this.#unstaged.get(change.path)

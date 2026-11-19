@@ -38,6 +38,11 @@ export interface BranchOperationsFixture {
   readonly unmerged: BranchName
   /** The branch checked out. */
   readonly current: BranchName
+  /**
+   * A repository whose branch checked out is `current`, with a merge
+   * stopped on conflicts.
+   */
+  readonly stopped: RepositoryPath
 }
 
 /** What every BranchOperations must do, whatever runs git behind it. */
@@ -189,6 +194,45 @@ export function describeBranchOperationsContract(
       expect(
         await operations.delete(repository, { name: unmerged, force: true })
       ).toEqual({ ok: true, value: unmerged })
+    })
+
+    it.each(["soft", "mixed", "hard"] as const)(
+      "resets the branch checked out to a commit, %s",
+      async (mode) => {
+        const { operations, repository, current, commit } = createFixture()
+
+        expect(
+          await operations.reset(repository, {
+            branch: current,
+            target: commit,
+            mode,
+          })
+        ).toEqual({ ok: true, value: commit })
+      }
+    )
+
+    it("resets nothing when HEAD is no longer on the branch", async () => {
+      const { operations, repository, local, commit } = createFixture()
+
+      expect(
+        await operations.reset(repository, {
+          branch: local,
+          target: commit,
+          mode: "hard",
+        })
+      ).toMatchObject({ ok: false, error: { kind: "head-moved" } })
+    })
+
+    it("resets nothing while an operation is stopped in progress", async () => {
+      const { operations, stopped, current, commit } = createFixture()
+
+      expect(
+        await operations.reset(stopped, {
+          branch: current,
+          target: commit,
+          mode: "soft",
+        })
+      ).toMatchObject({ ok: false, error: { kind: "operation-in-progress" } })
     })
 
     it("never deletes the branch checked out", async () => {

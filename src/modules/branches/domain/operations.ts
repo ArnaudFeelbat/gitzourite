@@ -111,3 +111,26 @@ export type ForcePushFailure =
   | { readonly kind: "no-remote" }
   /** main and master are never force-pushed. */
   | { readonly kind: "protected-branch" }
+
+/**
+ * What a reset does besides moving the branch: `soft` keeps what the
+ * commits left behind brought in staged, `mixed` keeps it unstaged, `hard`
+ * discards it and every uncommitted change to tracked files.
+ */
+export type ResetMode = "soft" | "mixed" | "hard"
+
+export interface ResetRequest {
+  /** The branch checked out, as the person saw it. */
+  readonly branch: BranchName
+  /** The commit it is moved to. */
+  readonly target: CommitSha
+  readonly mode: ResetMode
+}
+
+export type ResetFailure =
+  /** HEAD is no longer on that branch: nothing was reset. */
+  | { readonly kind: "head-moved"; readonly details: Details }
+  /** A merge, a cherry-pick, a rebase or a revert is stopped in progress. */
+  | { readonly kind: "operation-in-progress"; readonly details: Details }
+  /** Files are left unmerged, with no operation to continue. */
+  | { readonly kind: "unmerged-files"; readonly details: Details }

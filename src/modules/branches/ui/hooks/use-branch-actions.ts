@@ -4,7 +4,11 @@ import type { CommitSha } from "@/modules/history"
 
 import type { LocalBranch } from "../../domain/branch"
 import type { BranchName } from "../../domain/branch-name"
-import type { BranchStart, CheckoutTarget } from "../../domain/operations"
+import type {
+  BranchStart,
+  CheckoutTarget,
+  ResetRequest,
+} from "../../domain/operations"
 
 /** Where a new branch would start, and how the dialog names that place. */
 export interface CreateStart {
@@ -27,6 +31,12 @@ export interface BranchActions {
   readonly startCreate: (start: CreateStart) => void
   /** Asks to confirm, then deletes; asks again if it is not merged. */
   readonly startDelete: (branch: LocalBranch) => void
+  /**
+   * Moves the branch checked out to a commit. A soft or a mixed reset runs
+   * at once; a hard one asks to confirm first.
+   */
+  readonly reset: (request: ResetRequest) => void
+  readonly resetting: boolean
   /** A rejected push offers a force push, except for main and master. */
   readonly push: (branch: BranchName) => void
   readonly pushing: boolean

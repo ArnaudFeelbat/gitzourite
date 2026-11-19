@@ -341,6 +341,7 @@ function contributor(run = vi.fn()): {
     run,
     actions: ({ commits }) => [
       {
+        kind: "action",
         id: "test:pick",
         label: `Pick ${commits.map(({ subject }) => subject).join(", ")}`,
         icon: CherryIcon,
@@ -436,6 +437,7 @@ describe("CommitList's context menu", () => {
   it("tells the modules each commit's branches, and where HEAD is", async () => {
     const actions = vi.fn<CommitMenuActions>(() => [
       {
+        kind: "action",
         id: "test:look",
         label: "Look",
         icon: CherryIcon,
@@ -500,6 +502,7 @@ describe("CommitList's context menu", () => {
   it("tells the modules HEAD is unknown before the refs are read", async () => {
     const actions = vi.fn<CommitMenuActions>(() => [
       {
+        kind: "action",
         id: "test:look",
         label: "Look",
         icon: CherryIcon,

@@ -24,6 +24,7 @@ use crate::git::pulling::{self, PullMode};
 use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
 use crate::git::repository::{self, Repository};
+use crate::git::resetting::{self, ResetMode};
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
@@ -133,6 +134,21 @@ pub async fn create_branch(
 pub async fn delete_branch(path: String, name: String, force: bool) -> Result<(), GitError> {
     off_main_thread(move || branches::delete(&Git::locate()?, &PathBuf::from(path), &name, force))
         .await
+}
+
+/// Moves `branch`, the branch checked out, to the commit `sha`; answers its
+/// full id.
+#[tauri::command]
+pub async fn reset_branch(
+    path: String,
+    branch: String,
+    sha: String,
+    mode: ResetMode,
+) -> Result<String, GitError> {
+    off_main_thread(move || {
+        resetting::reset(&Git::locate()?, &PathBuf::from(path), &branch, &sha, mode)
+    })
+    .await
 }
 
 /// Fetches every remote, pruning the branches deleted there.

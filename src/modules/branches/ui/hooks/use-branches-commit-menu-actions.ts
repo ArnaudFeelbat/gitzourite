@@ -1,13 +1,23 @@
-import { GitBranchPlusIcon, GitCommitVerticalIcon } from "lucide-react"
+import {
+  FileDiffIcon,
+  GitBranchPlusIcon,
+  GitCommitVerticalIcon,
+  ListChecksIcon,
+  RotateCcwIcon,
+  TriangleAlertIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { parseCommitSha, shortSha } from "@/modules/history"
+import { parseCommitSha, shortSha, type CommitSha } from "@/modules/history"
 import type {
   CommitMenuActions,
   CommitMenuSubject,
 } from "@/shared/ui/hooks/use-commit-menu-actions"
+import type { MenuAction, MenuSubmenu } from "@/shared/ui/lib/menu-action"
 
-import { useBranchActions } from "./use-branch-actions"
+import { parseBranchName } from "../../domain/branch-name"
+import type { ResetMode } from "../../domain/operations"
+import { useBranchActions, type BranchActions } from "./use-branch-actions"
 
 type Translate = ReturnType<typeof useTranslation<"branches">>["t"]
 
@@ -23,9 +33,58 @@ function commitCheckoutBlocked(
   return checkingOut ? t("commitMenu.checkingOut") : null
 }
 
+const RESET_MODES: readonly {
+  readonly mode: ResetMode
+  readonly icon: MenuAction["icon"]
+}[] = [
+  { mode: "soft", icon: ListChecksIcon },
+  { mode: "mixed", icon: FileDiffIcon },
+  { mode: "hard", icon: TriangleAlertIcon },
+]
+
+/**
+ * "Reset <branch> to this commit", with its modes in a submenu; none when
+ * HEAD is on no branch. HEAD's own commit is listed, disabled: the branch
+ * is there already.
+ */
+function resetSubmenu(
+  { commits: [commit], head }: CommitMenuSubject,
+  sha: CommitSha,
+  actions: BranchActions,
+  t: Translate
+): MenuSubmenu | null {
+  const branch = head.kind === "branch" ? parseBranchName(head.name) : null
+  if (branch === null) {
+    return null
+  }
+  return {
+    kind: "submenu",
+    id: "branches:reset",
+    label: t("commitMenu.reset", { branch }),
+    icon: RotateCcwIcon,
+    disabledReason:
+      commit?.isHead === true
+        ? t("commitMenu.alreadyThere", { branch })
+        : actions.resetting
+          ? t("commitMenu.resetting")
+          : null,
+    actions: RESET_MODES.map(({ mode, icon }) => ({
+      kind: "action",
+      id: `branches:reset-${mode}`,
+      label: t(`reset.${mode}`),
+      icon,
+      disabledReason: null,
+      run: () => {
+        actions.reset({ branch, target: sha, mode })
+      },
+    })),
+  }
+}
+
 /**
  * What the branches add to the menu of one commit selected in the graph:
- * a branch starting there, and checking it out as a detached HEAD. Several
+ * a branch starting there, checking it out as a detached HEAD, and moving
+ * the branch checked out to it. Several
  * commits selected have no single place to start from: nothing then.
  */
 export function useBranchesCommitMenuActions(): CommitMenuActions {
@@ -38,8 +97,10 @@ export function useBranchesCommitMenuActions(): CommitMenuActions {
     if (selection.commits.length !== 1 || sha === null) {
       return []
     }
+    const reset = resetSubmenu(selection, sha, actions, t)
     return [
       {
+        kind: "action",
         id: "branches:create-at-commit",
         label: t("menu.create"),
         icon: GitBranchPlusIcon,
@@ -52,6 +113,7 @@ export function useBranchesCommitMenuActions(): CommitMenuActions {
         },
       },
       {
+        kind: "action",
         id: "branches:checkout-commit",
         label: t("commitMenu.checkout"),
         icon: GitCommitVerticalIcon,
@@ -64,6 +126,7 @@ export function useBranchesCommitMenuActions(): CommitMenuActions {
           actions.checkoutCommit(sha)
         },
       },
+      ...(reset === null ? [] : [reset]),
     ]
   }
 }

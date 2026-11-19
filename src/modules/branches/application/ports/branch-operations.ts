@@ -12,6 +12,8 @@ import type {
   CreateBranchRequest,
   DeleteBranchFailure,
   DeleteBranchRequest,
+  ResetFailure,
+  ResetRequest,
 } from "../../domain/operations"
 
 /**
@@ -39,4 +41,12 @@ export interface BranchOperations {
     repository: RepositoryPath,
     request: DeleteBranchRequest
   ): Promise<Result<BranchName, DeleteBranchFailure>>
+  /**
+   * Moves the branch checked out to a commit (`git reset`); answers the
+   * commit it now points at. Refused when HEAD is no longer on that branch.
+   */
+  reset(
+    repository: RepositoryPath,
+    request: ResetRequest
+  ): Promise<Result<CommitSha, ResetFailure>>
 }

@@ -66,6 +66,7 @@ export function useIntegrationCommitMenuActions(): CommitMenuActions {
             : null
     return [
       {
+        kind: "action",
         id: "integration:cherry-pick",
         label: t("menu.cherryPick", {
           into: intoLabel(currentBranchOf(head)),

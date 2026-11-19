@@ -81,6 +81,7 @@ function mergeAction(
   const into = currentBranchOf(head)
   const blocker = mergeBlocker({ head: into, source, operation: status })
   return {
+    kind: "action",
     id: "integration:merge",
     label: t("menu.merge", {
       source: mergeSourceLabel(source),
@@ -129,6 +130,7 @@ function pullAction(
   const into = currentBranchOf(head)
   if (into === null) {
     return {
+      kind: "action",
       id: "integration:pull",
       label: t("menu.pullIntoCurrent", { from: mergeSourceLabel(source) }),
       icon: ArrowDownToLineIcon,
@@ -147,6 +149,7 @@ function pullIntoAction(pull: PullIntoStart, context: MenuContext): MenuAction {
   const { actions, t } = context
   const from = remoteBranchLabel(pull)
   return {
+    kind: "action",
     id: "integration:pull",
     label: pull.intoCheckedOut
       ? t("menu.pullInto", { from, into: pull.into })

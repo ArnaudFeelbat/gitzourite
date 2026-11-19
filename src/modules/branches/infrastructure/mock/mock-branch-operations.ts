@@ -6,7 +6,10 @@ import type {
   MockGitRepository,
   MockGitWorld,
 } from "@/shared/infrastructure/mock/mock-git-world"
-import type { MockUpstream } from "@/shared/infrastructure/mock/mock-git-types"
+import type {
+  MockChange,
+  MockUpstream,
+} from "@/shared/infrastructure/mock/mock-git-types"
 
 import type { CommitSha } from "@/modules/history"
 
@@ -22,6 +25,9 @@ import type {
   CreateBranchRequest,
   DeleteBranchFailure,
   DeleteBranchRequest,
+  ResetFailure,
+  ResetMode,
+  ResetRequest,
 } from "../../domain/operations"
 import {
   existingLocalBranch,
@@ -177,6 +183,84 @@ export class MockBranchOperations implements BranchOperations {
     }
     repository.deleteLocalBranch(name)
     return succeed(name)
+  }
+
+  async reset(
+    path: RepositoryPath,
+    { branch, target, mode }: ResetRequest
+  ): Promise<Result<CommitSha, ResetFailure>> {
+    await this.#clock.sleep(this.#latency)
+    const repository = this.#world.repository(path)
+    const { head } = repository
+    const tip = repository.localBranch(branch)?.tip
+    if (head.kind !== "branch" || head.name !== branch || tip === undefined) {
+      return fail({ kind: "head-moved", details: null })
+    }
+    if (repository.operation !== null) {
+      return fail({
+        kind: "operation-in-progress",
+        details: "error: an operation is in progress",
+      })
+    }
+    if (repository.workTree.conflicted.length > 0) {
+      return fail({
+        kind: "unmerged-files",
+        details: "error: you need to resolve your current index first",
+      })
+    }
+    if (repository.commit(target) === undefined) {
+      throw new GatewayError("not-found", {
+        details: `fatal: no commit is named ${target}`,
+      })
+    }
+    applyReset(repository, changesUndone(repository, tip, target), mode)
+    repository.setBranchTip(branch, target)
+    return succeed(target)
+  }
+}
+
+/**
+ * What the commits a reset takes off the branch brought in, oldest first:
+ * a soft or a mixed reset leaves it in the index or the work tree.
+ */
+function changesUndone(
+  repository: MockGitRepository,
+  tip: string,
+  target: string
+): readonly MockChange[] {
+  return repository
+    .onlyIn(tip, target)
+    .toReversed()
+    .flatMap(({ files }) =>
+      files.map(({ status, path, oldPath, diff }) => ({
+        status,
+        path,
+        oldPath,
+        diff,
+      }))
+    )
+}
+
+/** Where a reset leaves the changes undone, and the local ones. */
+function applyReset(
+  repository: MockGitRepository,
+  undone: readonly MockChange[],
+  mode: ResetMode
+): void {
+  const { workTree } = repository
+  switch (mode) {
+    case "soft":
+      for (const change of undone) workTree.writeStaged(change)
+      return
+    case "mixed":
+      workTree.unstageAll()
+      for (const change of undone) workTree.write(change)
+      return
+    case "hard":
+      workTree.discardTracked()
+      return
+    default:
+      assertNever(mode)
   }
 }
 

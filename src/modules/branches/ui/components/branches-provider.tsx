@@ -20,7 +20,13 @@ import {
   type LocalBranch,
 } from "../../domain/branch"
 import { isProtectedBranch, type BranchName } from "../../domain/branch-name"
-import type { CheckoutTarget, PushFailure } from "../../domain/operations"
+import type {
+  CheckoutTarget,
+  PushFailure,
+  ResetFailure,
+  ResetMode,
+  ResetRequest,
+} from "../../domain/operations"
 import {
   BranchActionsContext,
   type CreateStart,
@@ -33,6 +39,7 @@ import {
 import { CreateBranchDialog } from "./create-branch-dialog"
 import { DeleteBranchDialogs } from "./delete-branch-dialogs"
 import { ForcePushDialog, type ForcePushOffer } from "./force-push-dialog"
+import { HardResetDialog } from "./hard-reset-dialog"
 import { toastFailure, toastGatewayError } from "./outcome-toasts"
 
 /**
@@ -54,6 +61,7 @@ export function BranchesProvider({
   const creating = useDialogRequest<OnRepository<CreateStart>>()
   const deleting = useDialogRequest<OnRepository<LocalBranch>>()
   const forcing = useDialogRequest<ForcePushOffer>()
+  const confirmingHardReset = useDialogRequest<OnRepository<ResetRequest>>()
 
   const checkout = useMutation({
     mutationFn: async ({
@@ -109,6 +117,45 @@ export function BranchesProvider({
   })
   // One checkout at a time, of a branch or a commit: both move HEAD.
   const checkingOut = checkout.isPending || checkoutCommit.isPending
+
+  const showResetFailure = (branch: BranchName, error: ResetFailure) => {
+    switch (error.kind) {
+      case "head-moved":
+        toastFailure(t("reset.headMoved", { branch }), error.details)
+        return
+      case "operation-in-progress":
+        toastFailure(t("reset.operationInProgress"), error.details)
+        return
+      case "unmerged-files":
+        toastFailure(t("reset.unmergedFiles"), error.details)
+        return
+      default:
+        return assertNever(error)
+    }
+  }
+
+  const reset = useMutation({
+    mutationFn: ({ repository: path, subject }: OnRepository<ResetRequest>) =>
+      branches.operations.reset(path, subject),
+    onSuccess: async (outcome, { subject: request }) => {
+      confirmingHardReset.close()
+      if (!outcome.ok) {
+        showResetFailure(request.branch, outcome.error)
+        return
+      }
+      toast.success(
+        t(resetDoneKey(request.mode), {
+          branch: request.branch,
+          sha: shortSha(outcome.value),
+        })
+      )
+      await reload()
+    },
+    onError: (error) => {
+      confirmingHardReset.close()
+      toastGatewayError(error)
+    },
+  })
 
   /** The lease a force push of `branch` would carry, from the list shown. */
   const offerForcePush = (
@@ -243,6 +290,15 @@ export function BranchesProvider({
         startDelete: (branch) => {
           on(branch, deleting.show)
         },
+        reset: (request) => {
+          if (!reset.isPending) {
+            on(
+              request,
+              request.mode === "hard" ? confirmingHardReset.show : reset.mutate
+            )
+          }
+        },
+        resetting: reset.isPending,
         push: (branch) => {
           if (!push.isPending) {
             on(branch, push.mutate)
@@ -261,6 +317,29 @@ export function BranchesProvider({
       <CreateBranchDialog dialog={creating} />
       <DeleteBranchDialogs dialog={deleting} />
       <ForcePushDialog dialog={forcing} />
+      <HardResetDialog
+        dialog={confirmingHardReset}
+        resetting={reset.isPending}
+        onConfirm={(request) => {
+          reset.mutate(request)
+        }}
+      />
     </BranchActionsContext>
   )
+}
+
+/** The toast after a reset: what became of the changes it took off. */
+function resetDoneKey(
+  mode: ResetMode
+): "reset.doneSoft" | "reset.doneMixed" | "reset.done" {
+  switch (mode) {
+    case "soft":
+      return "reset.doneSoft"
+    case "mixed":
+      return "reset.doneMixed"
+    case "hard":
+      return "reset.done"
+    default:
+      return assertNever(mode)
+  }
 }

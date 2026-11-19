@@ -10,6 +10,7 @@ import { MockBranchOperations } from "./mock-branch-operations"
 import { mockSha } from "./mock-branches"
 
 const GITZOURITE = fictionalRepository("gitzourite")
+const CHANTIER = fictionalRepository("chantier")
 
 describeBranchOperationsContract(() => {
   const world = new MockGitWorld()
@@ -36,6 +37,13 @@ describeBranchOperationsContract(() => {
     oldPath: null,
     diff: { kind: "binary" },
   })
+  const stopped = world.repository(CHANTIER)
+  stopped.setOperation({
+    kind: "merge",
+    theirs: stopped.localBranch("main")?.tip ?? "",
+    message: { subject: "Merge branch 'main'", body: "" },
+    files: [],
+  })
   return {
     operations: new MockBranchOperations(world, instantClock),
     repository: GITZOURITE,
@@ -55,6 +63,7 @@ describeBranchOperationsContract(() => {
     merged: branch("fix/onglets"),
     unmerged: branch("fix/cherry-pick"),
     current: branch("develop"),
+    stopped: CHANTIER,
   }
 })
 
@@ -151,6 +160,90 @@ describe("MockBranchOperations", () => {
     await expect(
       operations.checkoutCommit(GITZOURITE, mockSha("f".repeat(40)))
     ).rejects.toMatchObject({ kind: "not-found" })
+  })
+
+  /** develop's tip and its parent, with a local edit and an untracked file. */
+  function onDevelop(world: MockGitWorld) {
+    const repository = world.repository(GITZOURITE)
+    const tip = repository.localBranch("develop")?.tip
+    const commit = tip === undefined ? undefined : repository.commit(tip)
+    const parent = commit?.parents[0]
+    if (
+      commit === undefined ||
+      parent === undefined ||
+      commit.files.length === 0
+    )
+      throw new Error("fixture")
+    repository.workTree.write({
+      status: "modified",
+      path: "notes.md",
+      oldPath: null,
+      diff: { kind: "binary" },
+    })
+    repository.workTree.write({
+      status: "untracked",
+      path: "brouillon.txt",
+      oldPath: null,
+      diff: { kind: "binary" },
+    })
+    return {
+      repository,
+      parent: mockSha(parent),
+      undone: commit.files.map(({ path }) => path),
+    }
+  }
+
+  it("moves the branch, and stages what a soft reset undid", async () => {
+    const { world, operations } = setUp()
+    const { repository, parent, undone } = onDevelop(world)
+
+    await operations.reset(GITZOURITE, {
+      branch: branch("develop"),
+      target: parent,
+      mode: "soft",
+    })
+
+    expect(repository.localBranch("develop")?.tip).toBe(parent)
+    expect(repository.workTree.staged.map(({ path }) => path)).toEqual(
+      [...undone].sort()
+    )
+    expect(repository.workTree.unstaged.map(({ path }) => path)).toEqual([
+      "brouillon.txt",
+      "notes.md",
+    ])
+  })
+
+  it("leaves what a mixed reset undid unstaged", async () => {
+    const { world, operations } = setUp()
+    const { repository, parent, undone } = onDevelop(world)
+
+    await operations.reset(GITZOURITE, {
+      branch: branch("develop"),
+      target: parent,
+      mode: "mixed",
+    })
+
+    expect(repository.workTree.staged).toEqual([])
+    expect(repository.workTree.unstaged.map(({ path }) => path)).toEqual(
+      [...undone, "brouillon.txt", "notes.md"].sort()
+    )
+  })
+
+  it("discards every tracked change on a hard reset, keeping untracked files", async () => {
+    const { world, operations } = setUp()
+    const { repository, parent } = onDevelop(world)
+
+    await operations.reset(GITZOURITE, {
+      branch: branch("develop"),
+      target: parent,
+      mode: "hard",
+    })
+
+    expect(repository.localBranch("develop")?.tip).toBe(parent)
+    expect(repository.workTree.staged).toEqual([])
+    expect(repository.workTree.unstaged.map(({ path }) => path)).toEqual([
+      "brouillon.txt",
+    ])
   })
 
   it("answers not-found for a branch gone since the list was read", async () => {

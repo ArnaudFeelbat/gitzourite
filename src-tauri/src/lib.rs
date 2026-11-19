@@ -39,6 +39,7 @@ pub fn run() -> tauri::Result<()> {
             commands::checkout_commit,
             commands::create_branch,
             commands::delete_branch,
+            commands::reset_branch,
             commands::fetch_all,
             commands::origin_url,
             commands::push_branch,

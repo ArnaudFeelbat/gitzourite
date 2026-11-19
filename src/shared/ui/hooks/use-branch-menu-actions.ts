@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react"
 
-import type { MenuAction } from "../lib/menu-action"
+import type { MenuEntry } from "../lib/menu-action"
 
 /**
  * The branch a context menu was opened on, in plain strings: shared/ cannot
@@ -24,7 +24,7 @@ export type BranchMenuSubject =
 /** What every module adds to a branch's menu. */
 export type BranchMenuActions = (
   branch: BranchMenuSubject
-) => readonly MenuAction[]
+) => readonly MenuEntry[]
 
 const NO_ACTIONS: BranchMenuActions = () => []
 

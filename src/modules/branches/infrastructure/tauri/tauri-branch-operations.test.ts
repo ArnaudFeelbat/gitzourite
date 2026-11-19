@@ -6,9 +6,11 @@ import { branch, fictionalRepository } from "@/test/branches"
 import { commandArgument, tauriRejection } from "@/test/tauri-ipc"
 
 import { describeBranchOperationsContract } from "../../application/ports/branch-operations.contract"
+import type { ResetRequest } from "../../domain/operations"
 import { TauriBranchOperations } from "./tauri-branch-operations"
 
 const CANOPEE = fictionalRepository("canopee")
+const STOPPED = fictionalRepository("chantier")
 const COMMIT = parseCommitSha("c".repeat(40))
 const OVERWRITING_COMMIT = parseCommitSha("d".repeat(40))
 
@@ -54,6 +56,16 @@ function remove(args: unknown) {
   return null
 }
 
+function reset(args: unknown) {
+  if (commandArgument(args, "path") === STOPPED) {
+    return refusal("operation-in-progress")
+  }
+  if (commandArgument(args, "branch") !== "develop") {
+    return refusal("head-moved", null)
+  }
+  return commandArgument(args, "sha")
+}
+
 /** Stands for src-tauri: one answer per branch name, as git would give. */
 function fakeRust(): void {
   mockIPC((command, args) => {
@@ -71,6 +83,8 @@ function fakeRust(): void {
         return create(args)
       case "delete_branch":
         return remove(args)
+      case "reset_branch":
+        return reset(args)
       default:
         return tauriRejection(`unknown command ${command}`)
     }
@@ -103,6 +117,7 @@ describeBranchOperationsContract(() => {
     merged: branch("feat/merged"),
     unmerged: branch("feat/unmerged"),
     current: branch("develop"),
+    stopped: STOPPED,
   }
 })
 
@@ -212,6 +227,60 @@ describe("TauriBranchOperations", () => {
     mockIPC(() => ({ sha: COMMIT }))
     await expect(
       new TauriBranchOperations().checkoutCommit(CANOPEE, COMMIT)
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+  })
+
+  it("sends a reset as Rust reads it", async () => {
+    const calls: unknown[] = []
+    mockIPC((command, args) => {
+      calls.push({ command, args })
+      return "c".repeat(40)
+    })
+    if (COMMIT === null) throw new Error("fixture")
+
+    await new TauriBranchOperations().reset(CANOPEE, {
+      branch: branch("develop"),
+      target: COMMIT,
+      mode: "mixed",
+    })
+
+    expect(calls).toEqual([
+      {
+        command: "reset_branch",
+        args: { path: CANOPEE, branch: "develop", sha: COMMIT, mode: "mixed" },
+      },
+    ])
+  })
+
+  it("maps unmerged files to a reset's failure, and throws for another", async () => {
+    if (COMMIT === null) throw new Error("fixture")
+    const request: ResetRequest = {
+      branch: branch("develop"),
+      target: COMMIT,
+      mode: "hard",
+    }
+    mockIPC(() => refusal("unmerged-files"))
+
+    expect(
+      await new TauriBranchOperations().reset(CANOPEE, request)
+    ).toMatchObject({ ok: false, error: { kind: "unmerged-files" } })
+
+    mockIPC(() => refusal("not-found"))
+    await expect(
+      new TauriBranchOperations().reset(CANOPEE, request)
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "not-found" })
+  })
+
+  it("throws invalid-response for a reset answering no commit id", async () => {
+    mockIPC(() => "HEAD")
+    if (COMMIT === null) throw new Error("fixture")
+
+    await expect(
+      new TauriBranchOperations().reset(CANOPEE, {
+        branch: branch("develop"),
+        target: COMMIT,
+        mode: "soft",
+      })
     ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
   })
 

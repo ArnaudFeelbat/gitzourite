@@ -71,6 +71,7 @@ describe("The branches' entries in a commit's menu", () => {
     ).toEqual([
       "Créer une branche ici…",
       "Checkout ce commit",
+      "Reset develop sur ce commit",
       "Cherry-pick sur develop…",
     ])
   })
@@ -179,5 +180,177 @@ describe("The branches' entries in a commit's menu", () => {
       )
     ).toBeVisible()
     expect(repository.head).toEqual(before)
+  })
+
+  describe("Reset to the commit", () => {
+    /** Opens the reset submenu of `commit` with the keyboard. */
+    async function resetMenuOf(commit: MockCommit): Promise<HTMLElement> {
+      const trigger = within(await menuOf(commit)).getByRole("menuitem", {
+        name: "Reset develop sur ce commit",
+      })
+      trigger.focus()
+      await userEvent.keyboard("{ArrowRight}")
+      return screen.findByRole("menu", { name: "Reset develop sur ce commit" })
+    }
+
+    it("offers the three modes for one commit when HEAD is on a branch", async () => {
+      const { commit } = setUp()
+
+      const modes = await resetMenuOf(commit)
+
+      expect(
+        within(modes)
+          .getAllByRole("menuitem")
+          .map((item) => item.getAttribute("aria-label"))
+      ).toEqual([
+        "Soft : garder les changements indexés",
+        "Mixed : garder les changements, non indexés",
+        "Hard : abandonner tous les changements…",
+      ])
+    })
+
+    it("runs a soft reset at once, says so, and reads the repository again", async () => {
+      const { repository, commit } = setUp()
+      const short = commit.sha.slice(0, 7)
+
+      const modes = await resetMenuOf(commit)
+      await waitFor(() => {
+        expect(within(modes).getAllByRole("menuitem")[0]).toHaveFocus()
+      })
+      await userEvent.keyboard("{Enter}")
+
+      expect(
+        await screen.findByText(
+          `develop est maintenant sur ${short} ; les changements des commits retirés sont indexés.`
+        )
+      ).toBeVisible()
+      expect(repository.localBranch("develop")?.tip).toBe(commit.sha)
+      expect(repository.workTree.staged.length).toBeGreaterThan(0)
+      // The graph read HEAD again: the commit is HEAD's now.
+      await waitFor(async () => {
+        const trigger = within(await menuOf(commit)).getByRole("menuitem", {
+          name: "Reset develop sur ce commit",
+        })
+        expect(trigger).toHaveAccessibleDescription(
+          "develop est déjà sur ce commit."
+        )
+      })
+    })
+
+    it("runs a mixed reset at once", async () => {
+      const { repository, commit } = setUp()
+
+      await userEvent.click(
+        within(await resetMenuOf(commit)).getByRole("menuitem", {
+          name: "Mixed : garder les changements, non indexés",
+        })
+      )
+
+      expect(
+        await screen.findByText(
+          `develop est maintenant sur ${commit.sha.slice(0, 7)} ; les changements des commits retirés sont dans la copie de travail.`
+        )
+      ).toBeVisible()
+      expect(repository.localBranch("develop")?.tip).toBe(commit.sha)
+      expect(repository.workTree.staged).toEqual([])
+    })
+
+    it("asks before a hard reset, naming the branch, the commit and what is lost", async () => {
+      const { repository, commit } = setUp()
+      const before = repository.localBranch("develop")?.tip
+      const short = commit.sha.slice(0, 7)
+      const hard = async () => {
+        await userEvent.click(
+          within(await resetMenuOf(commit)).getByRole("menuitem", {
+            name: "Hard : abandonner tous les changements…",
+          })
+        )
+        return screen.findByRole("alertdialog", {
+          name: `Reset hard de develop sur ${short} ?`,
+        })
+      }
+
+      const dialog = await hard()
+      expect(dialog).toHaveTextContent(
+        `develop sera ramenée au commit ${short}. Les commits de develop venus après lui seront retirés de la branche, et toutes les modifications non commitées des fichiers suivis seront perdues.`
+      )
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Annuler" })
+      )
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+      })
+      expect(repository.localBranch("develop")?.tip).toBe(before)
+
+      await userEvent.click(
+        within(await hard()).getByRole("button", { name: "Reset hard" })
+      )
+
+      expect(
+        await screen.findByText(`develop est maintenant sur ${short}.`)
+      ).toBeVisible()
+      expect(repository.localBranch("develop")?.tip).toBe(commit.sha)
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+      })
+    })
+
+    it("is disabled on HEAD's own commit, saying why", async () => {
+      const mocks = instantMocks()
+      const repository = mocks.world.repository(gitzourite.path)
+      const [head] = headLine(repository)
+      if (head === undefined) throw new Error("fixture")
+      renderWithRepository(gitzourite, mocks)
+
+      const trigger = within(await menuOf(head)).getByRole("menuitem", {
+        name: "Reset develop sur ce commit",
+      })
+
+      expect(trigger).toHaveAttribute("aria-disabled", "true")
+      expect(trigger).toHaveAccessibleDescription(
+        "develop est déjà sur ce commit."
+      )
+    })
+
+    it("is not offered while HEAD is detached", async () => {
+      const mocks = instantMocks()
+      const repository = mocks.world.repository(gitzourite.path)
+      const commit = notHead(repository)
+      repository.setHead({ kind: "detached", sha: repository.headSha ?? "" })
+      renderWithRepository(gitzourite, mocks)
+
+      const menu = await menuOf(commit)
+
+      expect(
+        within(menu).queryByRole("menuitem", { name: /^Reset/ })
+      ).not.toBeInTheDocument()
+    })
+
+    it("says a reset was refused while an operation is in progress", async () => {
+      const mocks = instantMocks()
+      const repository = mocks.world.repository(gitzourite.path)
+      const commit = notHead(repository)
+      const before = repository.localBranch("develop")?.tip
+      repository.setOperation({
+        kind: "merge",
+        theirs: commit.sha,
+        message: { subject: "Merge", body: "" },
+        files: [],
+      })
+      renderWithRepository(gitzourite, mocks)
+
+      await userEvent.click(
+        within(await resetMenuOf(commit)).getByRole("menuitem", {
+          name: "Soft : garder les changements indexés",
+        })
+      )
+
+      expect(
+        await screen.findByText(
+          "Reset impossible : une opération est en cours. Terminez-la ou annulez-la d’abord."
+        )
+      ).toBeVisible()
+      expect(repository.localBranch("develop")?.tip).toBe(before)
+    })
   })
 })
