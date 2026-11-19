@@ -106,6 +106,9 @@ export function RefColumn({ tips, colour }: RefColumnProps) {
   }
   const descriptions = describe(first)
   const foldedDescriptions = folded.flatMap(describe)
+  // The branch checked out reads first; the others step back, as in
+  // GitKraken.
+  const current = isHead(first)
   return (
     <div
       className={cn("flex h-full shrink-0 items-center pl-1", REF_COLUMN_WIDTH)}
@@ -116,12 +119,11 @@ export function RefColumn({ tips, colour }: RefColumnProps) {
             <span
               style={{
                 borderColor: colour,
-                // HEAD's label stands out from the others, as GitKraken's.
-                backgroundColor: `color-mix(in oklch, ${colour} ${isHead(first) ? "45%" : "20%"}, transparent)`,
+                backgroundColor: `color-mix(in oklch, ${colour} ${current ? "65%" : "20%"}, transparent)`,
               }}
               className={cn(
                 "flex h-5 min-w-0 items-center gap-1 rounded-sm border px-1.5 text-xs [&_svg]:size-3",
-                isHead(first) && "font-medium"
+                current ? "font-semibold" : "opacity-60"
               )}
             />
           }
@@ -149,7 +151,10 @@ export function RefColumn({ tips, colour }: RefColumnProps) {
             render={
               <span
                 style={{ borderColor: colour }}
-                className="ml-1 flex h-5 shrink-0 items-center rounded-sm border px-1 text-xs text-muted-foreground"
+                className={cn(
+                  "ml-1 flex h-5 shrink-0 items-center rounded-sm border px-1 text-xs text-muted-foreground",
+                  !current && "opacity-60"
+                )}
               />
             }
           >
