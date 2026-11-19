@@ -21,8 +21,11 @@
   "menu": {
     "label": "Actions sur {{name}}",
     "checkout": "Checkout",
+    "checkoutCurrent": "C’est déjà la branche courante.",
+    "checkingOut": "Un checkout est déjà en cours.",
     "create": "Créer une branche ici…",
     "push": "Push",
+    "pushing": "Un push est déjà en cours.",
     "delete": "Supprimer…",
     "rename": "Renommer…",
     "setUpstream": "Définir l’upstream…",
@@ -34,7 +37,6 @@
   "commitMenu": {
     "checkout": "Checkout ce commit",
     "alreadyDetached": "HEAD est déjà détachée sur ce commit.",
-    "checkingOut": "Un checkout est déjà en cours.",
     "reset": "Reset {{branch}} sur ce commit",
     "alreadyThere": "{{branch}} est déjà sur ce commit.",
     "resetting": "Un reset est déjà en cours."

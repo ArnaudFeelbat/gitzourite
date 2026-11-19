@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next"
 
 import { parseCommitSha, shortSha, type CommitSha } from "@/modules/history"
+import { useContributedBranchActions } from "@/shared/ui/hooks/use-branch-menu-actions"
 import type {
   CommitMenuActions,
   CommitMenuSubject,
@@ -17,6 +18,7 @@ import type { MenuAction, MenuSubmenu } from "@/shared/ui/lib/menu-action"
 
 import { parseBranchName } from "../../domain/branch-name"
 import type { ResetMode } from "../../domain/operations"
+import { commitBranchEntries } from "../components/commit-branch-entries"
 import { useBranchActions, type BranchActions } from "./use-branch-actions"
 
 type Translate = ReturnType<typeof useTranslation<"branches">>["t"]
@@ -30,7 +32,7 @@ function commitCheckoutBlocked(
   if (commit?.isHead === true && head.kind === "detached") {
     return t("commitMenu.alreadyDetached")
   }
-  return checkingOut ? t("commitMenu.checkingOut") : null
+  return checkingOut ? t("menu.checkingOut") : null
 }
 
 const RESET_MODES: readonly {
@@ -68,7 +70,7 @@ function resetSubmenu(
         : actions.resetting
           ? t("commitMenu.resetting")
           : null,
-    actions: RESET_MODES.map(({ mode, icon }) => ({
+    entries: RESET_MODES.map(({ mode, icon }) => ({
       kind: "action",
       id: `branches:reset-${mode}`,
       label: t(`reset.${mode}`),
@@ -83,22 +85,30 @@ function resetSubmenu(
 
 /**
  * What the branches add to the menu of one commit selected in the graph:
- * a branch starting there, checking it out as a detached HEAD, and moving
- * the branch checked out to it. Several
- * commits selected have no single place to start from: nothing then.
+ * first what can be done with each branch pointing at it, then a branch
+ * starting there, checking it out as a detached HEAD, and moving the
+ * branch checked out to it. Several commits selected have no single place
+ * to start from: nothing then.
  */
 export function useBranchesCommitMenuActions(): CommitMenuActions {
   const { t } = useTranslation("branches")
   const actions = useBranchActions()
+  const contributed = useContributedBranchActions()
 
   return (selection) => {
     const [commit] = selection.commits
     const sha = commit === undefined ? null : parseCommitSha(commit.sha)
-    if (selection.commits.length !== 1 || sha === null) {
+    if (
+      selection.commits.length !== 1 ||
+      commit === undefined ||
+      sha === null
+    ) {
       return []
     }
     const reset = resetSubmenu(selection, sha, actions, t)
+    const branches = commitBranchEntries(commit, contributed, actions, t)
     return [
+      ...(branches === null ? [] : [branches]),
       {
         kind: "action",
         id: "branches:create-at-commit",

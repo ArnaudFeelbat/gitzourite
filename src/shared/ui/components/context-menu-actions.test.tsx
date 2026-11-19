@@ -15,7 +15,12 @@ import {
   ContextMenuTrigger,
 } from "@/shared/ui/components/ui/context-menu"
 
-import type { MenuAction, MenuEntry, MenuSubmenu } from "../lib/menu-action"
+import type {
+  MenuAction,
+  MenuEntry,
+  MenuGroup,
+  MenuSubmenu,
+} from "../lib/menu-action"
 import { ContextMenuActions } from "./context-menu-actions"
 
 function action(label: string, run = vi.fn()): MenuAction {
@@ -30,7 +35,7 @@ function action(label: string, run = vi.fn()): MenuAction {
 }
 
 function submenu(
-  actions: readonly MenuAction[],
+  entries: readonly MenuEntry[],
   disabledReason: string | null = null
 ): MenuSubmenu {
   return {
@@ -39,8 +44,27 @@ function submenu(
     label: "Modes",
     icon: UndoIcon,
     disabledReason,
-    actions,
+    entries,
   }
+}
+
+function group(
+  id: string,
+  label: string | null,
+  entries: readonly MenuEntry[]
+): MenuGroup {
+  return { kind: "group", id: `test:${id}`, label, entries }
+}
+
+/** The menu's items and separators, in order, by name. */
+function layoutOf(menu: HTMLElement): readonly string[] {
+  return [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')]
+    .filter((node) => node.closest('[role="menu"]') === menu)
+    .map((node) =>
+      node.getAttribute("role") === "separator"
+        ? "---"
+        : (node.getAttribute("aria-label") ?? "")
+    )
 }
 
 /** Opens a menu holding `entries` with a right click on its target. */
@@ -108,5 +132,45 @@ describe("ContextMenuActions", () => {
       screen.queryByRole("menu", { name: "Modes" })
     ).not.toBeInTheDocument()
     expect(run).not.toHaveBeenCalled()
+  })
+
+  it("sets a group apart with separators, under its heading", async () => {
+    const menu = await openMenu([
+      group("branch", "feat/x", [action("Push"), action("Rename")]),
+      action("Pick"),
+      group("empty", "Nothing", []),
+      group("more", null, [action("Revert")]),
+    ])
+
+    expect(layoutOf(menu)).toEqual([
+      "Push",
+      "Rename",
+      "---",
+      "Pick",
+      "---",
+      "Revert",
+    ])
+    expect(
+      within(within(menu).getByRole("group", { name: "feat/x" })).getAllByRole(
+        "menuitem"
+      )
+    ).toHaveLength(2)
+    expect(
+      within(menu).queryByRole("group", { name: "Nothing" })
+    ).not.toBeInTheDocument()
+  })
+
+  it("shows groups inside a submenu", async () => {
+    const menu = await openMenu([
+      submenu([group("first", null, [action("Soft")]), action("Hard")]),
+    ])
+    const trigger = within(menu).getByRole("menuitem", { name: "Modes" })
+
+    trigger.focus()
+    await userEvent.keyboard("{ArrowRight}")
+
+    expect(
+      layoutOf(await screen.findByRole("menu", { name: "Modes" }))
+    ).toEqual(["Soft", "---", "Hard"])
   })
 })

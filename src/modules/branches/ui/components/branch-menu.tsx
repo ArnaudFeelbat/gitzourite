@@ -1,8 +1,4 @@
-import {
-  ArrowUpFromLineIcon,
-  GitBranchIcon,
-  GitBranchPlusIcon,
-} from "lucide-react"
+import { GitBranchPlusIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ContextMenuActions } from "@/shared/ui/components/context-menu-actions"
@@ -21,9 +17,11 @@ import { remoteBranchLabel, remoteCounterpart } from "../../domain/branch"
 import type { BranchStart } from "../../domain/operations"
 import { useBranchActions } from "../hooks/use-branch-actions"
 import {
+  checkoutEntry,
   deleteBothEntry,
   deleteLocalEntry,
   deleteRemoteEntry,
+  pushEntry,
   renameEntry,
   setUpstreamEntry,
 } from "./branch-menu-entries"
@@ -87,15 +85,10 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
         aria-label={t("menu.label", { name })}
         className="min-w-52"
       >
-        <ContextMenuItem
-          disabled={current || actions.checkingOut}
-          onClick={() => {
-            actions.checkout(checkoutTargetOf(row))
-          }}
-        >
-          <GitBranchIcon />
-          {t("menu.checkout")}
-        </ContextMenuItem>
+        <ContextMenuActions
+          actions={[checkoutEntry(checkoutTargetOf(row), current, actions, t)]}
+          separated={false}
+        />
         <ContextMenuItem
           onClick={() => {
             actions.startCreate({ start: startOf(row), label: name })
@@ -106,15 +99,10 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
         </ContextMenuItem>
         {local !== null && (
           <>
-            <ContextMenuItem
-              disabled={actions.pushing}
-              onClick={() => {
-                actions.push(local.name)
-              }}
-            >
-              <ArrowUpFromLineIcon />
-              {t("menu.push")}
-            </ContextMenuItem>
+            <ContextMenuActions
+              actions={[pushEntry(local, actions, t)]}
+              separated={false}
+            />
             <ContextMenuActions
               actions={[
                 renameEntry(local, actions, t),

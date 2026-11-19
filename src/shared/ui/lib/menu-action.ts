@@ -17,13 +17,29 @@ export interface MenuAction extends MenuEntryBase {
 }
 
 /**
- * An entry that opens a submenu of actions: the ways of doing one thing
- * (a reset's modes). Disabled, it opens nothing, whatever its actions say.
+ * An entry that opens a submenu: the ways of doing one thing (a reset's
+ * modes), or what can be done with one thing (a branch of a commit).
+ * Disabled, it opens nothing, whatever its entries say.
  */
 export interface MenuSubmenu extends MenuEntryBase {
   readonly kind: "submenu"
   /** Never empty. */
-  readonly actions: readonly MenuAction[]
+  readonly entries: readonly MenuEntry[]
+}
+
+/**
+ * Entries that belong together, set apart from their neighbours by
+ * separators, under a heading when they act on something the rest of the
+ * menu does not (a branch of a commit). A group with no entries shows
+ * nothing.
+ */
+export interface MenuGroup {
+  readonly kind: "group"
+  /** Unique within the menu, stable across renders. */
+  readonly id: string
+  /** The heading, which names the group for a screen reader; null for none. */
+  readonly label: string | null
+  readonly entries: readonly MenuEntry[]
 }
 
 /**
@@ -31,4 +47,4 @@ export interface MenuSubmenu extends MenuEntryBase {
  * it after its own entries; a disabled entry stays listed, its reason
  * shown beneath its label, so the person learns why it does nothing now.
  */
-export type MenuEntry = MenuAction | MenuSubmenu
+export type MenuEntry = MenuAction | MenuSubmenu | MenuGroup

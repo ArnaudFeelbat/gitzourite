@@ -1,10 +1,18 @@
-import { CloudOffIcon, LinkIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import {
+  ArrowUpFromLineIcon,
+  CloudOffIcon,
+  GitBranchIcon,
+  LinkIcon,
+  PencilIcon,
+  Trash2Icon,
+} from "lucide-react"
 import type { useTranslation } from "react-i18next"
 
 import type { MenuAction } from "@/shared/ui/lib/menu-action"
 
 import { remoteBranchLabel, type RemoteBranchRef } from "../../domain/branch"
 import { isProtectedBranch, type BranchName } from "../../domain/branch-name"
+import type { CheckoutTarget } from "../../domain/operations"
 import type { BranchActions } from "../hooks/use-branch-actions"
 
 type Translate = ReturnType<typeof useTranslation<"branches">>["t"]
@@ -18,6 +26,55 @@ interface LocalBranchSubject {
   readonly name: BranchName
   /** It is the branch checked out. */
   readonly isHead: boolean
+}
+
+/** The full name of what a checkout switches to: `main`, `origin/main`. */
+function checkoutTargetLabel(target: CheckoutTarget): string {
+  return target.kind === "local" ? target.name : remoteBranchLabel(target)
+}
+
+/**
+ * "Checkout": a local branch, or a remote one through the local branch
+ * tracking it, made when there is none. Never the branch checked out.
+ */
+export function checkoutEntry(
+  target: CheckoutTarget,
+  isHead: boolean,
+  actions: BranchActions,
+  t: Translate
+): MenuAction {
+  return {
+    kind: "action",
+    id: `branches:checkout:${checkoutTargetLabel(target)}`,
+    label: t("menu.checkout"),
+    icon: GitBranchIcon,
+    disabledReason: isHead
+      ? t("menu.checkoutCurrent")
+      : actions.checkingOut
+        ? t("menu.checkingOut")
+        : null,
+    run: () => {
+      actions.checkout(target)
+    },
+  }
+}
+
+/** "Push" a local branch, with --set-upstream when it tracks nothing. */
+export function pushEntry(
+  { name }: LocalBranchSubject,
+  actions: BranchActions,
+  t: Translate
+): MenuAction {
+  return {
+    kind: "action",
+    id: `branches:push:${name}`,
+    label: t("menu.push"),
+    icon: ArrowUpFromLineIcon,
+    disabledReason: actions.pushing ? t("menu.pushing") : null,
+    run: () => {
+      actions.push(name)
+    },
+  }
 }
 
 /** "Rename…", for any local branch: the one checked out included. */
