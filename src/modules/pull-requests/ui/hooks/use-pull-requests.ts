@@ -75,17 +75,21 @@ export interface PullRequestTarget {
 
 /**
  * A pull request, read again every few seconds while GitHub is still
- * working out whether it can be merged.
+ * working out whether it can be merged; waits while `target` is null.
  */
-export function usePullRequest({
-  repository,
-  gitHub,
-  number,
-}: PullRequestTarget): UseQueryResult<PullRequestDetail> {
+export function usePullRequest(
+  target: PullRequestTarget | null
+): UseQueryResult<PullRequestDetail> {
   const { pullRequests } = useContainer()
   return useQuery({
-    queryKey: pullRequestsKeys.detail(repository, number),
-    queryFn: () => pullRequests.host.pullRequest(gitHub, number),
+    queryKey: pullRequestsKeys.detail(
+      target?.repository ?? null,
+      target?.number ?? null
+    ),
+    queryFn:
+      target === null
+        ? skipToken
+        : () => pullRequests.host.pullRequest(target.gitHub, target.number),
     refetchInterval: (query) => mergeabilityPollInterval(query.state.data),
   })
 }

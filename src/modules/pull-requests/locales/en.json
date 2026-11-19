@@ -29,7 +29,8 @@
     "heading": "Pull requests",
     "focus": "Go to the pull requests",
     "refresh": "Refresh the pull requests",
-    "open": "Open pull request #{{number}}: {{title}}"
+    "open": "Open pull request #{{number}}: {{title}}",
+    "merge": "Merge pull request #{{number}}"
   },
   "screen": {
     "label": "Pull request #{{number}}",
@@ -146,5 +147,50 @@
     "reading": "Reading the diff…",
     "goneTitle": "This file is no longer in the pull request",
     "goneDescription": "A push removed it since: go back to the pull request to see its files."
+  },
+  "mergeButton": {
+    "label": "Merge…"
+  },
+  "mergeDialog": {
+    "title": "Merge pull request #{{number}}",
+    "description": "{{title}}: {{source}} → {{target}}",
+    "method": "Method",
+    "methods": {
+      "merge": "Merge commit",
+      "mergeHint": "A merge commit joins both histories on GitHub.",
+      "squash": "Squash",
+      "squashHint": "All its commits become one commit on the target branch."
+    },
+    "methodDisallowed": "Disabled in the repository’s settings on GitHub.",
+    "readingMethods": "Reading the allowed methods…",
+    "methodsFailed": "The allowed merge methods could not be read.",
+    "noMethod": "This repository allows neither merge commits nor squashes on GitHub: merge it on github.com.",
+    "retry": "Retry",
+    "commitTitle": "Commit title",
+    "commitBody": "Message",
+    "titleEmpty": "The commit needs a title.",
+    "deleteBranch": "Delete the remote branch {{branch}}",
+    "deleteBranchHint": "Once merged, on GitHub. Your local branch stays.",
+    "deleteBranchFork": "It comes from a fork: it does not belong to this repository.",
+    "cancel": "Cancel",
+    "reload": "Reload pull request #{{number}}",
+    "submitting": "Merging #{{number}}…",
+    "submit": {
+      "merge": "Merge #{{number}}",
+      "squash": "Squash and merge #{{number}}"
+    },
+    "failed": "The pull request could not be merged.",
+    "refusal": {
+      "notMergeable": "GitHub refuses to merge it: it conflicts, is a draft, or is not mergeable yet.",
+      "headMoved": "Its branch received commits since you opened it: reload it and review them before merging.",
+      "methodNotAllowed": "The repository no longer allows this method on GitHub: choose another.",
+      "branchProtected": "The branch protection refuses this merge: a required review or check is missing."
+    },
+    "outcome": {
+      "merged": "Pull request #{{number}} merged with a merge commit.",
+      "squashed": "Pull request #{{number}} squashed and merged.",
+      "fetch": "Fetch to see the merge in the history.",
+      "branchKept": "The remote branch {{branch}} could not be deleted: delete it on GitHub."
+    }
   }
 }

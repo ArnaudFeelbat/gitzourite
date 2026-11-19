@@ -59,6 +59,41 @@ export function defaultMergeMessage(
   }
 }
 
+/**
+ * The method the merge dialog is on: the one picked while the repository
+ * allows it, else the preferred one (the settings may change under it).
+ */
+export function chosenMergeMethod(
+  picked: MergeMethod | null,
+  allowed: AllowedMergeMethods
+): MergeMethod | null {
+  return picked !== null && allowed[picked]
+    ? picked
+    : preferredMergeMethod(allowed)
+}
+
+/** What the user typed over the default message; null where untouched. */
+export interface MergeMessageEdits {
+  readonly title: string | null
+  readonly body: string | null
+}
+
+/**
+ * The message the merge dialog shows: each part the user edited as typed,
+ * kept across a switch of method; each part untouched follows the method.
+ */
+export function editedMergeMessage(
+  pullRequest: Pick<PullRequestSummary, "number" | "title" | "source">,
+  method: MergeMethod,
+  edits: MergeMessageEdits
+): MergeMessage {
+  const preset = defaultMergeMessage(pullRequest, method)
+  return {
+    title: edits.title ?? preset.title,
+    body: edits.body ?? preset.body,
+  }
+}
+
 /** What the user chose in the merge dialog. */
 export interface MergeChoice {
   readonly method: MergeMethod

@@ -5,7 +5,9 @@ import { branch } from "@/test/branches"
 
 import {
   canDeleteSourceBranch,
+  chosenMergeMethod,
   defaultMergeMessage,
+  editedMergeMessage,
   mergeRequestOf,
   preferredMergeMethod,
   type MergeChoice,
@@ -70,6 +72,54 @@ describe("defaultMergeMessage", () => {
       title: "Add the sidebar (#42)",
       body: "",
     })
+  })
+})
+
+describe("chosenMergeMethod", () => {
+  it("stays on the method picked while it is allowed", () => {
+    expect(chosenMergeMethod("squash", { merge: true, squash: true })).toBe(
+      "squash"
+    )
+  })
+
+  it("falls back to the preferred method when the one picked is disallowed", () => {
+    expect(chosenMergeMethod("merge", { merge: false, squash: true })).toBe(
+      "squash"
+    )
+  })
+
+  it("starts on the preferred method before any pick", () => {
+    expect(chosenMergeMethod(null, { merge: true, squash: true })).toBe("merge")
+  })
+
+  it("has none when the repository allows neither", () => {
+    expect(chosenMergeMethod("merge", { merge: false, squash: false })).toBe(
+      null
+    )
+  })
+})
+
+describe("editedMergeMessage", () => {
+  it("follows the method while untouched", () => {
+    const untouched = { title: null, body: null }
+    expect(editedMergeMessage(pullRequest(), "squash", untouched)).toEqual(
+      defaultMergeMessage(pullRequest(), "squash")
+    )
+    expect(editedMergeMessage(pullRequest(), "merge", untouched)).toEqual(
+      defaultMergeMessage(pullRequest(), "merge")
+    )
+  })
+
+  it("keeps each part the user edited, the other following the method", () => {
+    expect(
+      editedMergeMessage(pullRequest(), "merge", {
+        title: "Land the sidebar",
+        body: null,
+      })
+    ).toEqual({ title: "Land the sidebar", body: "Add the sidebar" })
+    expect(
+      editedMergeMessage(pullRequest(), "squash", { title: null, body: "" })
+    ).toEqual({ title: "Add the sidebar (#42)", body: "" })
   })
 })
 

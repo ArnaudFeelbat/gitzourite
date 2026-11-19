@@ -23,6 +23,7 @@ describe("pullRequestsKeys", () => {
     for (const key of [
       pullRequestsKeys.origin(gitzourite.path),
       pullRequestsKeys.open(gitzourite.path),
+      pullRequestsKeys.mergeMethods(gitzourite.path),
       pullRequestsKeys.detail(gitzourite.path, number),
       pullRequestsKeys.checks(gitzourite.path, number, null),
       pullRequestsKeys.reviews(gitzourite.path, number),

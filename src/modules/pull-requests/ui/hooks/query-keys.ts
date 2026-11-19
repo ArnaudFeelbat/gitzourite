@@ -17,9 +17,15 @@ export const pullRequestsKeys = {
     [...pullRequestsKeys.repository(path), "origin"] as const,
   open: (path: RepositoryPath | null) =>
     [...pullRequestsKeys.repository(path), "open"] as const,
-  pullRequest: (path: RepositoryPath, number: PullRequestNumber) =>
-    [...pullRequestsKeys.repository(path), "pull-request", number] as const,
-  detail: (path: RepositoryPath, number: PullRequestNumber) =>
+  /** Which merge methods the repository's settings on GitHub allow. */
+  mergeMethods: (path: RepositoryPath | null) =>
+    [...pullRequestsKeys.repository(path), "merge-methods"] as const,
+  /** Null while no pull request is shown: such a read waits. */
+  pullRequest: (
+    path: RepositoryPath | null,
+    number: PullRequestNumber | null
+  ) => [...pullRequestsKeys.repository(path), "pull-request", number] as const,
+  detail: (path: RepositoryPath | null, number: PullRequestNumber | null) =>
     [...pullRequestsKeys.pullRequest(path, number), "detail"] as const,
   /** Checks belong to a head: a push brings new ones. */
   checks: (

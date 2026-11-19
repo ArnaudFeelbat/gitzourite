@@ -29,7 +29,8 @@
     "heading": "Pull requests",
     "focus": "Aller aux pull requests",
     "refresh": "Actualiser les pull requests",
-    "open": "Ouvrir la pull request #{{number}} : {{title}}"
+    "open": "Ouvrir la pull request #{{number}} : {{title}}",
+    "merge": "Merger la pull request #{{number}}"
   },
   "screen": {
     "label": "Pull request #{{number}}",
@@ -146,5 +147,50 @@
     "reading": "Lecture du diff…",
     "goneTitle": "Ce fichier n’est plus dans la pull request",
     "goneDescription": "Un push l’a retiré depuis : revenez à la pull request pour voir ses fichiers."
+  },
+  "mergeButton": {
+    "label": "Merger…"
+  },
+  "mergeDialog": {
+    "title": "Merger la pull request #{{number}}",
+    "description": "{{title}} : {{source}} → {{target}}",
+    "method": "Méthode",
+    "methods": {
+      "merge": "Merge commit",
+      "mergeHint": "Un commit de merge joint les deux historiques sur GitHub.",
+      "squash": "Squash",
+      "squashHint": "Tous ses commits deviennent un seul commit sur la branche cible."
+    },
+    "methodDisallowed": "Désactivé dans les réglages du dépôt sur GitHub.",
+    "readingMethods": "Lecture des méthodes autorisées…",
+    "methodsFailed": "Les méthodes de merge autorisées n’ont pas pu être lues.",
+    "noMethod": "Ce dépôt n’autorise ni merge commit ni squash sur GitHub : mergez-la depuis github.com.",
+    "retry": "Réessayer",
+    "commitTitle": "Titre du commit",
+    "commitBody": "Message",
+    "titleEmpty": "Le commit a besoin d’un titre.",
+    "deleteBranch": "Supprimer la branche distante {{branch}}",
+    "deleteBranchHint": "Une fois mergée, sur GitHub. Votre branche locale reste.",
+    "deleteBranchFork": "Elle vient d’un fork : elle n’appartient pas à ce dépôt.",
+    "cancel": "Annuler",
+    "reload": "Recharger la pull request #{{number}}",
+    "submitting": "Merge de #{{number}}…",
+    "submit": {
+      "merge": "Merger #{{number}}",
+      "squash": "Squasher et merger #{{number}}"
+    },
+    "failed": "La pull request n’a pas pu être mergée.",
+    "refusal": {
+      "notMergeable": "GitHub refuse de la merger : elle est en conflit, en brouillon, ou n’est pas encore mergeable.",
+      "headMoved": "Sa branche a reçu des commits depuis que vous l’avez ouverte : rechargez-la et relisez-les avant de merger.",
+      "methodNotAllowed": "Le dépôt n’autorise plus cette méthode sur GitHub : choisissez-en une autre.",
+      "branchProtected": "La protection de branche refuse ce merge : une review ou un check obligatoire manque."
+    },
+    "outcome": {
+      "merged": "Pull request #{{number}} mergée avec un merge commit.",
+      "squashed": "Pull request #{{number}} squashée et mergée.",
+      "fetch": "Faites un fetch pour voir le merge dans l’historique.",
+      "branchKept": "La branche distante {{branch}} n’a pas pu être supprimée : supprimez-la sur GitHub."
+    }
   }
 }

@@ -1,18 +1,27 @@
-import { GitPullRequestIcon, ListIcon, RefreshCwIcon } from "lucide-react"
+import {
+  GitMergeIcon,
+  GitPullRequestIcon,
+  ListIcon,
+  RefreshCwIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { useActiveRepository } from "@/modules/repositories"
 import type { PaletteCommand, PaletteSection } from "@/shared/ui/module"
 
+import { canMerge } from "../../domain/pull-request"
 import { focusListSection, useListSection } from "./use-list-focus"
+import { useMergeActions } from "./use-merge-actions"
 import { useOpenPullRequest } from "./use-open-pull-request"
 import { usePullRequestListing } from "./use-pull-request-listing"
-import { useInvalidatePullRequests } from "./use-pull-requests"
+import { usePullRequestShown } from "./use-pull-request-target"
+import { useInvalidatePullRequests, usePullRequest } from "./use-pull-requests"
 
 /**
  * The palette's pull request entries, while a repository is open: go to
  * the sidebar's list, read it again, and open each open pull request, which
- * the palette's search finds by number or title.
+ * the palette's search finds by number or title; and merge the pull
+ * request shown, while GitHub would merge it.
  */
 export function usePullRequestsPalette(): PaletteSection {
   const { t } = useTranslation("pullRequests")
@@ -21,6 +30,10 @@ export function usePullRequestsPalette(): PaletteSection {
   const invalidate = useInvalidatePullRequests()
   const section = useListSection()
   const { openPullRequest } = useOpenPullRequest()
+  const shown = usePullRequestShown(repository)
+  const target = shown.kind === "shown" ? shown.target : null
+  const detail = usePullRequest(target).data
+  const { startMerge, merging } = useMergeActions()
   const heading = t("palette.heading")
   if (repository === null) {
     return { heading, commands: [] }
@@ -61,6 +74,22 @@ export function usePullRequestsPalette(): PaletteSection {
         },
       })
     }
+  }
+  if (
+    target !== null &&
+    detail !== undefined &&
+    detail.state === "open" &&
+    canMerge(detail.mergeability) &&
+    !merging
+  ) {
+    commands.push({
+      id: "pull-requests:merge",
+      label: t("palette.merge", { number: detail.number }),
+      icon: GitMergeIcon,
+      run: () => {
+        startMerge({ target, pullRequest: detail }, null)
+      },
+    })
   }
   return { heading, commands }
 }

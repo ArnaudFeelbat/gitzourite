@@ -3,6 +3,7 @@ import {
   CircleDotIcon,
   CircleXIcon,
   ExternalLinkIcon,
+  GitMergeIcon,
   LoaderIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -15,6 +16,12 @@ import { TruncatedText } from "@/shared/ui/components/truncated-text"
 import { Button } from "@/shared/ui/components/ui/button"
 import { Separator } from "@/shared/ui/components/ui/separator"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
+import { Spinner } from "@/shared/ui/components/ui/spinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/ui/components/ui/tooltip"
 import { cn } from "@/shared/ui/lib/utils"
 
 import type { PullRequestFile } from "../../domain/changes"
@@ -25,6 +32,7 @@ import {
   type PullRequestDetail,
 } from "../../domain/pull-request"
 import { reviewerStatuses, rollUpReviews } from "../../domain/reviews"
+import { useMergeActions } from "../hooks/use-merge-actions"
 import { useOpenPullRequest } from "../hooks/use-open-pull-request"
 import { usePullRequestShown } from "../hooks/use-pull-request-target"
 import {
@@ -108,7 +116,7 @@ function PanelContent({ target, openFile }: PanelContentProps) {
       aria-label={t("panel.label")}
       className="flex h-full flex-col overflow-auto"
     >
-      <MergeSection detail={detail.data} />
+      <MergeSection target={target} detail={detail.data} />
       <Separator />
       <ChecksSection target={target} detail={detail.data} />
       <Separator />
@@ -161,25 +169,75 @@ function standingOf(mergeability: Mergeability): MergeStanding {
     : { Icon: CircleXIcon, tone: "text-diff-deletion-strong" }
 }
 
-/** Whether GitHub would merge it now, in words. */
-function MergeSection({ detail }: { readonly detail: PullRequestDetail }) {
+/** Whether GitHub would merge it now, in words, and the way to merge it. */
+function MergeSection({
+  target,
+  detail,
+}: {
+  readonly target: PullRequestTarget
+  readonly detail: PullRequestDetail
+}) {
   const { t } = useTranslation("pullRequests")
   const { Icon, tone } =
     detail.state === "open"
       ? standingOf(detail.mergeability)
       : { Icon: CircleDotIcon, tone: "text-muted-foreground" }
+  const standing = t(
+    detail.state === "open"
+      ? `mergeability.${detail.mergeability}`
+      : `mergeability.${detail.state}`
+  )
   return (
     <PanelPart heading={t("mergeability.heading")}>
       <p role="status" className="flex items-start gap-2">
         <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", tone)} />
-        <span>
-          {detail.state === "open"
-            ? t(`mergeability.${detail.mergeability}`)
-            : t(`mergeability.${detail.state}`)}
-        </span>
+        <span>{standing}</span>
       </p>
-      {/* The merge dialog's button lands here, in its own step. */}
+      <MergeButton target={target} detail={detail} why={standing} />
     </PanelPart>
+  )
+}
+
+/**
+ * Opens the merge dialog while GitHub would merge it; greyed otherwise,
+ * the section's words above saying why, and its tooltip too.
+ */
+function MergeButton({
+  target,
+  detail,
+  why,
+}: {
+  readonly target: PullRequestTarget
+  readonly detail: PullRequestDetail
+  readonly why: string
+}) {
+  const { t } = useTranslation("pullRequests")
+  const { startMerge, merging } = useMergeActions()
+  const mergeable = detail.state === "open" && canMerge(detail.mergeability)
+  return (
+    // One element whatever the state, so the keyboard comes back to it
+    // after a merge greys it.
+    <Tooltip disabled={mergeable}>
+      <TooltipTrigger
+        render={
+          <Button
+            className="self-start"
+            disabled={!mergeable || merging}
+            focusableWhenDisabled
+            onClick={(event) => {
+              startMerge({ target, pullRequest: detail }, event.currentTarget)
+            }}
+          />
+        }
+      >
+        {merging ? <Spinner aria-hidden /> : <GitMergeIcon />}
+        {t("mergeButton.label")}
+      </TooltipTrigger>
+      {/* Below, not to hide the words above it repeats. */}
+      <TooltipContent side="bottom">
+        <p className="max-w-64">{why}</p>
+      </TooltipContent>
+    </Tooltip>
   )
 }
 
