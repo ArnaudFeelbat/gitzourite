@@ -16,7 +16,8 @@
     "pullIntoCurrent": "Puller {{from}} dans la branche courante…",
     "cherryPick": "Cherry-pick sur {{into}}…",
     "revert": "Revert ce commit",
-    "revertMerge": "Revert ce merge (contre son premier parent)"
+    "revertMerge": "Revert ce merge (contre son premier parent)",
+    "reword": "Modifier le message du commit…"
   },
   "palette": {
     "heading": "Intégration",
@@ -161,6 +162,31 @@
     "failure": {
       "wouldOverwrite": "Revert impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
       "nothingToCommit": "{{into}} ne contient plus aucun changement de {{sha}} : rien à reverter."
+    }
+  },
+  "reword": {
+    "mergeCommit": "Le message d’un commit de merge ne se modifie pas ici.",
+    "title": "Modifier le message de {{sha}}",
+    "description": "{{branch}} est réécrite de ce commit jusqu’à son dernier, chaque commit gardant ses changements et son auteur. Vos modifications indexées ou non restent telles quelles.",
+    "reading": "Lecture du commit…",
+    "readFailed": "Le commit n’a pas pu être lu.",
+    "retry": "Réessayer",
+    "summary": "Résumé",
+    "descriptionLabel": "Description",
+    "summaryMissing": "Indiquez un résumé.",
+    "unchanged": "Modifiez le message pour l’enregistrer.",
+    "pushed": "Une branche distante contient ce commit : publier le nouveau message demandera un force push de {{branch}} (avec lease), et qui a déjà l’ancien commit le garde.",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "submit": "Enregistrer le message",
+    "submitting": "Enregistrement…",
+    "done": "Le message de {{sha}} est modifié sur {{branch}}.",
+    "refusal": {
+      "detachedHead": "HEAD est détachée : faites un checkout d’une branche pour modifier ses commits.",
+      "notOnBranch": "{{sha}} n’est pas sur la ligne de commits de {{branch}} : seuls ceux-là se modifient.",
+      "mergeInRange": "Un merge se trouve entre {{sha}} et le dernier commit de {{branch}} : modifier à travers un merge n’est pas pris en charge.",
+      "headMoved": "{{branch}} n’est plus la branche courante, ou elle a bougé entre-temps : rien n’a changé.",
+      "identityUnknown": "Git ne sait pas qui commite : renseignez user.name et user.email."
     }
   },
   "conflicts": {

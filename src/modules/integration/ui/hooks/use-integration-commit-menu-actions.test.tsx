@@ -124,7 +124,7 @@ describe("Revert in a commit's menu", () => {
     expect(entry).not.toHaveAttribute("aria-disabled", "true")
   })
 
-  it("is not offered for several commits", async () => {
+  it("is not offered for several commits, nor is editing a message", async () => {
     const mocks = instantMocks()
     const repository = mocks.world.repository(gitzourite.path)
     renderWithRepository(gitzourite, mocks)
@@ -141,6 +141,11 @@ describe("Revert in a commit's menu", () => {
     })
     expect(
       within(menu).queryByRole("menuitem", { name: /^Revert/ })
+    ).not.toBeInTheDocument()
+    expect(
+      within(menu).queryByRole("menuitem", {
+        name: "Modifier le message du commit…",
+      })
     ).not.toBeInTheDocument()
   })
 

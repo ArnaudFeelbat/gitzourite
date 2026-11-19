@@ -2,6 +2,7 @@ import { parseCommitSha, type CommitSha } from "@/modules/history"
 
 import type { OperationStatus } from "../../domain/operation"
 import type { IntegrationOutcome } from "../../domain/outcome"
+import type { Rewritten } from "../../domain/rewriting"
 import type { OperationStatusDto, OutcomeDto } from "./dto"
 
 /** Rust described something the domain cannot hold. */
@@ -32,4 +33,9 @@ export function operationStatusFromDto(
         operation: dto.operation,
         conflicts: dto.conflicts,
       }
+}
+
+/** The tip a rewrite answers; throws MalformedAnswer for a malformed sha. */
+export function rewrittenFromDto(head: string): Rewritten {
+  return { head: sha(head) }
 }

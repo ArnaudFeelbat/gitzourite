@@ -74,6 +74,7 @@ describe("The branches' entries in a commit's menu", () => {
       "Reset develop sur ce commit",
       "Cherry-pick sur develop…",
       "Revert ce commit",
+      "Modifier le message du commit…",
     ])
   })
 

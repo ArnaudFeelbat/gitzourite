@@ -74,9 +74,19 @@ pub enum GitErrorKind {
     /// A continue, an abort or a file marked resolved while no operation is
     /// stopped in progress.
     NoOperation,
-    /// A reset of the branch the UI showed checked out, after HEAD moved to
-    /// another branch or was detached.
+    /// A reset or a rewrite of the branch the UI showed checked out, after
+    /// HEAD moved to another branch or was detached, or a rewrite whose
+    /// branch moved while it was being written.
     HeadMoved,
+    /// A rewrite of the history while HEAD is detached: there is no branch
+    /// to move.
+    DetachedHead,
+    /// A rewrite of a commit that is not on the first-parent line of the
+    /// branch checked out.
+    NotOnBranch,
+    /// A rewrite of a commit with a merge commit between it and HEAD, or of
+    /// a merge commit: replaying merges is out of reach.
+    MergeInRange,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -266,6 +276,9 @@ mod tests {
             GitErrorKind::NoUpstream,
             GitErrorKind::NoOperation,
             GitErrorKind::HeadMoved,
+            GitErrorKind::DetachedHead,
+            GitErrorKind::NotOnBranch,
+            GitErrorKind::MergeInRange,
         ];
 
         let json = serde_json::to_value(kinds).unwrap();
@@ -278,6 +291,9 @@ mod tests {
                 "no-upstream",
                 "no-operation",
                 "head-moved",
+                "detached-head",
+                "not-on-branch",
+                "merge-in-range",
             ])
         );
     }

@@ -48,6 +48,11 @@ export interface IntegrationActions {
    */
   readonly revert: (commit: CommitSha) => void
   readonly reverting: boolean
+  /**
+   * Opens the dialog that edits the message of `commit`, a commit of the
+   * branch checked out; does nothing while HEAD is on no branch.
+   */
+  readonly startReword: (commit: CommitSha) => void
   /** Selects the work in progress, whose panel lists the conflicts. */
   readonly showConflicts: () => void
   /** Opens a file of the work tree in the external editor. */

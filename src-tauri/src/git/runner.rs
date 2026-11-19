@@ -1,8 +1,10 @@
 use std::env;
 use std::ffi::{OsStr, OsString};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
+use std::thread;
 
 use super::error::{GitError, GitErrorKind, classify_stderr};
 use crate::executable;
@@ -99,7 +101,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach, Pathspecs::Literal, envs)?;
+        let captured = self.capture(dir, args, reach, Pathspecs::Literal, envs, None)?;
         Ok(GitOutput {
             success: captured.success,
             stdout: decode(captured.stdout, "stdout")?,
@@ -120,7 +122,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach, Pathspecs::Literal, &[])?;
+        let captured = self.capture(dir, args, reach, Pathspecs::Literal, &[], None)?;
         Ok(GitOutput {
             success: captured.success,
             stdout: String::from_utf8_lossy(&captured.stdout).into_owned(),
@@ -135,7 +137,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        decode(self.checked(dir, args, reach)?, "stdout")
+        decode(self.checked(dir, args, reach, None)?, "stdout")
     }
 
     /// Like `run`, but bytes that are not UTF-8 become U+FFFD instead of
@@ -147,13 +149,47 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let stdout = self.checked(dir, args, reach)?;
+        let stdout = self.checked(dir, args, reach, None)?;
         Ok(String::from_utf8_lossy(&stdout).into_owned())
+    }
+
+    /// Like `run`, with stdout as the bytes git printed: for an object read
+    /// raw (`cat-file commit`), whose message may be in any encoding.
+    pub fn run_bytes<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<Vec<u8>, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        self.checked(dir, args, reach, None)
+    }
+
+    /// Like `run`, with `input` written to the command's stdin: how a
+    /// message or an object reaches git without ever being an argument.
+    pub fn run_with_input<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        input: &[u8],
+    ) -> Result<String, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        decode(
+            self.checked(dir, args, Reach::Local, Some(input))?,
+            "stdout",
+        )
     }
 
     /// The raw stdout of a command that succeeded, or a typed error read
     /// from its stderr.
-    fn checked<I, S>(&self, dir: &Path, args: I, reach: Reach) -> Result<Vec<u8>, GitError>
+    fn checked<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        reach: Reach,
+        input: Option<&[u8]>,
+    ) -> Result<Vec<u8>, GitError>
     where
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
@@ -162,7 +198,7 @@ impl Git {
             .into_iter()
             .map(|arg| arg.as_ref().to_owned())
             .collect();
-        let captured = self.capture(dir, &args, reach, Pathspecs::Literal, &[])?;
+        let captured = self.capture(dir, &args, reach, Pathspecs::Literal, &[], input)?;
         if captured.success {
             return Ok(captured.stdout);
         }
@@ -190,7 +226,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let captured = self.capture(dir, args, reach, Pathspecs::Magic, &[])?;
+        let captured = self.capture(dir, args, reach, Pathspecs::Magic, &[], None)?;
         Ok(GitOutput {
             success: captured.success,
             stdout: decode(captured.stdout, "stdout")?,
@@ -205,6 +241,7 @@ impl Git {
         reach: Reach,
         pathspecs: Pathspecs,
         envs: &[(&str, &str)],
+        input: Option<&[u8]>,
     ) -> Result<Captured, GitError>
     where
         I: IntoIterator<Item = S>,
@@ -227,16 +264,37 @@ impl Git {
             // A path from the UI is a file name, never pathspec magic: a
             // file called `:(top)x` or `*.c` must name that one file.
             .env("GIT_LITERAL_PATHSPECS", pathspecs.env_value())
-            .stdin(Stdio::null());
+            .stdin(if input.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
         if reach == Reach::Network && self.may_set_ssh_command(dir)? {
             command.env("GIT_SSH_COMMAND", NON_INTERACTIVE_SSH);
         }
-        let output = command.output().map_err(|error| {
+        let started = |error: std::io::Error| {
             GitError::new(
                 GitErrorKind::Failed,
                 format!("git could not be started: {error}"),
             )
-        })?;
+        };
+        let mut child = command.spawn().map_err(started)?;
+        let stdin = child.stdin.take();
+        // Written from another thread while this one reads stdout and
+        // stderr: git may fill a pipe before it has read all its input.
+        let output = thread::scope(|scope| {
+            if let (Some(mut stdin), Some(input)) = (stdin, input) {
+                scope.spawn(move || {
+                    // A git that exits early closes the pipe; its exit status
+                    // and stderr then say why, which is what is reported.
+                    let _ = stdin.write_all(input);
+                });
+            }
+            child.wait_with_output()
+        })
+        .map_err(started)?;
         Ok(Captured {
             success: output.status.success(),
             stdout: output.stdout,
@@ -324,6 +382,21 @@ mod tests {
 
         assert_eq!(editor.stdout, "true\n");
         assert_eq!(pager.stdout, "cat\n");
+    }
+
+    #[test]
+    fn writes_input_to_stdin_larger_than_a_pipe_holds() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = Git::locate().unwrap();
+        git.run(dir.path(), ["init", "-q"], Reach::Local).unwrap();
+        // Several times what a pipe buffers, so git writes while it reads.
+        let input = "line   \n".repeat(100_000);
+
+        let cleaned = git
+            .run_with_input(dir.path(), ["stripspace"], input.as_bytes())
+            .unwrap();
+
+        assert_eq!(cleaned, "line\n".repeat(100_000));
     }
 
     #[test]

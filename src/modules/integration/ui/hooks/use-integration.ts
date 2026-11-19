@@ -6,13 +6,16 @@ import {
 } from "@tanstack/react-query"
 
 import { useContainer } from "@/composition/container-context"
+import type { CommitSha } from "@/modules/history"
 import {
   useActiveRepository,
   type RepositoryPath,
 } from "@/modules/repositories"
+import type { Result } from "@/shared/domain"
 
 import type { MergePreview, MergeSource } from "../../domain/merge"
 import type { OperationStatus } from "../../domain/operation"
+import type { RewordTarget, RewriteRefusal } from "../../domain/rewriting"
 import { integrationKeys } from "./query-keys"
 
 /** The operation stopped in progress in `repository`; waits while it is null. */
@@ -41,6 +44,21 @@ export function useMergePreview(
       repository === null || source === null
         ? skipToken
         : () => integration.merger.preview(repository, source),
+  })
+}
+
+/**
+ * The message of `commit` when it may be reworded now, or why not; read
+ * afresh each time a dialog asks for it.
+ */
+export function useRewordTarget(
+  repository: RepositoryPath,
+  commit: CommitSha
+): UseQueryResult<Result<RewordTarget, RewriteRefusal>> {
+  const { integration } = useContainer()
+  return useQuery({
+    queryKey: integrationKeys.rewordTarget(repository, commit),
+    queryFn: () => integration.historyRewriter.rewordTarget(repository, commit),
   })
 }
 

@@ -118,6 +118,14 @@ pub fn last_commit(git: &Git, dir: &Path) -> Result<Option<LastCommit>, GitError
     }))
 }
 
+/// Whether git's stderr says it does not know who commits.
+pub(crate) fn says_identity_unknown(stderr: &str) -> bool {
+    let lowered = stderr.to_lowercase();
+    UNKNOWN_IDENTITY
+        .iter()
+        .any(|phrase| lowered.contains(phrase))
+}
+
 /// Refuses, before git runs, what git would refuse with a message that is
 /// harder to tell apart from a hook's: unmerged files, nothing staged, an
 /// amend with no commit to amend.
@@ -154,11 +162,7 @@ pub(crate) fn commit_failure(git: &Git, dir: &Path, stdout: &str, stderr: &str) 
         .filter(|text| !text.is_empty())
         .collect::<Vec<_>>()
         .join("\n");
-    let lowered = stderr.to_lowercase();
-    if UNKNOWN_IDENTITY
-        .iter()
-        .any(|phrase| lowered.contains(phrase))
-    {
+    if says_identity_unknown(stderr) {
         return GitError::new(
             GitErrorKind::IdentityUnknown,
             "git does not know who commits",

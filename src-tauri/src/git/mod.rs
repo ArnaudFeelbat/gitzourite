@@ -20,6 +20,7 @@ pub mod renaming;
 pub mod repository;
 pub mod resetting;
 pub mod reverting;
+pub mod rewriting;
 pub mod runner;
 pub mod staging;
 pub mod status;

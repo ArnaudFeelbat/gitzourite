@@ -46,5 +46,14 @@ export const operationStatusDto = z.object({
 
 export type OperationStatusDto = z.infer<typeof operationStatusDto>
 
+/** `RewordTarget` in src-tauri/src/git/rewriting.rs. */
+export const rewordTargetDto = z.object({
+  message: z.string(),
+  pushed: z.boolean(),
+})
+
+/** The branch's new tip a rewrite answers. */
+export const rewrittenDto = z.string()
+
 /** What a command that answers nothing serializes `()` to. */
 export const nothingDto = z.null()

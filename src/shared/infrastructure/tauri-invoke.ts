@@ -34,6 +34,9 @@ const COMMAND_FAILURE_KINDS = [
   "no-upstream",
   "no-operation",
   "head-moved",
+  "detached-head",
+  "not-on-branch",
+  "merge-in-range",
   "invalid-token",
   "keychain-failed",
   "refused-url",
@@ -127,6 +130,9 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
     case "operation-in-progress":
     case "no-operation":
     case "head-moved":
+    case "detached-head":
+    case "not-on-branch":
+    case "merge-in-range":
       return "conflict"
     // refused-url: a link that is not https, which Rust will not open.
     case "hook-failed":

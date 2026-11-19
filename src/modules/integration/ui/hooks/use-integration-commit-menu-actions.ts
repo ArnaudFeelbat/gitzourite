@@ -1,4 +1,4 @@
-import { CherryIcon, Undo2Icon } from "lucide-react"
+import { CherryIcon, PencilIcon, Undo2Icon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { parseCommitSha } from "@/modules/history"
@@ -8,6 +8,7 @@ import type {
   CommitMenuActions,
   CommitMenuSubject,
 } from "@/shared/ui/hooks/use-commit-menu-actions"
+import { assertNever } from "@/shared/domain"
 import type { MenuAction } from "@/shared/ui/lib/menu-action"
 
 import type { OperationStatus } from "../../domain/operation"
@@ -63,6 +64,56 @@ function revertAction(
   }
 }
 
+/** Why the message of `commit` cannot be edited; null when it may be. */
+function rewordBlocked(
+  commit: PickedCommit,
+  head: Head,
+  status: OperationStatus,
+  t: Translate
+): string | null {
+  switch (head.kind) {
+    case "unborn":
+      return t("blocked.unborn")
+    case "detached":
+      return t("reword.refusal.detachedHead")
+    case "branch":
+      break
+    default:
+      return assertNever(head)
+  }
+  if (status.kind === "in-progress") {
+    return operationInProgressText(status.operation, t)
+  }
+  return commit.parents.length > 1 ? t("reword.mergeCommit") : null
+}
+
+/**
+ * "Edit commit message…", for one commit. Whether the commit is on the
+ * branch's own line, with no merge above it, is git's to say when the
+ * dialog opens: the graph's selection does not know it.
+ */
+function rewordAction(
+  [commit]: readonly PickedCommit[],
+  head: Head,
+  status: OperationStatus,
+  actions: IntegrationActions,
+  t: Translate
+): MenuAction | null {
+  if (commit === undefined) {
+    return null
+  }
+  return {
+    kind: "action",
+    id: "integration:reword",
+    label: t("menu.reword"),
+    icon: PencilIcon,
+    disabledReason: rewordBlocked(commit, head, status, t),
+    run: () => {
+      actions.startReword(commit.sha)
+    },
+  }
+}
+
 /** The menu's commits with their ids parsed; null if one is no commit id. */
 function pickedCommitsOf({
   commits,
@@ -86,7 +137,8 @@ function pickedCommitsOf({
 
 /**
  * What the integration adds to the menu of the commits selected in the
- * graph: cherry-picking them onto HEAD, and reverting one alone. Each
+ * graph: cherry-picking them onto HEAD, and reverting one alone or
+ * editing its message. Each
  * stays listed while it cannot run, with the reason. Whether HEAD holds
  * them, or still holds their changes, is left to git, which says so: the
  * graph's selection does not know it cheaply.
@@ -109,8 +161,11 @@ export function useIntegrationCommitMenuActions(): CommitMenuActions {
       (commits.some(({ parents }) => parents.length > 1)
         ? t("cherryPick.mergeCommit")
         : null)
-    const revert =
-      commits.length === 1 ? revertAction(commits, blocked, actions, t) : null
+    const single = commits.length === 1
+    const revert = single ? revertAction(commits, blocked, actions, t) : null
+    const reword = single
+      ? rewordAction(commits, head, status, actions, t)
+      : null
     return [
       {
         kind: "action",
@@ -125,6 +180,7 @@ export function useIntegrationCommitMenuActions(): CommitMenuActions {
         },
       },
       ...(revert === null ? [] : [revert]),
+      ...(reword === null ? [] : [reword]),
     ]
   }
 }

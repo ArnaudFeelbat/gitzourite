@@ -16,7 +16,8 @@
     "pullIntoCurrent": "Pull {{from}} into the current branch…",
     "cherryPick": "Cherry-pick onto {{into}}…",
     "revert": "Revert this commit",
-    "revertMerge": "Revert this merge (against its first parent)"
+    "revertMerge": "Revert this merge (against its first parent)",
+    "reword": "Edit commit message…"
   },
   "palette": {
     "heading": "Integration",
@@ -161,6 +162,31 @@
     "failure": {
       "wouldOverwrite": "Cannot revert: your local changes would be overwritten. Commit them first.",
       "nothingToCommit": "{{into}} no longer holds any change of {{sha}}: nothing to revert."
+    }
+  },
+  "reword": {
+    "mergeCommit": "A merge commit's message cannot be edited here.",
+    "title": "Edit the message of {{sha}}",
+    "description": "{{branch}} is rewritten from this commit to its tip, each commit keeping its changes and author. Your staged and unstaged changes stay as they are.",
+    "reading": "Reading the commit…",
+    "readFailed": "The commit could not be read.",
+    "retry": "Retry",
+    "summary": "Summary",
+    "descriptionLabel": "Description",
+    "summaryMissing": "Write a summary.",
+    "unchanged": "Change the message to save it.",
+    "pushed": "A remote branch holds this commit: publishing the new message will need a force push of {{branch}} (with lease), and whoever has the old commit keeps it.",
+    "cancel": "Cancel",
+    "close": "Close",
+    "submit": "Save message",
+    "submitting": "Saving…",
+    "done": "The message of {{sha}} is edited on {{branch}}.",
+    "refusal": {
+      "detachedHead": "HEAD is detached: check out a branch to edit its commits.",
+      "notOnBranch": "{{sha}} is not on the line of commits of {{branch}}: only those can be edited.",
+      "mergeInRange": "A merge lies between {{sha}} and the tip of {{branch}}: editing through a merge is not supported.",
+      "headMoved": "{{branch}} is no longer checked out, or it moved meanwhile: nothing was changed.",
+      "identityUnknown": "Git does not know who commits: set user.name and user.email."
     }
   },
   "conflicts": {

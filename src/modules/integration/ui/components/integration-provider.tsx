@@ -40,6 +40,7 @@ import { toastGatewayError } from "./outcome-toasts"
 import { PullIntoDialog } from "./pull-into-dialog"
 import { showPullOutcome, type PullEnds } from "./pull-outcome"
 import { showRevertOutcome } from "./revert-outcome"
+import { RewordDialog, type RewordSubject } from "./reword-dialog"
 
 /** A pull as sent: of the branch checked out, or into a named branch. */
 type PullOrder = {
@@ -78,6 +79,7 @@ export function IntegrationProvider({
   const pullingInto = useDialogRequest<OnRepository<PullIntoStart>>()
   const cherryPicking = useDialogRequest<OnRepository<CherryPickSelection>>()
   const aborting = useDialogRequest<OnRepository<AbortSubject>>()
+  const rewording = useDialogRequest<OnRepository<RewordSubject>>()
   const resolution = useResolution()
   const selectPinned = useSelectPinnedRow()
   // The toolbar's mode for the session: not kept across launches.
@@ -195,6 +197,16 @@ export function IntegrationProvider({
       }
     },
     reverting: revert.isPending,
+    startReword: (commit) => {
+      const branch =
+        repository === null ? null : currentBranchOf(repository.head)
+      if (repository !== null && branch !== null) {
+        rewording.show({
+          repository: repository.path,
+          subject: { commit, branch },
+        })
+      }
+    },
     showConflicts: () => {
       if (repository !== null) {
         selectPinned(repository.path, WIP_ROW)
@@ -243,6 +255,7 @@ export function IntegrationProvider({
         onPull={pullInto}
       />
       <CherryPickDialog dialog={cherryPicking} />
+      <RewordDialog dialog={rewording} />
       <AbortDialog
         dialog={aborting}
         running={resolution.resolving?.kind === "abort"}

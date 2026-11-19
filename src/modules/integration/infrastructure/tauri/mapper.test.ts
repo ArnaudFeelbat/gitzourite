@@ -4,6 +4,7 @@ import {
   MalformedAnswer,
   operationStatusFromDto,
   outcomeFromDto,
+  rewrittenFromDto,
 } from "./mapper"
 
 const HEAD = "a".repeat(40)
@@ -44,5 +45,15 @@ describe("operationStatusFromDto", () => {
     expect(
       operationStatusFromDto({ operation: "squash-merge", conflicts: [] })
     ).toEqual({ kind: "in-progress", operation: "squash-merge", conflicts: [] })
+  })
+})
+
+describe("rewrittenFromDto", () => {
+  it("brands the branch's new tip", () => {
+    expect(rewrittenFromDto(HEAD)).toEqual({ head: HEAD })
+  })
+
+  it("refuses a tip that is not a full commit id", () => {
+    expect(() => rewrittenFromDto("abc")).toThrow(MalformedAnswer)
   })
 })

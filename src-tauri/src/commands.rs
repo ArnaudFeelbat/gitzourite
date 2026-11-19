@@ -27,6 +27,7 @@ use crate::git::renaming;
 use crate::git::repository::{self, Repository};
 use crate::git::resetting::{self, ResetMode};
 use crate::git::reverting;
+use crate::git::rewriting::{self, RewordTarget};
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
@@ -345,6 +346,37 @@ pub async fn cherry_pick(
 #[tauri::command]
 pub async fn revert_commit(path: String, commit: String) -> Result<Outcome, GitError> {
     off_main_thread(move || reverting::revert(&Git::locate()?, &PathBuf::from(path), &commit)).await
+}
+
+/// The message of `commit`, when it may be reworded on the branch checked
+/// out, and whether a remote branch holds it.
+#[tauri::command]
+pub async fn reword_target(path: String, commit: String) -> Result<RewordTarget, GitError> {
+    off_main_thread(move || {
+        rewriting::reword_target(&Git::locate()?, &PathBuf::from(path), &commit)
+    })
+    .await
+}
+
+/// Gives `commit` of `branch`, the branch checked out, a new message, and
+/// answers the branch's new tip.
+#[tauri::command]
+pub async fn reword_commit(
+    path: String,
+    branch: String,
+    commit: String,
+    message: CommitMessage,
+) -> Result<String, GitError> {
+    off_main_thread(move || {
+        rewriting::reword(
+            &Git::locate()?,
+            &PathBuf::from(path),
+            &branch,
+            &commit,
+            &message,
+        )
+    })
+    .await
 }
 
 /// The operation stopped in progress, if any, and its unmerged files.

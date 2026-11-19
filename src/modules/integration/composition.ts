@@ -8,18 +8,21 @@ import {
 import type { CherryPicker } from "./application/ports/cherry-picker"
 import type { ConflictResolver } from "./application/ports/conflict-resolver"
 import type { FileOpener } from "./application/ports/file-opener"
+import type { HistoryRewriter } from "./application/ports/history-rewriter"
 import type { Merger } from "./application/ports/merger"
 import type { Puller } from "./application/ports/puller"
 import type { Reverter } from "./application/ports/reverter"
 import { MockCherryPicker } from "./infrastructure/mock/mock-cherry-picker"
 import { MockConflictResolver } from "./infrastructure/mock/mock-conflict-resolver"
 import { MockFileOpener } from "./infrastructure/mock/mock-file-opener"
+import { MockHistoryRewriter } from "./infrastructure/mock/mock-history-rewriter"
 import { MockMerger } from "./infrastructure/mock/mock-merger"
 import { MockPuller } from "./infrastructure/mock/mock-puller"
 import { MockReverter } from "./infrastructure/mock/mock-reverter"
 import { TauriCherryPicker } from "./infrastructure/tauri/tauri-cherry-picker"
 import { TauriConflictResolver } from "./infrastructure/tauri/tauri-conflict-resolver"
 import { TauriFileOpener } from "./infrastructure/tauri/tauri-file-opener"
+import { TauriHistoryRewriter } from "./infrastructure/tauri/tauri-history-rewriter"
 import { TauriMerger } from "./infrastructure/tauri/tauri-merger"
 import { TauriPuller } from "./infrastructure/tauri/tauri-puller"
 import { TauriReverter } from "./infrastructure/tauri/tauri-reverter"
@@ -29,6 +32,7 @@ export interface IntegrationServices {
   readonly puller: Puller
   readonly cherryPicker: CherryPicker
   readonly reverter: Reverter
+  readonly historyRewriter: HistoryRewriter
   readonly resolver: ConflictResolver
   readonly opener: FileOpener
 }
@@ -56,6 +60,7 @@ function createAdapters(
         puller: new TauriPuller(),
         cherryPicker: new TauriCherryPicker(),
         reverter: new TauriReverter(),
+        historyRewriter: new TauriHistoryRewriter(),
         resolver: new TauriConflictResolver(),
         opener: new TauriFileOpener(),
       }
@@ -65,6 +70,7 @@ function createAdapters(
         puller: new MockPuller(world, clock),
         cherryPicker: new MockCherryPicker(world, clock),
         reverter: new MockReverter(world, clock),
+        historyRewriter: new MockHistoryRewriter(world, clock),
         resolver: new MockConflictResolver(world, clock),
         opener: new MockFileOpener(clock),
       }

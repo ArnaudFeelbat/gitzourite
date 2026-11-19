@@ -256,8 +256,8 @@ const seeds = new Map<string, MockRepositorySeed>()
  * - a merge, a pull, a cherry-pick or a revert while tracked files have changes
  *   (staged or not; untracked files do not count) is refused as
  *   would-overwrite, git listing them: `canopee`;
- * - an operation in progress refuses merges, pulls, cherry-picks, reverts
- *   and resets:
+ * - an operation in progress refuses merges, pulls, cherry-picks, reverts,
+ *   resets and rewords:
  *   `lanterne`, whose cherry-pick continues into one commit on its
  *   detached HEAD, or aborts leaving HEAD where it is;
  * - the first branch left open is behind its remote: merging or pulling

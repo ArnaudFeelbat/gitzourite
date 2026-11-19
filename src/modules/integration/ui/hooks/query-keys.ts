@@ -1,3 +1,4 @@
+import type { CommitSha } from "@/modules/history"
 import type { RepositoryPath } from "@/modules/repositories"
 
 import type { MergeSource } from "../../domain/merge"
@@ -13,4 +14,6 @@ export const integrationKeys = {
     [...integrationKeys.of(path), "status"] as const,
   preview: (path: RepositoryPath | null, source: MergeSource | null) =>
     [...integrationKeys.of(path), "preview", source] as const,
+  rewordTarget: (path: RepositoryPath | null, commit: CommitSha | null) =>
+    [...integrationKeys.of(path), "reword-target", commit] as const,
 }
