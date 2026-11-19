@@ -48,3 +48,18 @@ export interface MenuGroup {
  * shown beneath its label, so the person learns why it does nothing now.
  */
 export type MenuEntry = MenuAction | MenuSubmenu | MenuGroup
+
+/**
+ * The entries of several modules in one menu: the groups first, then the
+ * rest, each in the modules' order. A group acts on something the menu's
+ * subject holds (a branch of a commit), which the menu offers before what
+ * acts on the subject itself, whichever module contributes it.
+ */
+export function groupsFirst(
+  entries: readonly MenuEntry[]
+): readonly MenuEntry[] {
+  return [
+    ...entries.filter((entry) => entry.kind === "group"),
+    ...entries.filter((entry) => entry.kind !== "group"),
+  ]
+}

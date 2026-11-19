@@ -226,6 +226,25 @@ export class MockGitRepository {
     this.#remotes.delete(remoteRefName(branch))
   }
 
+  /**
+   * A work tree linked to this repository, checking out `head`: its refs
+   * and commits as they are now, and a clean working copy. What one of the
+   * two changes later, the other does not see.
+   */
+  linkedWorktree(head: MockHead): MockGitRepository {
+    return new MockGitRepository({
+      commits: this.#commits,
+      head,
+      localBranches: this.localBranches,
+      remoteBranches: this.remoteBranches,
+      tags: this.#tags,
+      remotes: [...this.#remotes.values()],
+      remoteNames: this.#remoteNames,
+      workingCopy: { staged: [], unstaged: [], conflicted: [] },
+      operation: null,
+    })
+  }
+
   /** The commits reachable from `tips`, their own included. */
   reachableFrom(tips: Iterable<string>): ReadonlySet<string> {
     const reachable = new Set<string>()
@@ -285,6 +304,17 @@ export class MockGitWorld {
     const repository = new MockGitRepository(mockSeedNamed(name))
     this.#repositories.set(name, repository)
     return repository
+  }
+
+  /**
+   * Makes the repository at `worktree` a work tree linked to the one at
+   * `source`, checking out `head`, as `git worktree add` would.
+   */
+  addWorktree(source: string, worktree: string, head: MockHead): void {
+    this.#repositories.set(
+      repositoryNameOf(worktree),
+      this.repository(source).linkedWorktree(head)
+    )
   }
 
   /**

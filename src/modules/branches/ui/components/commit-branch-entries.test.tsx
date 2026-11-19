@@ -106,7 +106,8 @@ describe("The entries of a commit's branches in its menu", () => {
       "Supprimer feat/x et origin/feat/x…",
     ])
     // The commit's own entries follow, after a separator.
-    expect(itemsOf(menu).slice(9, 11)).toEqual([
+    expect(itemsOf(menu).slice(9, 12)).toEqual([
+      "Créer un worktree depuis",
       "Créer une branche ici…",
       "Checkout ce commit",
     ])

@@ -15,8 +15,10 @@ import {
 } from "../../infrastructure/mock/mock-machine"
 import { MockRepositoryLocator } from "../../infrastructure/mock/mock-repository-locator"
 import { MockWorkspaceStore } from "../../infrastructure/mock/mock-workspace-store"
+import { MockWorktrees } from "../../infrastructure/mock/mock-worktrees"
 import {
   cloneRepository,
+  createWorktree,
   openRepository,
   restoreWorkspace,
   type WorkspacePorts,
@@ -94,6 +96,72 @@ describe("cloneRepository", () => {
     })
 
     expect(cloned).toMatchObject({ ok: false, error: { kind: "auth-failed" } })
+  })
+})
+
+describe("createWorktree", () => {
+  /** Ports and work trees over one machine and one world, as composed. */
+  function linked(store: MockWorkspaceStore) {
+    const machine = new MockMachine()
+    const world = new MockGitWorld()
+    const commit = world.repository(canopee.path).commits.at(-1)?.sha
+    if (commit === undefined) throw new Error("fixture")
+    return {
+      commit,
+      ports: {
+        locator: new MockRepositoryLocator(machine, world, instantClock),
+        store,
+      },
+      worktrees: new MockWorktrees(machine, world, instantClock),
+    }
+  }
+
+  it("opens the new work tree in a tab, shown, and keeps the workspace", async () => {
+    const store = new MockWorkspaceStore()
+    const { commit, ports: linkedPorts, worktrees } = linked(store)
+    const destination = childFolder(MOCK_PROJECTS, "canopee-arbre")
+
+    const created = await createWorktree(
+      linkedPorts,
+      worktrees,
+      { tabs: [canopee], activePath: canopee.path, recents: [canopee] },
+      {
+        repository: canopee.path,
+        destination,
+        start: { kind: "detached", commit },
+      }
+    )
+
+    expect(created.ok && created.value.repository).toEqual({
+      path: destination,
+      name: "canopee-arbre",
+      head: { kind: "detached", sha: commit },
+    })
+    expect(created.ok && created.value.workspace.tabs).toHaveLength(2)
+    expect(created.ok && created.value.workspace.activePath).toBe(destination)
+    expect(await store.load()).toEqual(created.ok && created.value.workspace)
+  })
+
+  it("passes a refused work tree on, opening nothing", async () => {
+    const store = new MockWorkspaceStore()
+    const { commit, ports: linkedPorts, worktrees } = linked(store)
+
+    const created = await createWorktree(
+      linkedPorts,
+      worktrees,
+      EMPTY_WORKSPACE,
+      {
+        repository: canopee.path,
+        destination: MOCK_PROJECTS,
+        start: { kind: "detached", commit },
+      }
+    )
+
+    expect(created).toMatchObject({
+      ok: false,
+      error: { kind: "destination-exists" },
+    })
+    expect(await store.load()).toBe(EMPTY_WORKSPACE)
   })
 })
 

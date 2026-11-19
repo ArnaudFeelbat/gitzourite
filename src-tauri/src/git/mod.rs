@@ -28,3 +28,4 @@ pub mod status;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod tracking;
+pub mod worktree;

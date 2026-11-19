@@ -69,7 +69,6 @@
     "submit": "Clone",
     "submitting": "Cloning…",
     "cancel": "Cancel",
-    "details": "Details",
     "errors": {
       "urlEmpty": "Enter the repository's URL.",
       "urlUnsupported": "Use an https:// or ssh URL, such as git@github.com:owner/repo.git.",
@@ -84,6 +83,47 @@
       "authFailed": "Access to this repository was refused. Check your SSH key or Git credentials.",
       "network": "The server cannot be reached. Check your connection and the address.",
       "invalidUrl": "No repository at this address, or you cannot access it."
+    }
+  },
+  "details": "Details",
+  "worktreeMenu": {
+    "create": "Create worktree from",
+    "detached": "This commit (detached HEAD)",
+    "newBranch": "New branch here…",
+    "checkedOutHere": "Already checked out here",
+    "checkedOutIn": "Already checked out in {{path}}"
+  },
+  "worktree": {
+    "title": "Create a worktree",
+    "description": {
+      "detached": "Git checks out commit {{sha}} (detached HEAD) in a new folder, then GitZourite opens it in a tab.",
+      "branch": "Git checks out branch {{branch}} in a new folder, then GitZourite opens it in a tab.",
+      "newBranch": "Git creates a branch at commit {{sha}} and checks it out in a new folder, then GitZourite opens it in a tab."
+    },
+    "branchName": "New branch name",
+    "parent": "Parent folder",
+    "noParent": "No folder chosen",
+    "chooseParent": "Choose…",
+    "pickerTitle": "Choose the folder that will hold the worktree",
+    "name": "Folder name",
+    "destination": "The worktree will be created in {{path}}",
+    "running": "Creating the worktree: Git is checking out…",
+    "submit": "Create worktree",
+    "submitting": "Creating…",
+    "cancel": "Cancel",
+    "done": "Worktree “{{name}}” created and opened",
+    "errors": {
+      "parentMissing": "Choose the folder that will hold the worktree.",
+      "nameEmpty": "Enter the folder's name.",
+      "nameSeparator": "The name cannot contain “/”.",
+      "nameReserved": "“.” and “..” are not folder names."
+    },
+    "failures": {
+      "destinationExists": "{{path}} already exists and is not an empty folder.",
+      "branchCheckedOut": "Branch {{branch}} is already checked out in another worktree.",
+      "branchExists": "A branch named {{branch}} already exists.",
+      "invalidBranchName": "Git refuses this branch name.",
+      "startMissing": "This branch or commit no longer exists. Refresh, then try again."
     }
   }
 }

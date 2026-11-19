@@ -54,5 +54,19 @@
     "unexpectedTitle": "Cet écran a rencontré un problème",
     "unexpectedDescription": "Rechargez-le ; si le problème revient, signalez-le.",
     "reload": "Recharger"
+  },
+  "branchName": {
+    "problem": {
+      "empty": "Indiquez un nom.",
+      "startsWithDash": "Le nom ne peut pas commencer par « - ».",
+      "whitespace": "Le nom ne peut contenir ni espace ni caractère de contrôle.",
+      "forbiddenCharacter": "Le nom ne peut pas contenir « {{character}} ».",
+      "doubleDot": "Le nom ne peut pas contenir « .. ».",
+      "misplacedSlash": "Un « / » ne peut ni commencer ni finir le nom, ni être doublé.",
+      "misplacedDot": "Aucune partie du nom ne peut commencer par « . », et le nom ne peut pas finir par « . ».",
+      "lockSuffix": "Aucune partie du nom ne peut finir par « .lock ».",
+      "atBrace": "Le nom ne peut pas contenir « @{ ».",
+      "reserved": "Ce nom est réservé par Git."
+    }
   }
 }

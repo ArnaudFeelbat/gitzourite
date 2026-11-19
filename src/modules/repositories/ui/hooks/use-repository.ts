@@ -54,14 +54,24 @@ export function useActiveRepository(): Repository | null {
   return repository.data?.ok === true ? repository.data.value : null
 }
 
-/** What the toolbar's Refresh reads again here: the shown repository's HEAD. */
+/**
+ * What the toolbar's Refresh reads again here: the shown repository's HEAD,
+ * and its work trees, which a branch renamed or deleted changes.
+ */
 export function useRepositoryRefresh(): () => Promise<void> {
   const queryClient = useQueryClient()
   const activeTab = useActiveTab()
-  return () =>
-    activeTab === null
-      ? Promise.resolve()
-      : queryClient.invalidateQueries({
-          queryKey: repositoriesKeys.repository(activeTab.path),
-        })
+  return async () => {
+    if (activeTab === null) {
+      return
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: repositoriesKeys.repository(activeTab.path),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: repositoriesKeys.worktrees(activeTab.path),
+      }),
+    ])
+  }
 }

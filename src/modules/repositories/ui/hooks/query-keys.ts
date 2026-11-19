@@ -7,4 +7,7 @@ export const repositoriesKeys = {
   /** Null while no repository is shown, so the query waits. */
   repository: (path: RepositoryPath | null) =>
     [...repositoriesKeys.all(), "repository", path] as const,
+  /** The work trees of a repository; null while none is shown. */
+  worktrees: (path: RepositoryPath | null) =>
+    [...repositoriesKeys.all(), "worktrees", path] as const,
 }

@@ -4,6 +4,7 @@ import {
   childFolder,
   folderOfRepository,
   folderNameOf,
+  parentFolderOf,
   parseFolderPath,
   parseRepositoryPath,
 } from "./path"
@@ -71,5 +72,23 @@ describe("folderOfRepository", () => {
     if (path === null) throw new Error("fixture")
 
     expect(folderOfRepository(path)).toBe("/Users/vous/Projets/canopee")
+  })
+})
+
+describe("parentFolderOf", () => {
+  it("is the folder that holds a repository", () => {
+    const repository = parseRepositoryPath("/Users/vous/Projets/canopee")
+    if (repository === null) throw new Error("fixture")
+
+    expect(parentFolderOf(repository)).toBe("/Users/vous/Projets")
+  })
+
+  it("is the root for a folder at the root, and for the root", () => {
+    const top = parseRepositoryPath("/canopee")
+    const root = parseRepositoryPath("/")
+    if (top === null || root === null) throw new Error("fixture")
+
+    expect(parentFolderOf(top)).toBe("/")
+    expect(parentFolderOf(root)).toBe("/")
   })
 })

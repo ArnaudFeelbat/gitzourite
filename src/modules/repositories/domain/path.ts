@@ -47,3 +47,10 @@ export function folderOfRepository(path: RepositoryPath): FolderPath {
   const absolute: string = path
   return absolute as FolderPath
 }
+
+/** The folder that holds `path`: where its siblings go. */
+export function parentFolderOf(path: RepositoryPath): FolderPath {
+  const cut = path.lastIndexOf(SEPARATOR)
+  // Both brands hold the same rule; a parent of an absolute path is one.
+  return (cut <= 0 ? SEPARATOR : path.slice(0, cut)) as FolderPath
+}

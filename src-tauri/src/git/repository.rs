@@ -109,7 +109,7 @@ pub fn clone(git: &Git, url: &str, destination: &Path) -> Result<Repository, Git
 
 /// Whether `destination` holds something a clone would overwrite: a file,
 /// or a folder with anything in it.
-fn is_occupied(destination: &Path) -> bool {
+pub(crate) fn is_occupied(destination: &Path) -> bool {
     match fs::read_dir(destination) {
         Ok(mut entries) => entries.next().is_some(),
         Err(_) => destination.exists(),

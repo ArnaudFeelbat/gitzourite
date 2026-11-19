@@ -30,6 +30,8 @@ pub fn run() -> tauri::Result<()> {
         .invoke_handler(tauri::generate_handler![
             commands::inspect_repository,
             commands::clone_repository,
+            commands::list_worktrees,
+            commands::add_worktree,
             commands::history_page,
             commands::history_refs,
             commands::commit_detail,

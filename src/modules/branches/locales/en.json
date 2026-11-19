@@ -79,18 +79,6 @@
     "submitting": "Creating…",
     "done": "Branch {{branch}} created.",
     "doneSwitched": "Branch {{branch}} created, and checked out.",
-    "problem": {
-      "empty": "Enter a name.",
-      "startsWithDash": "The name cannot start with “-”.",
-      "whitespace": "The name cannot hold spaces or control characters.",
-      "forbiddenCharacter": "The name cannot hold “{{character}}”.",
-      "doubleDot": "The name cannot hold “..”.",
-      "misplacedSlash": "A “/” can neither start nor end the name, nor be doubled.",
-      "misplacedDot": "No part of the name can start with “.”, and the name cannot end with “.”.",
-      "lockSuffix": "No part of the name can end with “.lock”.",
-      "atBrace": "The name cannot hold “@{”.",
-      "reserved": "Git reserves this name."
-    },
     "failure": {
       "invalidName": "Git refuses this branch name.",
       "branchExists": "A branch already has this name.",

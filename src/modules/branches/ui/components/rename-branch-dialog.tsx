@@ -27,6 +27,7 @@ import {
 import { Input } from "@/shared/ui/components/ui/input"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
+import { branchNameProblemText } from "@/shared/ui/lib/branch-name-problem-text"
 
 import {
   branchNameProblem,
@@ -38,7 +39,6 @@ import type {
   RenameBranchRequest,
 } from "../../domain/operations"
 import type { DialogRequest, OnRepository } from "../hooks/use-dialog-request"
-import { branchNameProblemText } from "./branch-name-problem-text"
 import { GitDetails } from "./git-details"
 import { toastGatewayError } from "./outcome-toasts"
 
@@ -147,6 +147,7 @@ function RenameBranchForm({
   onSubmit,
 }: RenameBranchFormProps) {
   const { t } = useTranslation("branches")
+  const { t: tCommon } = useTranslation("common")
   const nameId = useId()
   const [name, setName] = useState<string>(current)
   const problem = branchNameProblem(name)
@@ -186,7 +187,7 @@ function RenameBranchForm({
             {problem === null ? (
               <FieldDescription>{t("create.nameHint")}</FieldDescription>
             ) : (
-              <FieldError>{branchNameProblemText(problem, t)}</FieldError>
+              <FieldError>{branchNameProblemText(problem, tCommon)}</FieldError>
             )}
           </Field>
         </FieldGroup>

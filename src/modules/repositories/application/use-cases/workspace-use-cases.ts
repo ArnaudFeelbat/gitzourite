@@ -6,6 +6,7 @@ import {
   type KnownRepository,
   type Repository,
 } from "../../domain/repository"
+import type { WorktreeRequest } from "../../domain/worktree"
 import {
   closeInWorkspace,
   openInWorkspace,
@@ -18,6 +19,7 @@ import type {
   RepositoryLocator,
 } from "../ports/repository-locator"
 import type { WorkspaceStore } from "../ports/workspace-store"
+import type { WorktreeFailure, Worktrees } from "../ports/worktrees"
 
 export interface WorkspacePorts {
   readonly locator: RepositoryLocator
@@ -74,6 +76,20 @@ export async function cloneRepository(
   return cloned.ok
     ? succeed(await show(ports, workspace, cloned.value))
     : cloned
+}
+
+/**
+ * Adds a work tree linked to a repository, then opens it in a tab, as
+ * opening its folder would.
+ */
+export async function createWorktree(
+  ports: WorkspacePorts,
+  worktrees: Worktrees,
+  workspace: RepositoryWorkspace,
+  request: WorktreeRequest
+): Promise<Result<Opened, WorktreeFailure>> {
+  const added = await worktrees.add(request)
+  return added.ok ? succeed(await show(ports, workspace, added.value)) : added
 }
 
 /**

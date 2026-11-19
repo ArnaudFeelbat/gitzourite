@@ -1,0 +1,220 @@
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks"
+import { afterEach, describe, expect, it } from "vitest"
+
+import { parseBranchName, type BranchName } from "@/shared/domain"
+import { commandArgument, tauriRejection } from "@/test/tauri-ipc"
+
+import { describeWorktreesContract } from "../../application/ports/worktrees.contract"
+import {
+  parseFolderPath,
+  parseRepositoryPath,
+  type FolderPath,
+  type RepositoryPath,
+} from "../../domain/path"
+import type { RepositoryDto, WorktreeDto } from "./dto"
+import { TauriWorktrees } from "./tauri-worktrees"
+
+const REPOSITORY = "/Users/vous/Projets/canopee"
+const COMMIT = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+const PROJECTS = "/Users/vous/Projets"
+
+function folder(text: string): FolderPath {
+  const parsed = parseFolderPath(text)
+  if (parsed === null) throw new Error("fixture")
+  return parsed
+}
+
+function repositoryPath(text: string): RepositoryPath {
+  const parsed = parseRepositoryPath(text)
+  if (parsed === null) throw new Error("fixture")
+  return parsed
+}
+
+function branch(text: string): BranchName {
+  const parsed = parseBranchName(text)
+  if (parsed === null) throw new Error("fixture")
+  return parsed
+}
+
+/** A string field of an object argument, as Rust would deserialize it. */
+function field(value: unknown, name: string): string | undefined {
+  const found = commandArgument(value, name)
+  return typeof found === "string" ? found : undefined
+}
+
+function refusal(kind: string): never {
+  return tauriRejection({
+    kind,
+    message: "git worktree add failed",
+    details: null,
+  })
+}
+
+/**
+ * Stands for src-tauri: `list_worktrees` and `add_worktree` as Rust takes
+ * and answers them, over a repository on `main` with a branch `feat/x`.
+ */
+function fakeRust(): void {
+  const worktrees: WorktreeDto[] = [{ path: REPOSITORY, branch: "main" }]
+  const branches = new Set(["main", "feat/x"])
+  const occupied = new Set([PROJECTS])
+  mockIPC((command, args) => {
+    if (command === "list_worktrees") {
+      return worktrees
+    }
+    if (command !== "add_worktree") {
+      return tauriRejection(`command ${command} not found`)
+    }
+    const destination = field(args, "destination") ?? ""
+    const start = commandArgument(args, "start")
+    const kind = field(start, "kind")
+    const name = field(start, "branch") ?? null
+    if (occupied.has(destination)) {
+      return refusal("destination-exists")
+    }
+    if (kind === "branch" && worktrees.some((tree) => tree.branch === name)) {
+      return refusal("current-branch")
+    }
+    if (kind === "new-branch" && name !== null && branches.has(name)) {
+      return refusal("branch-exists")
+    }
+    if (name !== null) {
+      branches.add(name)
+    }
+    worktrees.push({ path: destination, branch: name })
+    occupied.add(destination)
+    const added: RepositoryDto = {
+      path: destination,
+      name: destination.split("/").at(-1) ?? "",
+      head:
+        name === null
+          ? { kind: "detached", sha: field(start, "commit") ?? "" }
+          : { kind: "branch", name },
+    }
+    return added
+  })
+}
+
+/** Answers every command with `answer`, or rejects with it when `rejects`. */
+function rustAnswers(answer: unknown, rejects = false): unknown[] {
+  const calls: unknown[] = []
+  mockIPC((command, args) => {
+    calls.push({ command, args })
+    return rejects ? tauriRejection(answer) : answer
+  })
+  return calls
+}
+
+afterEach(() => {
+  clearMocks()
+})
+
+describeWorktreesContract(() => {
+  fakeRust()
+  return {
+    worktrees: new TauriWorktrees(),
+    repository: repositoryPath(REPOSITORY),
+    checkedOut: branch("main"),
+    free: branch("feat/x"),
+    unused: branch("feat/nouveau"),
+    commit: COMMIT,
+    freeDestinations: [
+      folder(`${PROJECTS}/canopee-feat-x`),
+      folder(`${PROJECTS}/canopee-2`),
+    ],
+    occupiedDestination: folder(PROJECTS),
+  }
+})
+
+describe("TauriWorktrees", () => {
+  it("sends the repository, the destination and the start to add_worktree", async () => {
+    const calls = rustAnswers({
+      path: `${PROJECTS}/wt`,
+      name: "wt",
+      head: { kind: "branch", name: "feat/y" },
+    })
+
+    await new TauriWorktrees().add({
+      repository: repositoryPath(REPOSITORY),
+      destination: folder(`${PROJECTS}/wt`),
+      start: { kind: "new-branch", branch: branch("feat/y"), commit: COMMIT },
+    })
+
+    expect(calls).toEqual([
+      {
+        command: "add_worktree",
+        args: {
+          path: REPOSITORY,
+          destination: `${PROJECTS}/wt`,
+          start: { kind: "new-branch", branch: "feat/y", commit: COMMIT },
+        },
+      },
+    ])
+  })
+
+  it.each([
+    ["invalid-branch-name", "invalid-branch-name"],
+    ["not-found", "start-missing"],
+  ] as const)(
+    "returns a refusal of %s as %s, with git's words",
+    async (rust, kind) => {
+      rustAnswers({ kind: rust, message: "x", details: "fatal: x" }, true)
+
+      expect(
+        await new TauriWorktrees().add({
+          repository: repositoryPath(REPOSITORY),
+          destination: folder(`${PROJECTS}/wt`),
+          start: { kind: "detached", commit: COMMIT },
+        })
+      ).toEqual({ ok: false, error: { kind, details: "fatal: x" } })
+    }
+  )
+
+  it("throws an add that failed otherwise, keeping git's words", async () => {
+    rustAnswers({ kind: "failed", message: "x", details: "fatal: y" }, true)
+
+    await expect(
+      new TauriWorktrees().add({
+        repository: repositoryPath(REPOSITORY),
+        destination: folder(`${PROJECTS}/wt`),
+        start: { kind: "detached", commit: COMMIT },
+      })
+    ).rejects.toMatchObject({ kind: "failed", details: "fatal: y" })
+  })
+
+  it("throws invalid-response for a malformed list", async () => {
+    rustAnswers([{ path: REPOSITORY, branch: 7 }])
+
+    await expect(
+      new TauriWorktrees().list(repositoryPath(REPOSITORY))
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+  })
+
+  it("throws invalid-response for a work tree with a relative path", async () => {
+    rustAnswers([{ path: "canopee", branch: null }])
+
+    await expect(
+      new TauriWorktrees().list(repositoryPath(REPOSITORY))
+    ).rejects.toMatchObject({ kind: "invalid-response" })
+  })
+
+  it("throws invalid-response for a malformed added repository", async () => {
+    rustAnswers({ path: `${PROJECTS}/wt`, name: 7, head: null })
+
+    await expect(
+      new TauriWorktrees().add({
+        repository: repositoryPath(REPOSITORY),
+        destination: folder(`${PROJECTS}/wt`),
+        start: { kind: "detached", commit: COMMIT },
+      })
+    ).rejects.toMatchObject({ kind: "invalid-response" })
+  })
+
+  it("throws git-missing when the list cannot run git", async () => {
+    rustAnswers({ kind: "git-missing", message: "no git", details: null }, true)
+
+    await expect(
+      new TauriWorktrees().list(repositoryPath(REPOSITORY))
+    ).rejects.toMatchObject({ kind: "git-missing" })
+  })
+})

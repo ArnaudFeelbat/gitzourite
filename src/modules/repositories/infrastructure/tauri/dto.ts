@@ -13,6 +13,14 @@ export const repositoryDto = z.object({
 
 export type RepositoryDto = z.infer<typeof repositoryDto>
 
+/** `Worktree` in src-tauri/src/git/worktree.rs. */
+export const worktreeDto = z.object({
+  path: z.string(),
+  branch: z.string().nullable(),
+})
+
+export type WorktreeDto = z.infer<typeof worktreeDto>
+
 /** What the folder picker answers: a path, or null when cancelled. */
 export const folderChoiceDto = z.string().nullable()
 

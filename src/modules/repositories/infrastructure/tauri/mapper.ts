@@ -1,15 +1,31 @@
+import { parseBranchName } from "@/shared/domain"
+
 import { parseRepositoryPath } from "../../domain/path"
 import type { KnownRepository, Repository } from "../../domain/repository"
+import type { Worktree } from "../../domain/worktree"
 import {
   createWorkspace,
   type RepositoryWorkspace,
 } from "../../domain/workspace"
-import type { RepositoryDto, WorkspaceDto } from "./dto"
+import type { RepositoryDto, WorkspaceDto, WorktreeDto } from "./dto"
 
 /** The repository Rust described, or null when its path is not absolute. */
 export function repositoryFromDto(dto: RepositoryDto): Repository | null {
   const path = parseRepositoryPath(dto.path)
   return path === null ? null : { path, name: dto.name, head: dto.head }
+}
+
+/**
+ * The work tree git listed, or null when its path is not absolute or its
+ * branch's name is not one git accepts.
+ */
+export function worktreeFromDto(dto: WorktreeDto): Worktree | null {
+  const path = parseRepositoryPath(dto.path)
+  const branch = dto.branch === null ? null : parseBranchName(dto.branch)
+  if (path === null || (dto.branch !== null && branch === null)) {
+    return null
+  }
+  return { path, branch }
 }
 
 function knownRepositoriesFrom(

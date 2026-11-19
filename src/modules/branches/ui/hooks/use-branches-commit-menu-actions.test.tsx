@@ -69,6 +69,7 @@ describe("The branches' entries in a commit's menu", () => {
         .getAllByRole("menuitem")
         .map((item) => item.getAttribute("aria-label"))
     ).toEqual([
+      "Créer un worktree depuis",
       "Créer une branche ici…",
       "Checkout ce commit",
       "Reset develop sur ce commit",

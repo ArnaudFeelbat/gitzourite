@@ -28,6 +28,7 @@ import {
 import { Input } from "@/shared/ui/components/ui/input"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
+import { branchNameProblemText } from "@/shared/ui/lib/branch-name-problem-text"
 
 import { branchNameProblem, parseBranchName } from "../../domain/branch-name"
 import type {
@@ -36,7 +37,6 @@ import type {
 } from "../../domain/operations"
 import type { CreateStart } from "../hooks/use-branch-actions"
 import type { DialogRequest, OnRepository } from "../hooks/use-dialog-request"
-import { branchNameProblemText } from "./branch-name-problem-text"
 import { GitDetails } from "./git-details"
 import { toastGatewayError } from "./outcome-toasts"
 
@@ -151,6 +151,7 @@ function CreateBranchForm({
   onSubmit,
 }: CreateBranchFormProps) {
   const { t } = useTranslation("branches")
+  const { t: tCommon } = useTranslation("common")
   const nameId = useId()
   const switchId = useId()
   const [name, setName] = useState("")
@@ -194,7 +195,9 @@ function CreateBranchForm({
             {shownProblem === null ? (
               <FieldDescription>{t("create.nameHint")}</FieldDescription>
             ) : (
-              <FieldError>{branchNameProblemText(shownProblem, t)}</FieldError>
+              <FieldError>
+                {branchNameProblemText(shownProblem, tCommon)}
+              </FieldError>
             )}
           </Field>
           <Field orientation="horizontal">

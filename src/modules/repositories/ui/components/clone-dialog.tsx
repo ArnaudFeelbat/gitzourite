@@ -1,21 +1,10 @@
 import { useMutation } from "@tanstack/react-query"
-import { ChevronRightIcon, CircleAlertIcon } from "lucide-react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
 import { assertNever } from "@/shared/domain"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/shared/ui/components/ui/alert"
 import { Button } from "@/shared/ui/components/ui/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/ui/components/ui/collapsible"
 import {
   Dialog,
   DialogContent,
@@ -46,6 +35,7 @@ import type { CloneFailure } from "../../application/ports/repository-locator"
 import { parseCloneUrl } from "../../domain/clone-url"
 import { useCloneForm } from "../hooks/use-clone-form"
 import { toastGatewayError, useCloneRepository } from "../hooks/use-workspace"
+import { GitProblem } from "./git-problem"
 
 interface CloneDialogProps {
   readonly open: boolean
@@ -203,7 +193,7 @@ function CloneForm({ clone, onCancel }: CloneFormProps) {
         </p>
       )}
       {failure !== null && (
-        <CloneProblem
+        <GitProblem
           title={t(cloneFailureKey(failure.kind), {
             path: clone.variables?.destination ?? "",
           })}
@@ -211,7 +201,7 @@ function CloneForm({ clone, onCancel }: CloneFormProps) {
         />
       )}
       {clone.error !== null && (
-        <CloneProblem
+        <GitProblem
           title={t(gatewayErrorTextKey(clone.error.kind), { ns: "common" })}
           details={clone.error.details}
         />
@@ -247,43 +237,4 @@ function cloneFailureKey(kind: CloneFailure["kind"]) {
     default:
       return assertNever(kind)
   }
-}
-
-interface CloneProblemProps {
-  readonly title: string
-  /** Git's own words, for whoever needs them. */
-  readonly details: string | null
-}
-
-function CloneProblem({ title, details }: CloneProblemProps) {
-  const { t } = useTranslation("repositories")
-  return (
-    <Alert variant="destructive">
-      <CircleAlertIcon />
-      <AlertTitle className="whitespace-normal">{title}</AlertTitle>
-      {details !== null && (
-        <AlertDescription>
-          <Collapsible>
-            <CollapsibleTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="-ml-2 text-muted-foreground data-panel-open:[&>svg]:rotate-90"
-                />
-              }
-            >
-              <ChevronRightIcon className="transition-transform" />
-              {t("clone.details")}
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <pre className="mt-1 max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap text-foreground">
-                {details}
-              </pre>
-            </CollapsibleContent>
-          </Collapsible>
-        </AlertDescription>
-      )}
-    </Alert>
-  )
 }

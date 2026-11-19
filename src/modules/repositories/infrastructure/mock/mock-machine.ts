@@ -110,6 +110,7 @@ export const MOCK_FOLDER_CHOICES: Readonly<
     MOCK_DOCUMENTS,
   ],
   "clone-destination": [MOCK_PROJECTS],
+  "worktree-destination": [MOCK_PROJECTS],
 }
 
 /** The workspace `pnpm dev` starts with: no tab, a few recents, one gone. */

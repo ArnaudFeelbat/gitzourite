@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { repositoryFromDto, workspaceFromDto, workspaceToDto } from "./mapper"
+import {
+  repositoryFromDto,
+  workspaceFromDto,
+  workspaceToDto,
+  worktreeFromDto,
+} from "./mapper"
 
 describe("repositoryFromDto", () => {
   it("keeps what Rust described", () => {
@@ -56,5 +61,23 @@ describe("workspaceFromDto", () => {
       activePath: "/a/lanterne",
       recents: [],
     })
+  })
+})
+
+describe("worktreeFromDto", () => {
+  it("keeps a work tree on a branch, and a detached one", () => {
+    expect(worktreeFromDto({ path: "/a/canopee", branch: "feat/x" })).toEqual({
+      path: "/a/canopee",
+      branch: "feat/x",
+    })
+    expect(worktreeFromDto({ path: "/a/canopee-2", branch: null })).toEqual({
+      path: "/a/canopee-2",
+      branch: null,
+    })
+  })
+
+  it("refuses a relative path, or a branch name git would refuse", () => {
+    expect(worktreeFromDto({ path: "canopee", branch: null })).toBeNull()
+    expect(worktreeFromDto({ path: "/a/canopee", branch: "a..b" })).toBeNull()
   })
 })

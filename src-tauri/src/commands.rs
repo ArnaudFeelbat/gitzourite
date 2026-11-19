@@ -33,6 +33,7 @@ use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
 use crate::git::tracking::{self, UpstreamTarget};
+use crate::git::worktree::{self, Worktree, WorktreeStart};
 use crate::github::error::{GitHubError, GitHubErrorKind};
 use crate::github::keychain::Keychain;
 use crate::github::token::{self, GitHubToken};
@@ -61,6 +62,32 @@ pub async fn inspect_repository(path: String) -> Result<Repository, GitError> {
 pub async fn clone_repository(url: String, destination: String) -> Result<Repository, GitError> {
     off_main_thread(move || repository::clone(&Git::locate()?, &url, &PathBuf::from(destination)))
         .await
+}
+
+/// Every work tree of the repository at `path`, the main one first.
+#[tauri::command]
+pub async fn list_worktrees(path: String) -> Result<Vec<Worktree>, GitError> {
+    off_main_thread(move || worktree::list(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Adds a work tree of the repository at `path` in `destination`, an
+/// absolute path that does not exist yet or is an empty folder, checking
+/// out `start`; answers the new work tree as a repository to open.
+#[tauri::command]
+pub async fn add_worktree(
+    path: String,
+    destination: String,
+    start: WorktreeStart,
+) -> Result<Repository, GitError> {
+    off_main_thread(move || {
+        worktree::add(
+            &Git::locate()?,
+            &PathBuf::from(path),
+            &PathBuf::from(destination),
+            &start,
+        )
+    })
+    .await
 }
 
 /// The page of the history of the repository at `path` that starts `skip`

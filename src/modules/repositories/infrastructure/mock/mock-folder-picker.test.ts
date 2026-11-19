@@ -10,6 +10,7 @@ describeFolderPickerContract((answer) => {
   return new MockFolderPicker({
     "open-repository": [folder],
     "clone-destination": [folder],
+    "worktree-destination": [folder],
   })
 })
 

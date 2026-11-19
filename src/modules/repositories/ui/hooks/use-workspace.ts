@@ -12,14 +12,17 @@ import { toast } from "sonner"
 import { useContainer } from "@/composition/container-context"
 import type { GatewayError } from "@/shared/application"
 import { succeed, type Result } from "@/shared/domain"
+import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import type {
   CloneFailure,
   CloneRequest,
 } from "../../application/ports/repository-locator"
+import type { WorktreeFailure } from "../../application/ports/worktrees"
 import {
   cloneRepository,
+  createWorktree,
   openRepository,
   restoreWorkspace,
   type Opened,
@@ -38,6 +41,7 @@ import {
   forgetRecent,
   type RepositoryWorkspace,
 } from "../../domain/workspace"
+import type { WorktreeRequest } from "../../domain/worktree"
 import { repositoriesKeys } from "./query-keys"
 
 function useWorkspacePorts(): WorkspacePorts {
@@ -243,6 +247,40 @@ export function useCloneRepository(onOpened: () => void) {
       if (outcome.ok) {
         showOpened(outcome.value)
         onOpened()
+      }
+    },
+  })
+}
+
+/**
+ * Adds a work tree, then opens it in a tab and shows it. An expected
+ * refusal comes back as the mutation's data, for the dialog to explain;
+ * any other failure is its error. The repository it is linked to is read
+ * again: a new branch shows in its graph, and a branch now checked out in
+ * the new work tree can no longer be added again.
+ */
+export function useCreateWorktree(onCreated: (opened: Opened) => void) {
+  const { repositories } = useContainer()
+  const ports = useWorkspacePorts()
+  const queryClient = useQueryClient()
+  const showOpened = useShowOpened()
+  const reload = useReloadRepository()
+  return useMutation({
+    mutationFn: (
+      request: WorktreeRequest
+    ): Promise<Result<Opened, WorktreeFailure>> =>
+      createWorktree(
+        ports,
+        repositories.worktrees,
+        currentWorkspace(queryClient),
+        request
+      ),
+    onSuccess: (outcome) => {
+      if (outcome.ok) {
+        // Before the new tab shows: what reloads is the repository shown.
+        void reload()
+        showOpened(outcome.value)
+        onCreated(outcome.value)
       }
     },
   })
