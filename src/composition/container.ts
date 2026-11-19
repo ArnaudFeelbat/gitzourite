@@ -14,6 +14,11 @@ import {
   type IntegrationServices,
 } from "@/modules/integration/composition"
 import {
+  createPullRequestServices,
+  type PullRequestOverrides,
+  type PullRequestServices,
+} from "@/modules/pull-requests/composition"
+import {
   createWorkingCopyServices,
   type WorkingCopyOverrides,
   type WorkingCopyServices,
@@ -44,6 +49,7 @@ export interface Container {
   readonly branches: BranchServices
   readonly workingCopy: WorkingCopyServices
   readonly integration: IntegrationServices
+  readonly pullRequests: PullRequestServices
 }
 
 /** Lets a test replace any adapter. */
@@ -53,6 +59,7 @@ export interface ContainerOverrides {
   readonly branches?: BranchOverrides
   readonly workingCopy?: WorkingCopyOverrides
   readonly integration?: IntegrationOverrides
+  readonly pullRequests?: PullRequestOverrides
 }
 
 export function createContainer(
@@ -80,6 +87,11 @@ export function createContainer(
     integration: createIntegrationServices(
       config,
       overrides.integration,
+      mocks
+    ),
+    pullRequests: createPullRequestServices(
+      config,
+      overrides.pullRequests,
       mocks
     ),
   }

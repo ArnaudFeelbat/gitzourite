@@ -4,7 +4,10 @@ import { z } from "zod"
 import { GatewayError, type GatewayErrorKind } from "@/shared/application"
 import { assertNever, fail, succeed, type Result } from "@/shared/domain"
 
-/** The kinds src-tauri/src/git/error.rs serializes, one for one. */
+/**
+ * The kinds src-tauri/src/git/error.rs and src-tauri/src/github/error.rs
+ * serialize, one for one (`failed` is in both).
+ */
 const COMMAND_FAILURE_KINDS = [
   "not-a-repository",
   "git-missing",
@@ -30,6 +33,8 @@ const COMMAND_FAILURE_KINDS = [
   "operation-in-progress",
   "no-upstream",
   "no-operation",
+  "invalid-token",
+  "keychain-failed",
   "failed",
 ] as const
 
@@ -121,12 +126,16 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
     case "no-operation":
       return "conflict"
     case "hook-failed":
+    case "invalid-token":
       return "rejected"
     case "no-remote":
     case "no-upstream":
       return "not-found"
+    // keychain-failed: a locked Keychain, or access denied; its own words
+    // say which.
     case "invalid-branch-name":
     case "identity-unknown":
+    case "keychain-failed":
     case "failed":
       return "failed"
     default:

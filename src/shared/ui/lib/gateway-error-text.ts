@@ -19,6 +19,8 @@ export function gatewayErrorTextKey(kind: GatewayErrorKind): ParseKeys {
       return "gatewayError.rejected"
     case "unauthorized":
       return "gatewayError.unauthorized"
+    case "rate-limited":
+      return "gatewayError.rateLimited"
     case "invalid-response":
       return "gatewayError.invalidResponse"
     case "git-missing":

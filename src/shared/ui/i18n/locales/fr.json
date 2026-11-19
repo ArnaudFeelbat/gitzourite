@@ -5,6 +5,7 @@
     "conflict": "L’état du dépôt empêche cette opération pour le moment.",
     "rejected": "L’opération a été refusée.",
     "unauthorized": "Vos identifiants sont absents ou refusés.",
+    "rateLimited": "GitHub limite le nombre de requêtes. Réessayez dans quelques minutes.",
     "invalidResponse": "Une réponse illisible est arrivée. Signalez-le si cela se reproduit.",
     "gitMissing": "Git est introuvable. Installez-le, puis relancez GitZourite.",
     "failed": "Git a échoué. Les détails disent pourquoi."

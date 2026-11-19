@@ -5,6 +5,7 @@
     "conflict": "The repository's state prevents this operation for now.",
     "rejected": "The operation was refused.",
     "unauthorized": "Your credentials are missing or were refused.",
+    "rateLimited": "GitHub is limiting requests. Try again in a few minutes.",
     "invalidResponse": "An unreadable answer arrived. Report it if this happens again.",
     "gitMissing": "Git cannot be found. Install it, then restart GitZourite.",
     "failed": "Git failed. The details say why."

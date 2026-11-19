@@ -6,6 +6,8 @@
  * - `conflict`: the repository's state forbids the operation for now.
  * - `rejected`: the other side refused it (a push, a protected branch).
  * - `unauthorized`: credentials are missing or refused.
+ * - `rate-limited`: the other side (GitHub) refuses more calls for a while;
+ *   trying again later will work.
  * - `invalid-response`: an answer arrived that the adapter could not parse.
  * - `git-missing`: no `git` executable to run.
  * - `failed`: git ran and failed for a reason only its own output explains.
@@ -16,6 +18,7 @@ export const GATEWAY_ERROR_KINDS = [
   "conflict",
   "rejected",
   "unauthorized",
+  "rate-limited",
   "invalid-response",
   "git-missing",
   "failed",
