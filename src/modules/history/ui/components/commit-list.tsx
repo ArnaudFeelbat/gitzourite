@@ -31,7 +31,7 @@ import {
   type CommitSummary,
 } from "../../domain/commit"
 import type { GraphLayout } from "../../domain/lane-layout"
-import type { RefLabel } from "../../domain/refs"
+import type { RefTip } from "../../domain/refs"
 import {
   isSelected,
   rangeSelection,
@@ -41,8 +41,8 @@ import {
 } from "../../domain/selection"
 import { useFormatDate } from "../hooks/use-format-date"
 import { GraphCell, PinnedCell } from "./graph-cell"
-import { ROW_HEIGHT } from "./graph-geometry"
-import { RefBadges } from "./ref-badges"
+import { ROW_HEIGHT, laneColour } from "./graph-geometry"
+import { REF_COLUMN_WIDTH, RefColumn } from "./ref-column"
 import { TruncatedText } from "@/shared/ui/components/truncated-text"
 
 /** Rows drawn beyond the visible ones, so a fast scroll shows no gap. */
@@ -50,7 +50,7 @@ const OVERSCAN = 12
 /** How close to the last loaded row the next page is asked for. */
 const PREFETCH_ROWS = 40
 
-const NO_LABELS: readonly RefLabel[] = []
+const NO_TIPS: readonly RefTip[] = []
 const NO_PINNED_ROWS: readonly GraphPinnedRow[] = []
 
 /**
@@ -118,7 +118,7 @@ interface CommitListProps {
   readonly commits: readonly CommitSummary[]
   /** Null for a search's flat list. */
   readonly layout: GraphLayout | null
-  readonly labels: ReadonlyMap<CommitSha, readonly RefLabel[]>
+  readonly tips: ReadonlyMap<CommitSha, readonly RefTip[]>
   readonly selected: CommitSha | null
   readonly onSelect: (sha: CommitSha) => void
   /**
@@ -152,7 +152,7 @@ interface CommitListProps {
 export function CommitList({
   commits,
   layout,
-  labels,
+  tips,
   selected,
   onSelect,
   focusRequest,
@@ -499,14 +499,17 @@ export function CommitList({
                     scroller.current?.focus()
                   }}
                   className={cn(
-                    "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 pl-1 text-sm hover:bg-muted/60",
+                    "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 text-sm hover:bg-muted/60",
                     isPinnedSelected && "bg-primary/10 hover:bg-primary/15"
                   )}
                 >
-                  <PinnedCell
-                    column={pinnedColumn}
-                    columns={layout?.columns ?? 1}
-                  />
+                  <span className="flex h-full shrink-0 items-center">
+                    <span className={cn("shrink-0", REF_COLUMN_WIDTH)} />
+                    <PinnedCell
+                      column={pinnedColumn}
+                      columns={layout?.columns ?? 1}
+                    />
+                  </span>
                   <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                     <span className="shrink-0 font-mono text-muted-foreground">
                       {pinned.title}
@@ -541,6 +544,9 @@ export function CommitList({
             }
             const commitSelected =
               selection !== null && isSelected(selection, commit.sha)
+            const commitTips = tips.get(commit.sha) ?? NO_TIPS
+            const graphRow = layout?.rows[item.index - pinnedCount] ?? null
+            const colour = laneColour(graphRow?.colour ?? 0)
             return (
               <div
                 key={commit.sha}
@@ -556,18 +562,21 @@ export function CommitList({
                   scroller.current?.focus()
                 }}
                 className={cn(
-                  "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 pl-1 text-sm hover:bg-muted/60",
+                  "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 text-sm hover:bg-muted/60",
                   commitSelected && "bg-primary/10 hover:bg-primary/15"
                 )}
               >
-                <GraphCell
-                  row={layout?.rows[item.index - pinnedCount] ?? null}
-                  columns={layout?.columns ?? 1}
-                  isMerge={commit.parents.length > 1}
-                />
-                {/* Clipped, so long labels never run over the next column. */}
-                <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                  <RefBadges labels={labels.get(commit.sha) ?? NO_LABELS} />
+                {/* No gap: the label's line runs on into the graph. */}
+                <span className="flex h-full shrink-0 items-center">
+                  <RefColumn tips={commitTips} colour={colour} />
+                  <GraphCell
+                    row={graphRow}
+                    columns={layout?.columns ?? 1}
+                    isMerge={commit.parents.length > 1}
+                    tipLine={commitTips.length > 0}
+                  />
+                </span>
+                <span className="flex min-w-0 flex-1 items-center overflow-hidden">
                   <TruncatedText text={commit.subject} />
                 </span>
                 <TruncatedText

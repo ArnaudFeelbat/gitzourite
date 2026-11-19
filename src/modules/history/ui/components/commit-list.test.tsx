@@ -74,7 +74,7 @@ describe("CommitList", () => {
       <CommitList
         commits={COMMITS}
         layout={null}
-        labels={new Map()}
+        tips={new Map()}
         selected={sha(1)}
         onSelect={onSelect}
         focusRequest={null}
@@ -96,7 +96,7 @@ describe("CommitList", () => {
     const props = {
       commits: COMMITS,
       layout: null,
-      labels: new Map(),
+      tips: new Map(),
       onSelect,
       focusRequest: null,
       nextPage: NO_NEXT_PAGE,
@@ -118,7 +118,7 @@ describe("CommitList", () => {
     const props = {
       commits: COMMITS,
       layout: null,
-      labels: new Map(),
+      tips: new Map(),
       onSelect,
       focusRequest: null,
       nextPage: NO_NEXT_PAGE,
@@ -141,7 +141,7 @@ describe("CommitList", () => {
     const props = {
       commits: COMMITS,
       layout: null,
-      labels: new Map(),
+      tips: new Map(),
       onSelect,
       focusRequest: null,
       nextPage: NO_NEXT_PAGE,
@@ -162,7 +162,7 @@ describe("CommitList", () => {
       <CommitList
         commits={COMMITS}
         layout={null}
-        labels={new Map()}
+        tips={new Map()}
         selected={null}
         onSelect={vi.fn()}
         focusRequest={null}
@@ -186,7 +186,7 @@ describe("CommitList", () => {
     const props = {
       commits: COMMITS,
       layout: null,
-      labels: new Map(),
+      tips: new Map(),
       onSelect,
       focusRequest: null,
       nextPage: NO_NEXT_PAGE,
@@ -212,7 +212,7 @@ describe("CommitList", () => {
       <CommitList
         commits={COMMITS}
         layout={null}
-        labels={new Map()}
+        tips={new Map()}
         selected={sha(2)}
         onSelect={vi.fn()}
         focusRequest={null}
@@ -247,7 +247,7 @@ function row(digit: number): HTMLElement {
 const LIST_PROPS = {
   commits: COMMITS,
   layout: null,
-  labels: new Map(),
+  tips: new Map(),
   focusRequest: null,
   nextPage: NO_NEXT_PAGE,
 }
@@ -440,5 +440,43 @@ describe("CommitList's context menu", () => {
     fireEvent.contextMenu(row(1))
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+  })
+})
+
+describe("CommitList's ref column", () => {
+  it("shows a branch once, here and on its remote, and folds the other tips", () => {
+    giveElementsASize()
+    render(
+      <CommitList
+        {...LIST_PROPS}
+        tips={
+          new Map([
+            [
+              sha(1),
+              [
+                {
+                  kind: "branch",
+                  name: "main",
+                  isHead: true,
+                  local: true,
+                  remotes: ["origin/main"],
+                },
+                { kind: "tag", name: "v1.0" },
+              ],
+            ],
+          ])
+        }
+        selected={null}
+        onSelect={vi.fn()}
+      />
+    )
+    const first = row(1)
+
+    expect(within(first).getAllByText("main")).toHaveLength(1)
+    expect(first).toHaveTextContent("HEAD sur la branche main")
+    expect(first).toHaveTextContent("Branche distante origin/main")
+    expect(within(first).getByText("+1")).toBeInTheDocument()
+    expect(first).toHaveTextContent("Tag v1.0")
+    expect(row(2)).not.toHaveTextContent("main")
   })
 })

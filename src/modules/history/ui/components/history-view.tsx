@@ -29,7 +29,7 @@ import {
   type HistoryQuery,
 } from "../../domain/history-query"
 import { layoutGraph } from "../../domain/lane-layout"
-import { labelsByCommit, type RefLabel } from "../../domain/refs"
+import { tipsByCommit, type RefTip } from "../../domain/refs"
 import {
   useHistoryPages,
   useInvalidateHistory,
@@ -240,11 +240,11 @@ function LoadedHistory({
   const headIndex = commits.findIndex(({ sha }) => sha === headSha)
   // The pinned rows stand above HEAD's lane, when HEAD is loaded.
   const pinnedColumn = layout?.rows[headIndex]?.column ?? 0
-  const labels = useMemo(
+  const tips = useMemo(
     () =>
       refs.data === undefined
-        ? new Map<CommitSha, readonly RefLabel[]>()
-        : labelsByCommit(refs.data, query),
+        ? new Map<CommitSha, readonly RefTip[]>()
+        : tipsByCommit(refs.data, query),
     [refs.data, query]
   )
   return (
@@ -273,7 +273,7 @@ function LoadedHistory({
       <CommitList
         commits={commits}
         layout={layout}
-        labels={labels}
+        tips={tips}
         selected={selected}
         onSelect={onSelect}
         pinnedRows={pinnedRows}

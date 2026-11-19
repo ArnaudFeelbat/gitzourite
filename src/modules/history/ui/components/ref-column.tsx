@@ -1,0 +1,180 @@
+import {
+  CheckIcon,
+  CloudIcon,
+  GitCommitHorizontalIcon,
+  LaptopIcon,
+  TagIcon,
+} from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { assertNever } from "@/shared/domain"
+import { cn } from "@/shared/ui/lib/utils"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/ui/components/ui/tooltip"
+
+import type { RefTip } from "../../domain/refs"
+
+/**
+ * The column's width. Every row keeps it, labelled or not, so the graph
+ * stays in line.
+ */
+export const REF_COLUMN_WIDTH = "w-32 @2xl:w-44"
+
+/** What a tip is, whole: the tooltip and what a screen reader says. */
+function useTipDescriptions(): (tip: RefTip) => readonly string[] {
+  const { t } = useTranslation("history")
+  return (tip) => {
+    switch (tip.kind) {
+      case "branch": {
+        const here = tip.isHead
+          ? [t("refs.headBranch", { name: tip.name })]
+          : tip.local
+            ? [t("refs.localBranch", { name: tip.name })]
+            : []
+        return [
+          ...here,
+          ...tip.remotes.map((name) => t("refs.remoteBranch", { name })),
+        ]
+      }
+      case "detached-head":
+        return [t("refs.detachedHead")]
+      case "tag":
+        return [t("refs.tag", { name: tip.name })]
+      default:
+        return assertNever(tip)
+    }
+  }
+}
+
+/** The tip's text and icons, as GitKraken draws them: a check for HEAD,
+ * then the name, then a laptop where it is local and a cloud where it is
+ * on a remote. */
+function TipFace({ tip }: { readonly tip: RefTip }) {
+  const { t } = useTranslation("history")
+  switch (tip.kind) {
+    case "branch":
+      return (
+        <>
+          {tip.isHead && <CheckIcon className="shrink-0" />}
+          <span className="truncate">{tip.name}</span>
+          {tip.local && <LaptopIcon className="shrink-0" />}
+          {tip.remotes.length > 0 && <CloudIcon className="shrink-0" />}
+        </>
+      )
+    case "detached-head":
+      return (
+        <>
+          <GitCommitHorizontalIcon className="shrink-0" />
+          <span className="truncate">{t("refs.head")}</span>
+        </>
+      )
+    case "tag":
+      return (
+        <>
+          <TagIcon className="shrink-0" />
+          <span className="truncate">{tip.name}</span>
+        </>
+      )
+    default:
+      return assertNever(tip)
+  }
+}
+
+function isHead(tip: RefTip): boolean {
+  return tip.kind === "detached-head" || (tip.kind === "branch" && tip.isHead)
+}
+
+interface RefColumnProps {
+  readonly tips: readonly RefTip[]
+  /** The commit's lane colour, which the label and its line take. */
+  readonly colour: string
+}
+
+/**
+ * A commit's branches and tags, left of the graph: the first tip, the rest
+ * folded into "+N", and a line running to the commit's node.
+ */
+export function RefColumn({ tips, colour }: RefColumnProps) {
+  const { t } = useTranslation("history")
+  const describe = useTipDescriptions()
+  const [first, ...folded] = tips
+  if (first === undefined) {
+    return <div className={cn("shrink-0", REF_COLUMN_WIDTH)} />
+  }
+  const descriptions = describe(first)
+  const foldedDescriptions = folded.flatMap(describe)
+  return (
+    <div
+      className={cn("flex h-full shrink-0 items-center pl-1", REF_COLUMN_WIDTH)}
+    >
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              style={{
+                borderColor: colour,
+                // HEAD's label stands out from the others, as GitKraken's.
+                backgroundColor: `color-mix(in oklch, ${colour} ${isHead(first) ? "45%" : "20%"}, transparent)`,
+              }}
+              className={cn(
+                "flex h-5 min-w-0 items-center gap-1 rounded-sm border px-1.5 text-xs [&_svg]:size-3",
+                isHead(first) && "font-medium"
+              )}
+            />
+          }
+        >
+          <span aria-hidden className="flex min-w-0 items-center gap-1">
+            <TipFace tip={first} />
+          </span>
+          {descriptions.map((description) => (
+            <span key={description} className="sr-only">
+              {description}
+            </span>
+          ))}
+        </TooltipTrigger>
+        <TooltipContent>
+          <ul>
+            {descriptions.map((description) => (
+              <li key={description}>{description}</li>
+            ))}
+          </ul>
+        </TooltipContent>
+      </Tooltip>
+      {folded.length > 0 && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span
+                style={{ borderColor: colour }}
+                className="ml-1 flex h-5 shrink-0 items-center rounded-sm border px-1 text-xs text-muted-foreground"
+              />
+            }
+          >
+            <span aria-hidden>{t("refs.more", { count: folded.length })}</span>
+            {foldedDescriptions.map((description) => (
+              <span key={description} className="sr-only">
+                {description}
+              </span>
+            ))}
+          </TooltipTrigger>
+          <TooltipContent>
+            <ul>
+              {foldedDescriptions.map((description) => (
+                <li key={description}>{description}</li>
+              ))}
+            </ul>
+          </TooltipContent>
+        </Tooltip>
+      )}
+      {/* Runs on into the graph's cell, up to the node. */}
+      <span
+        aria-hidden
+        style={{ backgroundColor: colour }}
+        className="h-0.5 min-w-2 flex-1"
+      />
+    </div>
+  )
+}

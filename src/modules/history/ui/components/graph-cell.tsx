@@ -31,13 +31,15 @@ interface GraphCellProps {
   readonly row: GraphRow | null
   readonly columns: number
   readonly isMerge: boolean
+  /** Whether a branch's label stands left of the row: its line runs to the node. */
+  readonly tipLine: boolean
 }
 
 /**
  * One row of the graph: the halves of the lanes that cross it, and the
  * commit's node. Decorative: the row's text says what the commit is.
  */
-export function GraphCell({ row, columns, isMerge }: GraphCellProps) {
+export function GraphCell({ row, columns, isMerge, tipLine }: GraphCellProps) {
   const width = Math.min(Math.max(columns, 1), MAX_VISIBLE_COLUMNS) * LANE_WIDTH
   const column = row?.column ?? 0
   const colour = laneColour(row?.colour ?? 0)
@@ -66,6 +68,13 @@ export function GraphCell({ row, columns, isMerge }: GraphCellProps) {
           fill="none"
         />
       ))}
+      {tipLine && (
+        <path
+          d={`M 0 ${MIDDLE} L ${x(column)} ${MIDDLE}`}
+          stroke={colour}
+          strokeWidth={LINE_WIDTH}
+        />
+      )}
       <circle
         cx={x(column)}
         cy={MIDDLE}
