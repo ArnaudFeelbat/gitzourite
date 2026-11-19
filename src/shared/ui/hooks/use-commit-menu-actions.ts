@@ -2,6 +2,24 @@ import { createContext, useContext } from "react"
 
 import type { MenuAction } from "../lib/menu-action"
 
+/** A local branch pointing at a commit of the menu. */
+interface CommitMenuLocalBranch {
+  readonly name: string
+  /** It is the branch checked out. */
+  readonly isHead: boolean
+  /** The remote branch it tracks; null when none, or when it is gone. */
+  readonly upstream: {
+    readonly remote: string
+    readonly name: string
+  } | null
+}
+
+/** A remote branch pointing at a commit of the menu: `origin`, `feat/x`. */
+interface CommitMenuRemoteBranch {
+  readonly remote: string
+  readonly name: string
+}
+
 /** A commit of the graph's selection, in plain strings. */
 interface CommitMenuCommit {
   /** The full id. */
@@ -11,7 +29,22 @@ interface CommitMenuCommit {
   /** The full ids of its parents, the first parent first. */
   readonly parents: readonly string[]
   readonly committedAt: Date
+  /** HEAD resolves to it, through a branch or detached. */
+  readonly isHead: boolean
+  /** The local branches pointing at it, in refname order. */
+  readonly localBranches: readonly CommitMenuLocalBranch[]
+  /** The remote branches the graph labels it with, in refname order. */
+  readonly remoteBranches: readonly CommitMenuRemoteBranch[]
 }
+
+/**
+ * What HEAD is on while the menu shows: a branch, a detached commit, or
+ * not known, as before the refs were read.
+ */
+export type CommitMenuHead =
+  | { readonly kind: "branch"; readonly name: string }
+  | { readonly kind: "detached" }
+  | { readonly kind: "unknown" }
 
 /**
  * The commits a graph's context menu was opened on, in plain strings:
@@ -20,6 +53,7 @@ interface CommitMenuCommit {
 export interface CommitMenuSubject {
   /** The selection, in the graph's order: newest first. Never empty. */
   readonly commits: readonly CommitMenuCommit[]
+  readonly head: CommitMenuHead
 }
 
 /** What every module adds to the menu of the commits selected. */

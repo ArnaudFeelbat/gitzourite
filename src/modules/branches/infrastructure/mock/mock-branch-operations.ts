@@ -8,6 +8,8 @@ import type {
 } from "@/shared/infrastructure/mock/mock-git-world"
 import type { MockUpstream } from "@/shared/infrastructure/mock/mock-git-types"
 
+import type { CommitSha } from "@/modules/history"
+
 import type { BranchOperations } from "../../application/ports/branch-operations"
 import type { BranchName } from "../../domain/branch-name"
 import type {
@@ -15,6 +17,7 @@ import type {
   CheckedOut,
   CheckoutFailure,
   CheckoutTarget,
+  CommitCheckoutFailure,
   CreateBranchFailure,
   CreateBranchRequest,
   DeleteBranchFailure,
@@ -29,13 +32,39 @@ import {
 /** Long enough for the running state of a checkout to be seen. */
 const MOCK_OPERATION_LATENCY = 250
 
-function overwriteDetails(): string {
+function overwriteDetails(
+  paths: readonly string[] = ["src/app/app-layout.tsx"]
+): string {
   return [
     "error: Your local changes to the following files would be overwritten by checkout:",
-    "\tsrc/app/app-layout.tsx",
+    ...paths.map((path) => `\t${path}`),
     "Please commit your changes or stash them before you switch branches.",
     "Aborting",
   ].join("\n")
+}
+
+/**
+ * The files with local changes, staged or not, that checking `sha` out
+ * would overwrite: in the mock, those the commit itself changed. Git
+ * compares whole trees; the commit's own files are enough to try it.
+ */
+function overwrittenBy(
+  repository: MockGitRepository,
+  sha: string
+): readonly string[] {
+  const changed = new Set(
+    repository.commit(sha)?.files.map(({ path }) => path) ?? []
+  )
+  const { staged, unstaged } = repository.workTree
+  return [
+    ...new Set(
+      [...staged, ...unstaged]
+        .filter(
+          ({ status, path }) => status !== "untracked" && changed.has(path)
+        )
+        .map(({ path }) => path)
+    ),
+  ].sort()
 }
 
 /** Whether switching to `name` would lose local changes, in the mock. */
@@ -76,6 +105,28 @@ export class MockBranchOperations implements BranchOperations {
     create?.()
     repository.setHead({ kind: "branch", name })
     return succeed({ branch: name, created: create !== undefined })
+  }
+
+  async checkoutCommit(
+    path: RepositoryPath,
+    sha: CommitSha
+  ): Promise<Result<CommitSha, CommitCheckoutFailure>> {
+    await this.#clock.sleep(this.#latency)
+    const repository = this.#world.repository(path)
+    if (repository.commit(sha) === undefined) {
+      throw new GatewayError("not-found", {
+        details: `fatal: no commit is named ${sha}`,
+      })
+    }
+    const overwritten = overwrittenBy(repository, sha)
+    if (overwritten.length > 0) {
+      return fail({
+        kind: "would-overwrite",
+        details: overwriteDetails(overwritten),
+      })
+    }
+    repository.setHead({ kind: "detached", sha })
+    return succeed(sha)
   }
 
   async create(

@@ -64,6 +64,11 @@ export function checkedOutFromDto(dto: CheckedOutDto): CheckedOut {
   return { branch: branchName(dto.branch), created: dto.created }
 }
 
+/** Throws MalformedAnswer for what is not a full commit id. */
+export function commitShaFromDto(dto: string): CommitSha {
+  return sha(dto)
+}
+
 export function pushedFromDto(dto: PushedDto): Pushed {
   return {
     remote: dto.remote,

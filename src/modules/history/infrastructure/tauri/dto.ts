@@ -36,11 +36,26 @@ export const repositoryRefsDto = z.object({
     z.object({ kind: z.literal("unborn"), branch: z.string() }),
   ]),
   refs: z.array(
-    z.object({
-      kind: z.enum(["local-branch", "remote-branch", "tag"]),
-      name: z.string(),
-      target: z.string(),
-    })
+    z.discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("local-branch"),
+        name: z.string(),
+        target: z.string(),
+        upstream: z.object({ remote: z.string(), name: z.string() }).nullable(),
+      }),
+      z.object({
+        kind: z.literal("remote-branch"),
+        name: z.string(),
+        target: z.string(),
+        remote: z.string(),
+        branch: z.string(),
+      }),
+      z.object({
+        kind: z.literal("tag"),
+        name: z.string(),
+        target: z.string(),
+      }),
+    ])
   ),
 })
 

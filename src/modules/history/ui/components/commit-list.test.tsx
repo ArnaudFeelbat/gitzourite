@@ -433,6 +433,99 @@ describe("CommitList's context menu", () => {
     ).toBeInTheDocument()
   })
 
+  it("tells the modules each commit's branches, and where HEAD is", async () => {
+    const actions = vi.fn<CommitMenuActions>(() => [
+      {
+        id: "test:look",
+        label: "Look",
+        icon: CherryIcon,
+        disabledReason: null,
+        run: vi.fn(),
+      },
+    ])
+    giveElementsASize()
+    render(
+      <CommitMenuActionsContext value={actions}>
+        <CommitList
+          {...LIST_PROPS}
+          branches={
+            new Map([
+              [
+                sha(2),
+                {
+                  local: [
+                    {
+                      name: "main",
+                      isHead: true,
+                      upstream: { remote: "origin", name: "main" },
+                    },
+                  ],
+                  remote: [{ remote: "origin", name: "main" }],
+                },
+              ],
+            ])
+          }
+          head={{ kind: "branch", name: "main", sha: sha(2) }}
+          selected={sha(2)}
+          onSelect={vi.fn()}
+        />
+      </CommitMenuActionsContext>
+    )
+
+    fireEvent.contextMenu(row(2))
+    await screen.findByRole("menu")
+
+    expect(actions).toHaveBeenLastCalledWith({
+      head: { kind: "branch", name: "main" },
+      commits: [
+        {
+          sha: sha(2),
+          subject: "Commit 2",
+          parents: [],
+          committedAt: COMMITS[1]?.committer.date,
+          isHead: true,
+          localBranches: [
+            {
+              name: "main",
+              isHead: true,
+              upstream: { remote: "origin", name: "main" },
+            },
+          ],
+          remoteBranches: [{ remote: "origin", name: "main" }],
+        },
+      ],
+    })
+  })
+
+  it("tells the modules HEAD is unknown before the refs are read", async () => {
+    const actions = vi.fn<CommitMenuActions>(() => [
+      {
+        id: "test:look",
+        label: "Look",
+        icon: CherryIcon,
+        disabledReason: null,
+        run: vi.fn(),
+      },
+    ])
+    renderWithMenu(actions, sha(1))
+
+    fireEvent.contextMenu(row(1))
+    await screen.findByRole("menu")
+
+    expect(actions).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        head: { kind: "unknown" },
+        commits: [
+          expect.objectContaining({
+            isHead: false,
+            localBranches: [],
+            remoteBranches: [],
+          }),
+        ],
+      })
+    )
+  })
+
   it("opens no menu when no module adds an entry", () => {
     giveElementsASize()
     render(<CommitList {...LIST_PROPS} selected={sha(1)} onSelect={vi.fn()} />)

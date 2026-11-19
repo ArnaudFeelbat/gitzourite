@@ -29,7 +29,12 @@ import {
   type HistoryQuery,
 } from "../../domain/history-query"
 import { layoutGraph } from "../../domain/lane-layout"
-import { tipsByCommit, type RefTip } from "../../domain/refs"
+import {
+  branchesByCommit,
+  tipsByCommit,
+  type BranchesAt,
+  type RefTip,
+} from "../../domain/refs"
 import {
   useHistoryPages,
   useInvalidateHistory,
@@ -247,6 +252,13 @@ function LoadedHistory({
         : tipsByCommit(refs.data, query),
     [refs.data, query]
   )
+  const branches = useMemo(
+    () =>
+      refs.data === undefined
+        ? new Map<CommitSha, BranchesAt>()
+        : branchesByCommit(refs.data, query),
+    [refs.data, query]
+  )
   return (
     <>
       {searching && (
@@ -274,6 +286,8 @@ function LoadedHistory({
         commits={commits}
         layout={layout}
         tips={tips}
+        branches={branches}
+        head={head ?? null}
         selected={selected}
         onSelect={onSelect}
         pinnedRows={pinnedRows}

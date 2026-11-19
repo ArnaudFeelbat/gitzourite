@@ -10,6 +10,7 @@ import { TauriBranchOperations } from "./tauri-branch-operations"
 
 const CANOPEE = fictionalRepository("canopee")
 const COMMIT = parseCommitSha("c".repeat(40))
+const OVERWRITING_COMMIT = parseCommitSha("d".repeat(40))
 
 function refusal(kind: string, details: string | null = `fatal: ${kind}`) {
   return tauriRejection({ kind, message: "git failed", details })
@@ -59,6 +60,13 @@ function fakeRust(): void {
     switch (command) {
       case "checkout_branch":
         return checkout(commandArgument(args, "target"))
+      case "checkout_commit":
+        return commandArgument(args, "sha") === OVERWRITING_COMMIT
+          ? refusal(
+              "would-overwrite",
+              "error: Your local changes to the following files would be overwritten by checkout"
+            )
+          : commandArgument(args, "sha")
       case "create_branch":
         return create(args)
       case "delete_branch":
@@ -75,7 +83,7 @@ afterEach(() => {
 
 describeBranchOperationsContract(() => {
   fakeRust()
-  if (COMMIT === null) throw new Error("fixture")
+  if (COMMIT === null || OVERWRITING_COMMIT === null) throw new Error("fixture")
   return {
     operations: new TauriBranchOperations(),
     repository: CANOPEE,
@@ -91,6 +99,7 @@ describeBranchOperationsContract(() => {
     newName: branch("feat/nouvelle"),
     overwritingNewName: branch("feat/conflit"),
     commit: COMMIT,
+    overwritingCommit: OVERWRITING_COMMIT,
     merged: branch("feat/merged"),
     unmerged: branch("feat/unmerged"),
     current: branch("develop"),
@@ -174,6 +183,35 @@ describe("TauriBranchOperations", () => {
         kind: "local",
         name: branch("main"),
       })
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+  })
+
+  it("sends the commit of a detached checkout as Rust reads it", async () => {
+    const calls: unknown[] = []
+    mockIPC((command, args) => {
+      calls.push({ command, args })
+      return "c".repeat(40)
+    })
+    if (COMMIT === null) throw new Error("fixture")
+
+    await new TauriBranchOperations().checkoutCommit(CANOPEE, COMMIT)
+
+    expect(calls).toEqual([
+      { command: "checkout_commit", args: { path: CANOPEE, sha: COMMIT } },
+    ])
+  })
+
+  it("throws invalid-response for a detached checkout answering no commit id", async () => {
+    mockIPC(() => "HEAD")
+    if (COMMIT === null) throw new Error("fixture")
+
+    await expect(
+      new TauriBranchOperations().checkoutCommit(CANOPEE, COMMIT)
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+
+    mockIPC(() => ({ sha: COMMIT }))
+    await expect(
+      new TauriBranchOperations().checkoutCommit(CANOPEE, COMMIT)
     ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
   })
 

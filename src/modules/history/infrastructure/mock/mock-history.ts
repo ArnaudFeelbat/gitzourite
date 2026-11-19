@@ -66,15 +66,23 @@ function headOf(head: MockHead, sha: string | null): HistoryHead {
 /** HEAD, then the branches and tags in refname order, as Rust reads them. */
 export function refsOf(repository: MockGitRepository): RepositoryRefs {
   const refs: GitRef[] = [
-    ...repository.localBranches.map(({ name, tip }): GitRef => ({
+    ...repository.localBranches.map(({ name, tip, upstream }): GitRef => ({
       kind: "local-branch",
       name,
       target: mockSha(tip),
+      // As Rust: an upstream whose remote branch is gone counts as none.
+      upstream:
+        upstream !== null &&
+        repository.remoteBranch(upstream.remote, upstream.name) !== undefined
+          ? upstream
+          : null,
     })),
     ...repository.remoteBranches.map(({ remote, name, tip }): GitRef => ({
       kind: "remote-branch",
       name: `${remote}/${name}`,
       target: mockSha(tip),
+      remote,
+      branch: name,
     })),
     ...repository.tags.map(({ name, target }): GitRef => ({
       kind: "tag",

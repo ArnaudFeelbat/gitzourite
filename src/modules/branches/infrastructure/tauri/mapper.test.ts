@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   branchListFromDto,
   checkedOutFromDto,
+  commitShaFromDto,
   MalformedAnswer,
   pushedFromDto,
 } from "./mapper"
@@ -76,5 +77,15 @@ describe("checkedOutFromDto and pushedFromDto", () => {
     expect(() => checkedOutFromDto({ branch: "-x", created: false })).toThrow(
       MalformedAnswer
     )
+  })
+})
+
+describe("commitShaFromDto", () => {
+  it("brands a full commit id", () => {
+    expect(commitShaFromDto(TIP)).toBe(TIP)
+  })
+
+  it("refuses what is not one", () => {
+    expect(() => commitShaFromDto("abc")).toThrow(MalformedAnswer)
   })
 })

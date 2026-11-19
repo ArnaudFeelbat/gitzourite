@@ -1,5 +1,7 @@
 import { createContext, useContext } from "react"
 
+import type { CommitSha } from "@/modules/history"
+
 import type { LocalBranch } from "../../domain/branch"
 import type { BranchName } from "../../domain/branch-name"
 import type { BranchStart, CheckoutTarget } from "../../domain/operations"
@@ -17,6 +19,9 @@ export interface CreateStart {
  */
 export interface BranchActions {
   readonly checkout: (target: CheckoutTarget) => void
+  /** Checks a commit out as a detached HEAD, on no branch. */
+  readonly checkoutCommit: (sha: CommitSha) => void
+  /** A checkout, of a branch or a commit, is running. */
   readonly checkingOut: boolean
   /** Opens the dialog that names the new branch. */
   readonly startCreate: (start: CreateStart) => void

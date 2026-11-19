@@ -30,6 +30,8 @@ export interface BranchOperationsFixture {
   readonly overwritingNewName: BranchName
   /** A commit of `repository`. */
   readonly commit: CommitSha
+  /** A commit of `repository` checking out which would overwrite changes. */
+  readonly overwritingCommit: CommitSha
   /** A branch merged into its upstream or HEAD. */
   readonly merged: BranchName
   /** A branch with commits nowhere else. */
@@ -90,6 +92,29 @@ export function describeBranchOperationsContract(
           kind: "local",
           name: overwriting,
         })
+      ).toMatchObject({
+        ok: false,
+        error: {
+          kind: "would-overwrite",
+          details: expect.stringContaining("would be overwritten") as unknown,
+        },
+      })
+    })
+
+    it("checks out a commit as a detached HEAD", async () => {
+      const { operations, repository, commit } = createFixture()
+
+      expect(await operations.checkoutCommit(repository, commit)).toEqual({
+        ok: true,
+        value: commit,
+      })
+    })
+
+    it("refuses to detach HEAD where local changes would be overwritten", async () => {
+      const { operations, repository, overwritingCommit } = createFixture()
+
+      expect(
+        await operations.checkoutCommit(repository, overwritingCommit)
       ).toMatchObject({
         ok: false,
         error: {

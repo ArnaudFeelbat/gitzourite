@@ -2,6 +2,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
+use super::branches;
 use super::commit;
 use super::error::{GitError, GitErrorKind};
 use super::runner::{Git, Reach};
@@ -11,10 +12,15 @@ const REMOTE_BRANCH_PREFIX: &str = "refs/remotes/";
 const TAG_PREFIX: &str = "refs/tags/";
 
 /// Per ref: its full name, the sha it names, the commit an annotated tag
-/// peels to (empty otherwise) and its type, and the ref it points to when
-/// it is symbolic. Ref names hold no NUL nor newline (`check-ref-format`).
-const REF_FORMAT: &str = "--format=%(refname)%00%(objectname)%00%(objecttype)%00%(*objectname)%00%(*objecttype)%00%(symref)";
-const REF_FIELDS: usize = 6;
+/// peels to (empty otherwise) and its type, the ref it points to when it is
+/// symbolic, then a local branch's upstream (empty for any other ref): the
+/// remote-tracking ref, the remote's name, the branch's name on the remote,
+/// and `gone` when the remote-tracking ref no longer exists. Ref names hold
+/// no NUL nor newline (`check-ref-format`).
+const REF_FORMAT: &str = "--format=%(refname)%00%(objectname)%00%(objecttype)%00%(*objectname)%00%(*objecttype)%00%(symref)%00%(upstream)%00%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream:track,nobracket)";
+const REF_FIELDS: usize = 10;
+/// What `%(upstream:track,nobracket)` says of an upstream pruned away.
+const UPSTREAM_GONE: &str = "gone";
 
 /// What HEAD points at, with the commit when there is one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -28,23 +34,51 @@ pub enum Head {
     Unborn { branch: String },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum RefKind {
+/// The remote branch a local branch tracks: `origin` and `feat/x`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RefUpstream {
+    /// The remote's name, or `.` when the upstream is a local branch.
+    pub remote: String,
+    /// The branch's name without the remote.
+    pub name: String,
+}
+
+/// A branch or tag the history graph labels a commit with. `target` is the
+/// commit it names; an annotated tag's own object is peeled away.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum Ref {
+    LocalBranch {
+        /// `main`, `feat/x`.
+        name: String,
+        target: String,
+        /// None when it tracks nothing, or when what it tracked is gone:
+        /// there is nothing left there to pull from or push to as is.
+        upstream: Option<RefUpstream>,
+    },
+    RemoteBranch {
+        /// The short name: `origin/feat/x`.
+        name: String,
+        target: String,
+        /// `origin`.
+        remote: String,
+        /// The branch's name on the remote: `feat/x`.
+        branch: String,
+    },
+    Tag {
+        /// `v1.0`.
+        name: String,
+        target: String,
+    },
+}
+
+/// The namespace a full ref name stands in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RefKind {
     LocalBranch,
     RemoteBranch,
     Tag,
-}
-
-/// A branch or tag the history graph labels a commit with.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Ref {
-    pub kind: RefKind,
-    /// The short name: `main`, `origin/main`, `v1.0`.
-    pub name: String,
-    /// The commit it names; an annotated tag's own object is peeled away.
-    pub target: String,
 }
 
 /// HEAD and every branch and tag.
@@ -59,6 +93,7 @@ pub struct RepositoryRefs {
 /// Symbolic refs (`origin/HEAD`) and tags of anything but a commit are left
 /// out: the graph has nothing to label with them.
 pub fn read(git: &Git, dir: &Path) -> Result<RepositoryRefs, GitError> {
+    let remotes = branches::remote_names(git, dir)?;
     let symbolic = git.output(dir, ["symbolic-ref", "-q", "HEAD"], Reach::Local)?;
     let sha = commit::verify(git, dir, "HEAD")?;
     let head = parse_head(symbolic.success.then_some(symbolic.stdout.as_str()), sha)?;
@@ -75,7 +110,7 @@ pub fn read(git: &Git, dir: &Path) -> Result<RepositoryRefs, GitError> {
     )?;
     Ok(RepositoryRefs {
         head,
-        refs: parse_refs(&stdout)?,
+        refs: parse_refs(&stdout, &remotes)?,
     })
 }
 
@@ -100,11 +135,24 @@ fn parse_head(symbolic: Option<&str>, sha: Option<String>) -> Result<Head, GitEr
     }
 }
 
-fn parse_refs(stdout: &str) -> Result<Vec<Ref>, GitError> {
+/// The refs of `REF_FORMAT`'s lines; `remotes` are the remotes' names, to
+/// split a remote branch's name where its remote's name ends.
+fn parse_refs(stdout: &str, remotes: &[String]) -> Result<Vec<Ref>, GitError> {
     let mut refs = Vec::new();
     for line in stdout.lines() {
         let fields: Vec<&str> = line.split('\0').collect();
-        let &[refname, sha, object_type, peeled_sha, peeled_type, symref] = fields.as_slice()
+        let &[
+            refname,
+            sha,
+            object_type,
+            peeled_sha,
+            peeled_type,
+            symref,
+            upstream,
+            upstream_remote,
+            remote_ref,
+            track,
+        ] = fields.as_slice()
         else {
             return Err(GitError::new(
                 GitErrorKind::Failed,
@@ -123,10 +171,31 @@ fn parse_refs(stdout: &str) -> Result<Vec<Ref>, GitError> {
         let Some((kind, name)) = short_name(refname) else {
             continue;
         };
-        refs.push(Ref {
-            kind,
-            name: name.to_owned(),
-            target: target.to_owned(),
+        let (name, target) = (name.to_owned(), target.to_owned());
+        refs.push(match kind {
+            RefKind::LocalBranch => Ref::LocalBranch {
+                name,
+                target,
+                upstream: (!upstream.is_empty() && track != UPSTREAM_GONE).then(|| RefUpstream {
+                    remote: upstream_remote.to_owned(),
+                    name: branches::upstream_branch_name(upstream, upstream_remote, remote_ref)
+                        .to_owned(),
+                }),
+            },
+            RefKind::RemoteBranch => {
+                // A ref whose name cannot be split has no branch to label.
+                let Some((remote, branch)) = branches::split_remote(&name, remotes) else {
+                    continue;
+                };
+                let (remote, branch) = (remote.to_owned(), branch.to_owned());
+                Ref::RemoteBranch {
+                    name,
+                    target,
+                    remote,
+                    branch,
+                }
+            }
+            RefKind::Tag => Ref::Tag { name, target },
         });
     }
     Ok(refs)
@@ -156,43 +225,98 @@ mod tests {
     const TAG_OBJECT: &str = "2222222222222222222222222222222222222222";
     const TREE: &str = "3333333333333333333333333333333333333333";
 
-    fn reference(kind: RefKind, name: &str, target: &str) -> Ref {
-        Ref {
-            kind,
+    /// No upstream: the four last fields of a ref line, empty.
+    const NO_UPSTREAM: &str = "\0\0\0";
+
+    fn local(name: &str, target: &str, upstream: Option<(&str, &str)>) -> Ref {
+        Ref::LocalBranch {
+            name: name.to_owned(),
+            target: target.to_owned(),
+            upstream: upstream.map(|(remote, name)| RefUpstream {
+                remote: remote.to_owned(),
+                name: name.to_owned(),
+            }),
+        }
+    }
+
+    fn remote(remote: &str, branch: &str, target: &str) -> Ref {
+        Ref::RemoteBranch {
+            name: format!("{remote}/{branch}"),
+            target: target.to_owned(),
+            remote: remote.to_owned(),
+            branch: branch.to_owned(),
+        }
+    }
+
+    fn tag(name: &str, target: &str) -> Ref {
+        Ref::Tag {
             name: name.to_owned(),
             target: target.to_owned(),
         }
     }
 
+    fn remotes(names: &[&str]) -> Vec<String> {
+        names.iter().map(|name| (*name).to_owned()).collect()
+    }
+
     #[test]
     fn parses_branches_and_tags_peeling_annotated_ones() {
         let stdout = format!(
-            "refs/heads/feat/x\0{COMMIT}\0commit\0\0\0\n\
-             refs/remotes/origin/HEAD\0{COMMIT}\0commit\0\0\0refs/remotes/origin/main\n\
-             refs/remotes/origin/main\0{COMMIT}\0commit\0\0\0\n\
-             refs/tags/annotated\0{TAG_OBJECT}\0tag\0{COMMIT}\0commit\0\n\
-             refs/tags/light\0{COMMIT}\0commit\0\0\0\n\
-             refs/tags/of-a-tree\0{TREE}\0tree\0\0\0\n\
-             refs/tags/annotated-tree\0{TAG_OBJECT}\0tag\0{TREE}\0tree\0\n"
+            "refs/heads/feat/x\0{COMMIT}\0commit\0\0\0{NO_UPSTREAM}\0\n\
+             refs/remotes/origin/HEAD\0{COMMIT}\0commit\0\0\0refs/remotes/origin/main{NO_UPSTREAM}\0\n\
+             refs/remotes/origin/main\0{COMMIT}\0commit\0\0\0{NO_UPSTREAM}\0\n\
+             refs/tags/annotated\0{TAG_OBJECT}\0tag\0{COMMIT}\0commit\0{NO_UPSTREAM}\0\n\
+             refs/tags/light\0{COMMIT}\0commit\0\0\0{NO_UPSTREAM}\0\n\
+             refs/tags/of-a-tree\0{TREE}\0tree\0\0\0{NO_UPSTREAM}\0\n\
+             refs/tags/annotated-tree\0{TAG_OBJECT}\0tag\0{TREE}\0tree\0{NO_UPSTREAM}\0\n"
         );
 
-        let refs = parse_refs(&stdout).unwrap();
+        let refs = parse_refs(&stdout, &remotes(&["origin"])).unwrap();
 
         assert_eq!(
             refs,
             [
-                reference(RefKind::LocalBranch, "feat/x", COMMIT),
-                reference(RefKind::RemoteBranch, "origin/main", COMMIT),
-                reference(RefKind::Tag, "annotated", COMMIT),
-                reference(RefKind::Tag, "light", COMMIT),
+                local("feat/x", COMMIT, None),
+                remote("origin", "main", COMMIT),
+                tag("annotated", COMMIT),
+                tag("light", COMMIT),
             ]
         );
     }
 
     #[test]
+    fn parses_upstreams_leaving_out_a_gone_one() {
+        let stdout = format!(
+            "refs/heads/main\0{COMMIT}\0commit\0\0\0\0refs/remotes/origin/main\0origin\0refs/heads/main\0ahead 1\n\
+             refs/heads/doomed\0{COMMIT}\0commit\0\0\0\0refs/remotes/origin/doomed\0origin\0refs/heads/doomed\0gone\n\
+             refs/heads/topic\0{COMMIT}\0commit\0\0\0\0refs/heads/main\0.\0refs/heads/main\0\n"
+        );
+
+        let refs = parse_refs(&stdout, &remotes(&["origin"])).unwrap();
+
+        assert_eq!(
+            refs,
+            [
+                local("main", COMMIT, Some(("origin", "main"))),
+                local("doomed", COMMIT, None),
+                local("topic", COMMIT, Some((".", "main"))),
+            ]
+        );
+    }
+
+    #[test]
+    fn splits_a_remote_branch_where_its_remote_name_ends() {
+        let stdout = format!("refs/remotes/team/a/feat/x\0{COMMIT}\0commit\0\0\0{NO_UPSTREAM}\0\n");
+
+        let refs = parse_refs(&stdout, &remotes(&["team", "team/a"])).unwrap();
+
+        assert_eq!(refs, [remote("team/a", "feat/x", COMMIT)]);
+    }
+
+    #[test]
     fn refuses_a_ref_line_with_missing_fields() {
         assert_eq!(
-            parse_refs("refs/heads/main\0abc\n").unwrap_err().kind,
+            parse_refs("refs/heads/main\0abc\n", &[]).unwrap_err().kind,
             GitErrorKind::Failed
         );
     }
@@ -231,14 +355,33 @@ mod tests {
                 name: "main".to_owned(),
                 sha: COMMIT.to_owned(),
             },
-            refs: vec![reference(RefKind::RemoteBranch, "origin/main", COMMIT)],
+            refs: vec![
+                local("main", COMMIT, Some(("origin", "main"))),
+                remote("origin", "main", COMMIT),
+                tag("v1", COMMIT),
+            ],
         };
 
         assert_eq!(
             serde_json::to_value(refs).unwrap(),
             serde_json::json!({
                 "head": { "kind": "branch", "name": "main", "sha": COMMIT },
-                "refs": [{ "kind": "remote-branch", "name": "origin/main", "target": COMMIT }],
+                "refs": [
+                    {
+                        "kind": "local-branch",
+                        "name": "main",
+                        "target": COMMIT,
+                        "upstream": { "remote": "origin", "name": "main" },
+                    },
+                    {
+                        "kind": "remote-branch",
+                        "name": "origin/main",
+                        "target": COMMIT,
+                        "remote": "origin",
+                        "branch": "main",
+                    },
+                    { "kind": "tag", "name": "v1", "target": COMMIT },
+                ],
             })
         );
     }
@@ -302,12 +445,12 @@ mod tests {
         assert_eq!(
             refs.refs,
             [
-                reference(RefKind::LocalBranch, "feat/x", &sha),
-                reference(RefKind::LocalBranch, "main", &sha),
-                reference(RefKind::RemoteBranch, "origin/main", &sha),
-                reference(RefKind::Tag, "light", &sha),
-                reference(RefKind::Tag, "v1", &sha),
-                reference(RefKind::Tag, "v1-again", &sha),
+                local("feat/x", &sha, None),
+                local("main", &sha, Some(("origin", "main"))),
+                remote("origin", "main", &sha),
+                tag("light", &sha),
+                tag("v1", &sha),
+                tag("v1-again", &sha),
             ]
         );
     }

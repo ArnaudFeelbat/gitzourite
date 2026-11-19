@@ -19,6 +19,7 @@ import {
 } from "@/shared/ui/components/ui/context-menu"
 import {
   useContributedCommitActions,
+  type CommitMenuHead,
   type CommitMenuSubject,
 } from "@/shared/ui/hooks/use-commit-menu-actions"
 import type { GraphPinnedRow } from "@/shared/ui/hooks/use-graph-pinned-rows"
@@ -31,7 +32,7 @@ import {
   type CommitSummary,
 } from "../../domain/commit"
 import type { GraphLayout } from "../../domain/lane-layout"
-import type { RefTip } from "../../domain/refs"
+import type { BranchesAt, HistoryHead, RefTip } from "../../domain/refs"
 import {
   isSelected,
   rangeSelection,
@@ -51,6 +52,8 @@ const OVERSCAN = 12
 const PREFETCH_ROWS = 40
 
 const NO_TIPS: readonly RefTip[] = []
+const NO_BRANCHES: BranchesAt = { local: [], remote: [] }
+const NO_BRANCHES_BY_COMMIT: ReadonlyMap<CommitSha, BranchesAt> = new Map()
 const NO_PINNED_ROWS: readonly GraphPinnedRow[] = []
 
 /**
@@ -95,15 +98,40 @@ function menuLabel(commits: readonly CommitSummary[], t: Translate): string {
     : t("graph.menuMany", { count: commits.length })
 }
 
-/** The commits of a menu, as other modules read them. */
-function menuSubjectOf(commits: readonly CommitSummary[]): CommitMenuSubject {
+/** HEAD as a menu tells other modules; unknown before the refs are read. */
+function menuHeadOf(head: HistoryHead | null): CommitMenuHead {
+  switch (head?.kind) {
+    case "branch":
+      return { kind: "branch", name: head.name }
+    case "detached":
+      return { kind: "detached" }
+    default:
+      // An unborn branch has no commit to open a menu on.
+      return { kind: "unknown" }
+  }
+}
+
+/** The commits of a menu, with their branches, as other modules read them. */
+function menuSubjectOf(
+  commits: readonly CommitSummary[],
+  branches: ReadonlyMap<CommitSha, BranchesAt>,
+  head: HistoryHead | null
+): CommitMenuSubject {
+  const headSha = head === null || head.kind === "unborn" ? null : head.sha
   return {
-    commits: commits.map(({ sha, subject, parents, committer }) => ({
-      sha,
-      subject,
-      parents,
-      committedAt: committer.date,
-    })),
+    commits: commits.map(({ sha, subject, parents, committer }) => {
+      const { local, remote } = branches.get(sha) ?? NO_BRANCHES
+      return {
+        sha,
+        subject,
+        parents,
+        committedAt: committer.date,
+        isHead: sha === headSha,
+        localBranches: local,
+        remoteBranches: remote,
+      }
+    }),
+    head: menuHeadOf(head),
   }
 }
 
@@ -119,6 +147,10 @@ interface CommitListProps {
   /** Null for a search's flat list. */
   readonly layout: GraphLayout | null
   readonly tips: ReadonlyMap<CommitSha, readonly RefTip[]>
+  /** The branches on each commit, for the menu; none while unread. */
+  readonly branches?: ReadonlyMap<CommitSha, BranchesAt>
+  /** What HEAD points at, for the menu; null while unread. */
+  readonly head?: HistoryHead | null
   readonly selected: CommitSha | null
   readonly onSelect: (sha: CommitSha) => void
   /**
@@ -153,6 +185,8 @@ export function CommitList({
   commits,
   layout,
   tips,
+  branches = NO_BRANCHES_BY_COMMIT,
+  head = null,
   selected,
   onSelect,
   focusRequest,
@@ -411,7 +445,9 @@ export function CommitList({
     readonly CommitSummary[] | null
   >(null)
   const menuActions =
-    menuCommits === null ? [] : contributed(menuSubjectOf(menuCommits))
+    menuCommits === null
+      ? []
+      : contributed(menuSubjectOf(menuCommits, branches, head))
 
   /** The commits a right click acts on: the selection, or the row alone. */
   const menuCommitsAt = (
@@ -460,7 +496,7 @@ export function CommitList({
           // in it: no menu, and not the webview's either.
           if (
             target === null ||
-            contributed(menuSubjectOf(target)).length === 0
+            contributed(menuSubjectOf(target, branches, head)).length === 0
           ) {
             event.preventDefault()
             event.preventBaseUIHandler()

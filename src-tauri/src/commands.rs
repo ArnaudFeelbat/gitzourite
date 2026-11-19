@@ -101,6 +101,13 @@ pub async fn checkout_branch(path: String, target: CheckoutTarget) -> Result<Che
         .await
 }
 
+/// Checks out the commit `sha` as a detached HEAD; answers its full id.
+#[tauri::command]
+pub async fn checkout_commit(path: String, sha: String) -> Result<String, GitError> {
+    off_main_thread(move || branches::checkout_commit(&Git::locate()?, &PathBuf::from(path), &sha))
+        .await
+}
+
 /// Makes the branch `name` at `start`, checking it out when `checkout`.
 #[tauri::command]
 pub async fn create_branch(

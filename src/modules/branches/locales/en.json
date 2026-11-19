@@ -25,11 +25,17 @@
     "push": "Push",
     "delete": "Delete…"
   },
+  "commitMenu": {
+    "checkout": "Checkout this commit",
+    "alreadyDetached": "HEAD is already detached at this commit.",
+    "checkingOut": "A checkout is already running."
+  },
   "checkout": {
     "done": "{{branch}} is now the current branch.",
     "created": "Branch {{branch}} created to track {{upstream}}, and checked out.",
     "wouldOverwrite": "Cannot check out: your local changes would be overwritten. Commit them first.",
-    "branchExists": "A local branch {{name}} already exists but tracks something else: check it out directly."
+    "branchExists": "A local branch {{name}} already exists but tracks something else: check it out directly.",
+    "detached": "HEAD is detached at {{sha}}: no branch is checked out. Create a branch to keep the commits you make here."
   },
   "details": "Details",
   "start": {

@@ -1,14 +1,38 @@
 import type { CommitSha } from "./commit"
 
-export type RefKind = "local-branch" | "remote-branch" | "tag"
+/** The remote branch a local branch tracks: "origin" and "feat/x". */
+export interface RefUpstream {
+  /** "origin", or "." when the upstream is a local branch. */
+  readonly remote: string
+  readonly name: string
+}
 
 /** A branch or a tag, and the commit it names (an annotated tag peeled). */
-export interface GitRef {
-  readonly kind: RefKind
-  /** Short: "main", "origin/main", "v1.0". */
-  readonly name: string
-  readonly target: CommitSha
-}
+export type GitRef =
+  | {
+      readonly kind: "local-branch"
+      /** "main", "feat/x". */
+      readonly name: string
+      readonly target: CommitSha
+      /** Null when it tracks nothing, or when what it tracked is gone. */
+      readonly upstream: RefUpstream | null
+    }
+  | {
+      readonly kind: "remote-branch"
+      /** Short: "origin/feat/x". */
+      readonly name: string
+      readonly target: CommitSha
+      /** "origin". */
+      readonly remote: string
+      /** The branch's name on the remote: "feat/x". */
+      readonly branch: string
+    }
+  | {
+      readonly kind: "tag"
+      /** "v1.0". */
+      readonly name: string
+      readonly target: CommitSha
+    }
 
 /** What HEAD points at, as the history marks it. */
 export type HistoryHead =
@@ -52,12 +76,6 @@ export interface RefVisibility {
 
 type BranchTip = Extract<RefTip, { kind: "branch" }>
 
-/** "origin/feat/x" is the branch "feat/x" of the remote "origin". */
-function branchOfRemote(remoteRef: string): string {
-  const slash = remoteRef.indexOf("/")
-  return slash === -1 ? remoteRef : remoteRef.slice(slash + 1)
-}
-
 /**
  * The tips of every labelled commit, in GitKraken's order: a detached HEAD
  * or HEAD's branch first, then local branches, branches only on remotes,
@@ -88,7 +106,7 @@ export function tipsByCommit(
       if (ref.kind !== "remote-branch") {
         continue
       }
-      const name = branchOfRemote(ref.name)
+      const name = ref.branch
       const key = keyOf(ref.target, name)
       const existing = branches.get(key)
       if (existing === undefined) {
@@ -148,4 +166,64 @@ export function tipsByCommit(
     }
   }
   return tips
+}
+
+/** A local branch pointing at a commit. */
+export interface LocalBranchAt {
+  readonly name: string
+  /** HEAD points at it: the branch checked out. */
+  readonly isHead: boolean
+  readonly upstream: RefUpstream | null
+}
+
+/** A remote branch pointing at a commit: "origin" and "feat/x". */
+export interface RemoteBranchAt {
+  readonly remote: string
+  readonly name: string
+}
+
+/** The branches pointing at a commit, each in refname order. */
+export interface BranchesAt {
+  readonly local: readonly LocalBranchAt[]
+  readonly remote: readonly RemoteBranchAt[]
+}
+
+/**
+ * The branches pointing at each commit that has any: what a commit's menu
+ * may act on. Remote branches only when the history follows them, as the
+ * graph labels them only then.
+ */
+export function branchesByCommit(
+  { head, refs }: RepositoryRefs,
+  visibility: Pick<RefVisibility, "remotes">
+): ReadonlyMap<CommitSha, BranchesAt> {
+  const headBranch = head.kind === "branch" ? head.name : null
+  const local = new Map<CommitSha, LocalBranchAt[]>()
+  const remote = new Map<CommitSha, RemoteBranchAt[]>()
+  const push = <Branch>(
+    into: Map<CommitSha, Branch[]>,
+    sha: CommitSha,
+    branch: Branch
+  ) => {
+    into.set(sha, [...(into.get(sha) ?? []), branch])
+  }
+  for (const ref of refs) {
+    if (ref.kind === "local-branch") {
+      push(local, ref.target, {
+        name: ref.name,
+        isHead: ref.name === headBranch,
+        upstream: ref.upstream,
+      })
+    } else if (ref.kind === "remote-branch" && visibility.remotes) {
+      push(remote, ref.target, { remote: ref.remote, name: ref.branch })
+    }
+  }
+  const branches = new Map<CommitSha, BranchesAt>()
+  for (const sha of new Set([...local.keys(), ...remote.keys()])) {
+    branches.set(sha, {
+      local: local.get(sha) ?? [],
+      remote: remote.get(sha) ?? [],
+    })
+  }
+  return branches
 }

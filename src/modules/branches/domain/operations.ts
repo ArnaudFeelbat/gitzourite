@@ -28,6 +28,15 @@ export type CheckoutFailure =
   /** A local branch of that name exists and tracks something else. */
   | { readonly kind: "branch-exists"; readonly details: Details }
 
+/**
+ * Why a commit could not be checked out as a detached HEAD: local changes
+ * would be lost, git listing the files in `details`.
+ */
+export type CommitCheckoutFailure = {
+  readonly kind: "would-overwrite"
+  readonly details: Details
+}
+
 /** Where a new branch starts. */
 export type BranchStart =
   | { readonly kind: "head" }

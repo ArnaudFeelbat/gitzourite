@@ -197,6 +197,19 @@ fn checkout_remote(
     })
 }
 
+/// Checks out the commit `sha` (a full id or a unique prefix) as a detached
+/// HEAD, and answers its full id. `switch --detach` refuses, as a checkout
+/// of a branch does, to overwrite local changes; it never takes the id for
+/// a branch, and only hex reaches git.
+pub fn checkout_commit(git: &Git, dir: &Path, sha: &str) -> Result<String, GitError> {
+    let full = commit::resolve(git, dir, sha)?;
+    let output = git.output(dir, ["switch", "--detach", full.as_str()], Reach::Local)?;
+    if !output.success {
+        return Err(switch_failure(&output, &full));
+    }
+    Ok(full)
+}
+
 /// Makes the branch `name` at `start`, and checks it out when asked. Nothing
 /// is left behind when the checkout is refused: `switch -c` creates the
 /// branch only once the work tree has moved.
@@ -526,25 +539,34 @@ fn parse_upstream(
     if upstream.is_empty() {
         return Ok(None);
     }
+    let (gone, ahead, behind) = parse_track(track)?;
+    Ok(Some(Upstream {
+        remote: remote.to_owned(),
+        name: upstream_branch_name(upstream, remote, remote_ref).to_owned(),
+        gone,
+        ahead,
+        behind,
+    }))
+}
+
+/// An upstream's branch name without its remote, from `%(upstream)`,
+/// `%(upstream:remotename)` and `%(upstream:remoteref)`: the name of the
+/// remote-tracking ref, which is what the sidebar lists; the name on the
+/// remote only when a custom refspec maps it elsewhere.
+pub(crate) fn upstream_branch_name<'a>(
+    upstream: &'a str,
+    remote: &str,
+    remote_ref: &'a str,
+) -> &'a str {
     let tracking_prefix = if remote == LOCAL_REMOTE {
         LOCAL_BRANCH_PREFIX.to_owned()
     } else {
         format!("{REMOTE_BRANCH_PREFIX}{remote}/")
     };
-    // The name of the remote-tracking ref, which is what the sidebar lists;
-    // the name on the remote only when a custom refspec maps it elsewhere.
-    let name = upstream
+    upstream
         .strip_prefix(&tracking_prefix)
         .or_else(|| remote_ref.strip_prefix(LOCAL_BRANCH_PREFIX))
-        .unwrap_or(upstream);
-    let (gone, ahead, behind) = parse_track(track)?;
-    Ok(Some(Upstream {
-        remote: remote.to_owned(),
-        name: name.to_owned(),
-        gone,
-        ahead,
-        behind,
-    }))
+        .unwrap_or(upstream)
 }
 
 /// `%(upstream:track,nobracket)`: empty when in step, `gone`, or `ahead N`,
@@ -575,7 +597,7 @@ fn parse_track(track: &str) -> Result<(bool, u32, u32), GitError> {
 /// Splits `<remote>/<branch>` by the known remote names, longest first,
 /// since a remote's name may itself hold a `/`. A ref left by a remote since
 /// removed is split at its first `/`, so it still shows.
-fn split_remote<'a>(rest: &'a str, remotes: &[String]) -> Option<(&'a str, &'a str)> {
+pub(crate) fn split_remote<'a>(rest: &'a str, remotes: &[String]) -> Option<(&'a str, &'a str)> {
     let known = remotes
         .iter()
         .filter_map(|remote| {
@@ -1046,6 +1068,50 @@ mod tests {
         let before = rev(&clone, "HEAD");
 
         let error = checkout(&git(), &clone, &local_target("other")).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::WouldOverwrite);
+        assert!(error.details.unwrap().contains("f.txt"));
+        assert_eq!(head_name(&clone), "main");
+        assert_eq!(rev(&clone, "HEAD"), before);
+    }
+
+    #[test]
+    fn checks_out_a_commit_as_a_detached_head() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, clone) = origin_with_clone(dir.path());
+        let first = rev(&clone, "HEAD");
+        commit_file(&clone, "f.txt", "one\n", "one");
+
+        let detached = checkout_commit(&git(), &clone, &first[..7]).unwrap();
+
+        assert_eq!(detached, first);
+        assert_eq!(rev(&clone, "HEAD"), first);
+        assert_eq!(head_branch(&git(), &clone).unwrap(), None);
+    }
+
+    #[test]
+    fn refuses_to_check_out_what_is_no_commit_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, clone) = origin_with_clone(dir.path());
+
+        for text in ["main", "-f", "HEAD~1", "0000000"] {
+            let error = checkout_commit(&git(), &clone, text).unwrap_err();
+            assert_eq!(error.kind, GitErrorKind::NotFound, "{text:?}");
+        }
+        assert_eq!(head_name(&clone), "main");
+    }
+
+    #[test]
+    fn refuses_a_detached_checkout_that_would_overwrite_local_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, clone) = origin_with_clone(dir.path());
+        commit_file(&clone, "f.txt", "one\n", "one");
+        let one = rev(&clone, "HEAD");
+        commit_file(&clone, "f.txt", "two\n", "two");
+        fs::write(clone.join("f.txt"), "edited\n").unwrap();
+        let before = rev(&clone, "HEAD");
+
+        let error = checkout_commit(&git(), &clone, &one).unwrap_err();
 
         assert_eq!(error.kind, GitErrorKind::WouldOverwrite);
         assert!(error.details.unwrap().contains("f.txt"));

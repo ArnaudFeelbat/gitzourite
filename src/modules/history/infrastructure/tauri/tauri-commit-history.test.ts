@@ -58,8 +58,19 @@ const REMOTE_ONLY = commit(LOCAL_COMMITS + 1, "Remote work")
 const REFS: RepositoryRefsDto = {
   head: { kind: "branch", name: "main", sha: shaText(LOCAL_COMMITS) },
   refs: [
-    { kind: "local-branch", name: "main", target: shaText(LOCAL_COMMITS) },
-    { kind: "remote-branch", name: "origin/feat", target: REMOTE_ONLY.sha },
+    {
+      kind: "local-branch",
+      name: "main",
+      target: shaText(LOCAL_COMMITS),
+      upstream: { remote: "origin", name: "main" },
+    },
+    {
+      kind: "remote-branch",
+      name: "origin/feat",
+      target: REMOTE_ONLY.sha,
+      remote: "origin",
+      branch: "feat",
+    },
   ],
 }
 
@@ -170,6 +181,43 @@ describe("TauriCommitHistory", () => {
         0
       )
     ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+  })
+
+  it("reads each branch's upstream and remote", async () => {
+    rustAnswers(REFS)
+
+    const { refs } = await new TauriCommitHistory().refs(
+      repositoryPath(CANOPEE)
+    )
+
+    expect(refs).toEqual([
+      {
+        kind: "local-branch",
+        name: "main",
+        target: sha(LOCAL_COMMITS),
+        upstream: { remote: "origin", name: "main" },
+      },
+      {
+        kind: "remote-branch",
+        name: "origin/feat",
+        target: sha(LOCAL_COMMITS + 1),
+        remote: "origin",
+        branch: "feat",
+      },
+    ])
+  })
+
+  it("throws invalid-response for a remote branch with no remote", async () => {
+    rustAnswers({
+      ...REFS,
+      refs: [
+        { kind: "remote-branch", name: "origin/feat", target: shaText(1) },
+      ],
+    })
+
+    await expect(
+      new TauriCommitHistory().refs(repositoryPath(CANOPEE))
+    ).rejects.toMatchObject({ kind: "invalid-response" })
   })
 
   it("throws invalid-response for a sha that is not one", async () => {

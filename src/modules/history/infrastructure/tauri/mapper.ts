@@ -70,11 +70,7 @@ function headFromDto(head: RepositoryRefsDto["head"]): HistoryHead {
 export function refsFromDto(dto: RepositoryRefsDto): RepositoryRefs {
   return {
     head: headFromDto(dto.head),
-    refs: dto.refs.map(({ kind, name, target }) => ({
-      kind,
-      name,
-      target: sha(target),
-    })),
+    refs: dto.refs.map((ref) => ({ ...ref, target: sha(ref.target) })),
   }
 }
 

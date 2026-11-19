@@ -36,6 +36,7 @@ pub fn run() -> tauri::Result<()> {
             commands::file_diff,
             commands::list_branches,
             commands::checkout_branch,
+            commands::checkout_commit,
             commands::create_branch,
             commands::delete_branch,
             commands::fetch_all,

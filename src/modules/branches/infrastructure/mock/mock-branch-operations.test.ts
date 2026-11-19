@@ -24,6 +24,18 @@ describeBranchOperationsContract(() => {
     tip: main.tip,
     upstream: null,
   })
+  // A file of some commit edited in the work tree: checking that commit
+  // out would overwrite it.
+  const touching = repository.commits.find(({ files }) => files.length > 0)
+  const touched = touching?.files[0]
+  if (touching === undefined || touched === undefined)
+    throw new Error("fixture")
+  repository.workTree.write({
+    status: "modified",
+    path: touched.path,
+    oldPath: null,
+    diff: { kind: "binary" },
+  })
   return {
     operations: new MockBranchOperations(world, instantClock),
     repository: GITZOURITE,
@@ -39,6 +51,7 @@ describeBranchOperationsContract(() => {
     newName: branch("feat/nouvelle"),
     overwritingNewName: branch("feat/conflit-js"),
     commit: mockSha(main.tip),
+    overwritingCommit: mockSha(touching.sha),
     merged: branch("fix/onglets"),
     unmerged: branch("fix/cherry-pick"),
     current: branch("develop"),
@@ -117,6 +130,27 @@ describe("MockBranchOperations", () => {
 
     const list = await catalog.list(GITZOURITE)
     expect(list.local.map(({ name }) => name)).not.toContain("fix/cherry-pick")
+  })
+
+  it("detaches HEAD at the commit checked out", async () => {
+    const { world, operations, catalog } = setUp()
+    const repository = world.repository(GITZOURITE)
+    const [, older] = repository.commits
+    if (older === undefined) throw new Error("fixture")
+
+    await operations.checkoutCommit(GITZOURITE, mockSha(older.sha))
+
+    expect(repository.head).toEqual({ kind: "detached", sha: older.sha })
+    const list = await catalog.list(GITZOURITE)
+    expect(list.local.some(({ isHead }) => isHead)).toBe(false)
+  })
+
+  it("answers not-found for a commit the repository does not hold", async () => {
+    const { operations } = setUp()
+
+    await expect(
+      operations.checkoutCommit(GITZOURITE, mockSha("f".repeat(40)))
+    ).rejects.toMatchObject({ kind: "not-found" })
   })
 
   it("answers not-found for a branch gone since the list was read", async () => {

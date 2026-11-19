@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { useContainer } from "@/composition/container-context"
+import { shortSha, type CommitSha } from "@/modules/history"
 import {
   useActiveRepository,
   type RepositoryPath,
@@ -92,6 +93,22 @@ export function BranchesProvider({
     },
     onError: toastGatewayError,
   })
+
+  const checkoutCommit = useMutation({
+    mutationFn: ({ repository: path, subject: sha }: OnRepository<CommitSha>) =>
+      branches.operations.checkoutCommit(path, sha),
+    onSuccess: async (outcome) => {
+      if (!outcome.ok) {
+        toastFailure(t("checkout.wouldOverwrite"), outcome.error.details)
+        return
+      }
+      toast.success(t("checkout.detached", { sha: shortSha(outcome.value) }))
+      await reload()
+    },
+    onError: toastGatewayError,
+  })
+  // One checkout at a time, of a branch or a commit: both move HEAD.
+  const checkingOut = checkout.isPending || checkoutCommit.isPending
 
   /** The lease a force push of `branch` would carry, from the list shown. */
   const offerForcePush = (
@@ -210,11 +227,16 @@ export function BranchesProvider({
     <BranchActionsContext
       value={{
         checkout: (target) => {
-          if (!checkout.isPending) {
+          if (!checkingOut) {
             on(target, checkout.mutate)
           }
         },
-        checkingOut: checkout.isPending,
+        checkoutCommit: (sha) => {
+          if (!checkingOut) {
+            on(sha, checkoutCommit.mutate)
+          }
+        },
+        checkingOut,
         startCreate: (start) => {
           on(start, creating.show)
         },

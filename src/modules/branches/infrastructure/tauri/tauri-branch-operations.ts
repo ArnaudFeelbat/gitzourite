@@ -1,3 +1,4 @@
+import type { CommitSha } from "@/modules/history"
 import type { RepositoryPath } from "@/modules/repositories"
 import { fail, succeed, type Result } from "@/shared/domain"
 import {
@@ -12,14 +13,15 @@ import type {
   CheckedOut,
   CheckoutFailure,
   CheckoutTarget,
+  CommitCheckoutFailure,
   CreateBranchFailure,
   CreateBranchRequest,
   DeleteBranchFailure,
   DeleteBranchRequest,
 } from "../../domain/operations"
 import { toDomain } from "./answer"
-import { checkedOutDto, nothingDto } from "./dto"
-import { checkedOutFromDto } from "./mapper"
+import { checkedOutDto, commitIdDto, nothingDto } from "./dto"
+import { checkedOutFromDto, commitShaFromDto } from "./mapper"
 
 /** Changes the branches through src-tauri/src/commands.rs. */
 export class TauriBranchOperations implements BranchOperations {
@@ -35,6 +37,20 @@ export class TauriBranchOperations implements BranchOperations {
     return outcome.ok
       ? succeed(toDomain(outcome.value, checkedOutFromDto))
       : fail(checkoutFailureOf(outcome.error))
+  }
+
+  async checkoutCommit(
+    repository: RepositoryPath,
+    sha: CommitSha
+  ): Promise<Result<CommitSha, CommitCheckoutFailure>> {
+    const outcome = await invokeCommand(
+      "checkout_commit",
+      { path: repository, sha },
+      commitIdDto
+    )
+    return outcome.ok
+      ? succeed(toDomain(outcome.value, commitShaFromDto))
+      : fail(commitCheckoutFailureOf(outcome.error))
   }
 
   async create(
@@ -71,6 +87,16 @@ function checkoutFailureOf(failure: CommandFailure): CheckoutFailure {
     default:
       throw gatewayErrorOf(failure)
   }
+}
+
+/** The failure a detached checkout expects; any other one is a GatewayError. */
+function commitCheckoutFailureOf(
+  failure: CommandFailure
+): CommitCheckoutFailure {
+  if (failure.kind === "would-overwrite") {
+    return { kind: failure.kind, details: failure.details }
+  }
+  throw gatewayErrorOf(failure)
 }
 
 function createFailureOf(failure: CommandFailure): CreateBranchFailure {

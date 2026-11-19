@@ -33,6 +33,9 @@ export const checkedOutDto = z.object({
 
 export type CheckedOutDto = z.infer<typeof checkedOutDto>
 
+/** A commit's full id, as `checkout_commit` answers it. */
+export const commitIdDto = z.string()
+
 /** What a command that answers nothing serializes `()` to. */
 export const nothingDto = z.null()
 

@@ -3,6 +3,7 @@ import type { GitZouriteModule } from "@/shared/ui/module"
 import { BranchesProvider } from "./ui/components/branches-provider"
 import { BranchesSection } from "./ui/components/branches-section"
 import { useBranchesRefresh } from "./ui/hooks/use-branches"
+import { useBranchesCommitMenuActions } from "./ui/hooks/use-branches-commit-menu-actions"
 import { useBranchesPalette } from "./ui/hooks/use-branches-palette"
 
 export const branchesModule: GitZouriteModule = {
@@ -12,4 +13,5 @@ export const branchesModule: GitZouriteModule = {
   usePaletteSection: useBranchesPalette,
   useRefresh: useBranchesRefresh,
   SidebarSection: BranchesSection,
+  useCommitMenuActions: useBranchesCommitMenuActions,
 }
