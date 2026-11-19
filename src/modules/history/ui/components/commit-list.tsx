@@ -22,6 +22,7 @@ import {
   type CommitMenuHead,
   type CommitMenuSubject,
 } from "@/shared/ui/hooks/use-commit-menu-actions"
+import { useBranchCheckout } from "@/shared/ui/hooks/use-branch-checkout"
 import type { GraphPinnedRow } from "@/shared/ui/hooks/use-graph-pinned-rows"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { cn } from "@/shared/ui/lib/utils"
@@ -32,7 +33,12 @@ import {
   type CommitSummary,
 } from "../../domain/commit"
 import type { GraphLayout } from "../../domain/lane-layout"
-import type { BranchesAt, HistoryHead, RefTip } from "../../domain/refs"
+import {
+  tipCheckout,
+  type BranchesAt,
+  type HistoryHead,
+  type RefTip,
+} from "../../domain/refs"
 import {
   isSelected,
   rangeSelection,
@@ -199,6 +205,7 @@ export function CommitList({
   const { t } = useTranslation("history")
   const formatDate = useFormatDate()
   const contributed = useContributedCommitActions()
+  const checkoutBranch = useBranchCheckout()
   const scroller = useRef<HTMLDivElement>(null)
   const idPrefix = useId()
   const pinnedCount = pinnedRows.length
@@ -475,6 +482,23 @@ export function CommitList({
     return [commit]
   }
 
+  /** What double-clicking a commit's first label does; nothing for some. */
+  const checkoutOf = (
+    sha: CommitSha,
+    commitTips: readonly RefTip[]
+  ): (() => void) | undefined => {
+    const [first] = commitTips
+    const request =
+      first === undefined || checkoutBranch === null
+        ? null
+        : tipCheckout(first, sha, branches, head)
+    return request === null
+      ? undefined
+      : () => {
+          checkoutBranch?.(request)
+        }
+  }
+
   const optionId = (index: number) => `${idPrefix}-commit-${index}`
   const selectedRendered = items.some((item) => item.index === selectedIndex)
 
@@ -604,7 +628,11 @@ export function CommitList({
               >
                 {/* No gap: the label's line runs on into the graph. */}
                 <span className="flex h-full shrink-0 items-center">
-                  <RefColumn tips={commitTips} colour={colour} />
+                  <RefColumn
+                    tips={commitTips}
+                    colour={colour}
+                    onCheckout={checkoutOf(commit.sha, commitTips)}
+                  />
                   <GraphCell
                     row={graphRow}
                     columns={layout?.columns ?? 1}

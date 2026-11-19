@@ -91,13 +91,16 @@ interface RefColumnProps {
   readonly tips: readonly RefTip[]
   /** The commit's lane colour, which the label and its line take. */
   readonly colour: string
+  /** Checks out the first tip's branch on double click; none when absent. */
+  readonly onCheckout?: (() => void) | undefined
 }
 
 /**
  * A commit's branches and tags, left of the graph: the first tip, the rest
- * folded into "+N", and a line running to the commit's node.
+ * folded into "+N", and a line running to the commit's node. Double-clicking
+ * the first tip checks its branch out, as in GitKraken.
  */
-export function RefColumn({ tips, colour }: RefColumnProps) {
+export function RefColumn({ tips, colour, onCheckout }: RefColumnProps) {
   const { t } = useTranslation("history")
   const describe = useTipDescriptions()
   const [first, ...folded] = tips
@@ -127,6 +130,7 @@ export function RefColumn({ tips, colour }: RefColumnProps) {
               )}
             />
           }
+          onDoubleClick={onCheckout}
         >
           <span aria-hidden className="flex min-w-0 items-center gap-1">
             <TipFace tip={first} />

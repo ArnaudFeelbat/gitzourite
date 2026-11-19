@@ -10,6 +10,10 @@ import {
   type RepositoryPath,
 } from "@/modules/repositories"
 import { assertNever } from "@/shared/domain"
+import {
+  BranchCheckoutContext,
+  type BranchCheckoutRequest,
+} from "@/shared/ui/hooks/use-branch-checkout"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
 import {
@@ -19,7 +23,11 @@ import {
   type BranchList,
   type RemoteBranchRef,
 } from "../../domain/branch"
-import { isProtectedBranch, type BranchName } from "../../domain/branch-name"
+import {
+  isProtectedBranch,
+  parseBranchName,
+  type BranchName,
+} from "../../domain/branch-name"
 import type {
   CheckoutTarget,
   PushFailure,
@@ -275,14 +283,16 @@ export function BranchesProvider({
     }
   }
 
+  const checkoutBranch = (target: CheckoutTarget) => {
+    if (!checkingOut) {
+      on(target, checkout.mutate)
+    }
+  }
+
   return (
     <BranchActionsContext
       value={{
-        checkout: (target) => {
-          if (!checkingOut) {
-            on(target, checkout.mutate)
-          }
-        },
+        checkout: checkoutBranch,
         checkoutCommit: (sha) => {
           if (!checkingOut) {
             on(sha, checkoutCommit.mutate)
@@ -327,7 +337,16 @@ export function BranchesProvider({
         fetching: fetch.isPending,
       }}
     >
-      {children}
+      <BranchCheckoutContext
+        value={(request) => {
+          const target = requestedTarget(request)
+          if (target !== null) {
+            checkoutBranch(target)
+          }
+        }}
+      >
+        {children}
+      </BranchCheckoutContext>
       <CreateBranchDialog dialog={creating} />
       <DeleteBranchDialogs dialog={deleting} />
       <DeleteRemoteBranchDialog dialog={deletingRemote} />
@@ -343,6 +362,22 @@ export function BranchesProvider({
       />
     </BranchActionsContext>
   )
+}
+
+/**
+ * What another module's checkout request switches to; null for a name git
+ * refuses, which no branch it showed can have.
+ */
+function requestedTarget(
+  request: BranchCheckoutRequest
+): CheckoutTarget | null {
+  const name = parseBranchName(request.name)
+  if (name === null) {
+    return null
+  }
+  return request.kind === "local"
+    ? { kind: "local", name }
+    : { kind: "remote", remote: request.remote, name }
 }
 
 /** The toast after a reset: what became of the changes it took off. */

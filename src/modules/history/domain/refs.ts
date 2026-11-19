@@ -227,3 +227,60 @@ export function branchesByCommit(
   }
   return branches
 }
+
+/**
+ * What double-clicking a label checks out: a local branch, or a remote one
+ * through the local branch tracking it.
+ */
+export type TipCheckout =
+  | { readonly kind: "local"; readonly name: string }
+  | { readonly kind: "remote"; readonly remote: string; readonly name: string }
+
+/** The remote preferred when HEAD's branch tracks none. */
+const DEFAULT_REMOTE = "origin"
+
+/** What git calls the repository itself when it stands for a remote. */
+const LOCAL_REMOTE = "."
+
+/** The remote HEAD's branch tracks; null when it tracks none. */
+function headRemote(
+  branches: ReadonlyMap<CommitSha, BranchesAt>,
+  head: HistoryHead | null
+): string | null {
+  if (head?.kind !== "branch") {
+    return null
+  }
+  const remote = branches.get(head.sha)?.local.find(({ isHead }) => isHead)
+    ?.upstream?.remote
+  return remote === undefined || remote === LOCAL_REMOTE ? null : remote
+}
+
+/**
+ * What double-clicking `tip`, on the commit `sha`, checks out: its local
+ * branch when that points here, else its remote branch, from the remote
+ * HEAD's branch tracks, else from origin, else the first. Null for the
+ * branch checked out, a detached HEAD and a tag.
+ */
+export function tipCheckout(
+  tip: RefTip,
+  sha: CommitSha,
+  branches: ReadonlyMap<CommitSha, BranchesAt>,
+  head: HistoryHead | null
+): TipCheckout | null {
+  if (tip.kind !== "branch" || tip.isHead) {
+    return null
+  }
+  if (tip.local) {
+    return { kind: "local", name: tip.name }
+  }
+  const candidates = (branches.get(sha)?.remote ?? []).filter(
+    ({ name }) => name === tip.name
+  )
+  const preferred = [headRemote(branches, head), DEFAULT_REMOTE].flatMap(
+    (remote) => candidates.filter((candidate) => candidate.remote === remote)
+  )
+  const chosen = preferred[0] ?? candidates[0]
+  return chosen === undefined
+    ? null
+    : { kind: "remote", remote: chosen.remote, name: chosen.name }
+}

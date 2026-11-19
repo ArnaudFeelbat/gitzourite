@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 
 import { parseCommitSha, type CommitSha } from "./commit"
-import { branchesByCommit, tipsByCommit, type RepositoryRefs } from "./refs"
+import {
+  branchesByCommit,
+  tipCheckout,
+  tipsByCommit,
+  type RepositoryRefs,
+} from "./refs"
 
 function sha(digit: string): CommitSha {
   const parsed = parseCommitSha(digit.repeat(40))
@@ -186,5 +191,80 @@ describe("branchesByCommit", () => {
         upstream: { remote: "origin", name: "main" },
       },
     ])
+  })
+})
+
+describe("tipCheckout", () => {
+  const branches = branchesByCommit(REFS, { remotes: true })
+
+  /** The tip of `sha` named so. */
+  function tipNamed(name: string, sha: CommitSha, refs = REFS) {
+    const tip = tipsByCommit(refs, { remotes: true, tags: true })
+      .get(sha)
+      ?.find((candidate) => "name" in candidate && candidate.name === name)
+    if (tip === undefined) throw new Error(`no tip ${name}`)
+    return tip
+  }
+
+  it("checks out the local branch of a label that has one", () => {
+    expect(
+      tipCheckout(
+        tipNamed("feat/graph", sha("2")),
+        sha("2"),
+        branches,
+        REFS.head
+      )
+    ).toEqual({ kind: "local", name: "feat/graph" })
+  })
+
+  it("checks out the remote branch of a label only on a remote", () => {
+    expect(
+      tipCheckout(
+        tipNamed("feat/graph", sha("3")),
+        sha("3"),
+        branches,
+        REFS.head
+      )
+    ).toEqual({ kind: "remote", remote: "origin", name: "feat/graph" })
+  })
+
+  it("checks out nothing for the branch checked out, a detached HEAD or a tag", () => {
+    expect(
+      tipCheckout(tipNamed("main", sha("1")), sha("1"), branches, REFS.head)
+    ).toBeNull()
+    expect(
+      tipCheckout(tipNamed("v1.0", sha("1")), sha("1"), branches, REFS.head)
+    ).toBeNull()
+    expect(
+      tipCheckout({ kind: "detached-head" }, sha("1"), branches, REFS.head)
+    ).toBeNull()
+  })
+
+  it("prefers the remote HEAD's branch tracks, then origin, among several", () => {
+    const refs: RepositoryRefs = {
+      head: { kind: "branch", name: "main", sha: sha("1") },
+      refs: [
+        {
+          kind: "local-branch",
+          name: "main",
+          target: sha("1"),
+          upstream: { remote: "upstream", name: "main" },
+        },
+        remoteRef("fork", "feat/x", sha("4")),
+        remoteRef("origin", "feat/x", sha("4")),
+        remoteRef("upstream", "feat/x", sha("4")),
+      ],
+    }
+    const several = branchesByCommit(refs, { remotes: true })
+    const tip = tipNamed("feat/x", sha("4"), refs)
+
+    expect(tipCheckout(tip, sha("4"), several, refs.head)).toEqual({
+      kind: "remote",
+      remote: "upstream",
+      name: "feat/x",
+    })
+    expect(
+      tipCheckout(tip, sha("4"), several, { kind: "detached", sha: sha("1") })
+    ).toEqual({ kind: "remote", remote: "origin", name: "feat/x" })
   })
 })

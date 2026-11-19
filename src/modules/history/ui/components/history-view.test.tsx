@@ -9,6 +9,7 @@ import { instantRepositories, known } from "@/test/repositories"
 
 import { GatewayError } from "@/shared/application"
 import type { KnownRepository } from "@/modules/repositories/domain/repository"
+import { MockBranchOperations } from "@/modules/branches/infrastructure/mock/mock-branch-operations"
 import { MOCK_PAGE_SIZE } from "../../infrastructure/mock/mock-commit-history"
 
 /**
@@ -259,5 +260,94 @@ describe("HistoryView", () => {
         screen.getByRole("searchbox", { name: "Filtrer les commits" })
       ).toHaveFocus()
     })
+  })
+})
+
+describe("HistoryView's labels", () => {
+  /** The first label of a row, by what a screen reader says of it. */
+  async function label(description: string): Promise<HTMLElement> {
+    return within(await graph()).findByText(description)
+  }
+
+  async function toolbar(): Promise<HTMLElement> {
+    return screen.findByRole("toolbar", { name: "Actions du dépôt" })
+  }
+
+  it("checks a local branch out on double click", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+
+    await userEvent.dblClick(await label("Branche locale main"))
+
+    expect(
+      await screen.findByText("main est maintenant la branche courante.")
+    ).toBeInTheDocument()
+    expect(
+      await within(await toolbar()).findByRole("button", { name: "main" })
+    ).toBeInTheDocument()
+    expect(await label("HEAD sur la branche main")).toBeInTheDocument()
+  })
+
+  it("checks a remote branch out through a new tracking branch on double click", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+
+    await userEvent.dblClick(
+      await label("Branche distante origin/feat/export-pdf")
+    )
+
+    expect(
+      await screen.findByText(
+        "Branche feat/export-pdf créée pour suivre origin/feat/export-pdf, et checkoutée."
+      )
+    ).toBeInTheDocument()
+    expect(
+      await label("HEAD sur la branche feat/export-pdf")
+    ).toBeInTheDocument()
+  })
+
+  it("does nothing on a double click of the branch checked out", async () => {
+    const checkout = vi.spyOn(MockBranchOperations.prototype, "checkout")
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+
+    await userEvent.dblClick(await label("HEAD sur la branche develop"))
+
+    expect(checkout).not.toHaveBeenCalled()
+    expect(
+      within(await toolbar()).getByRole("button", { name: "develop" })
+    ).toBeInTheDocument()
+  })
+
+  it("says why a checkout would lose local changes", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(MOCK_REPOSITORIES.gitzourite.path)
+    const tip = repository.remoteBranch("origin", "feat/export-pdf")?.tip ?? ""
+    repository.setLocalBranch({ name: "feat/conflit", tip, upstream: null })
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, mocks)
+
+    await userEvent.dblClick(await label("Branche locale feat/conflit"))
+
+    expect(
+      await screen.findByText(/vos modifications locales seraient écrasées/)
+    ).toBeInTheDocument()
+  })
+
+  it("names the operation in progress a checkout must wait for", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(MOCK_REPOSITORIES.gitzourite.path)
+    repository.setOperation({
+      kind: "merge",
+      theirs: repository.localBranch("main")?.tip ?? "",
+      message: { subject: "Merge branch 'main'", body: "" },
+      files: [],
+    })
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite, mocks)
+
+    await userEvent.dblClick(await label("Branche locale main"))
+
+    expect(
+      await screen.findByText(
+        "Checkout impossible : un merge est en cours. Résolvez ses conflits puis Continue, ou Abort, avant de changer de branche."
+      )
+    ).toBeInTheDocument()
+    expect(await label("HEAD sur la branche develop")).toBeInTheDocument()
   })
 })
