@@ -1,5 +1,7 @@
 mod commands;
+mod executable;
 mod git;
+mod github;
 mod watcher;
 
 /// Starts the GitZourite window. Commands and plugins are registered here as
@@ -34,6 +36,7 @@ pub fn run() -> tauri::Result<()> {
             commands::create_branch,
             commands::delete_branch,
             commands::fetch_all,
+            commands::origin_url,
             commands::push_branch,
             commands::force_push_branch,
             commands::working_copy_status,
@@ -56,6 +59,9 @@ pub fn run() -> tauri::Result<()> {
             commands::open_file,
             commands::watch_repository,
             commands::unwatch_repository,
+            commands::github_token,
+            commands::save_github_token,
+            commands::forget_github_token,
         ])
         .run(tauri::generate_context!())
 }

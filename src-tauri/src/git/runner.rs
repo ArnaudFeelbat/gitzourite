@@ -5,10 +5,11 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 use super::error::{GitError, GitErrorKind, classify_stderr};
+use crate::executable;
 
-/// Where git usually lives on macOS when it is not on `PATH`: an app opened
-/// from the Finder inherits launchd's minimal `PATH`, which misses Homebrew.
-const FALLBACK_LOCATIONS: &[&str] = &["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+/// Where Apple's own git lives, tried after Homebrew's: the Command Line
+/// Tools' shim, which an app opened from the Finder may not have on `PATH`.
+const SYSTEM_LOCATIONS: &[&str] = &["/usr/bin"];
 
 /// Keeps ssh from asking for a passphrase or a host key on a terminal the
 /// app does not have: it fails instead, and the failure is reported.
@@ -67,7 +68,7 @@ impl Git {
     pub fn locate() -> Result<Self, GitError> {
         static LOCATED: OnceLock<Option<PathBuf>> = OnceLock::new();
         LOCATED
-            .get_or_init(|| find_git(env::var_os("PATH").as_deref(), FALLBACK_LOCATIONS))
+            .get_or_init(|| executable::locate("git", SYSTEM_LOCATIONS))
             .clone()
             .map(|program| Self { program })
             .ok_or_else(|| GitError::new(GitErrorKind::GitMissing, "no git executable was found"))
@@ -263,59 +264,11 @@ fn decode(bytes: Vec<u8>, stream: &str) -> Result<String, GitError> {
     })
 }
 
-/// The first `git` file in the `PATH` entries, then in the fallbacks.
-fn find_git(path: Option<&OsStr>, fallbacks: &[&str]) -> Option<PathBuf> {
-    let on_path = path.into_iter().flat_map(env::split_paths);
-    let fallbacks = fallbacks.iter().map(PathBuf::from);
-    on_path
-        .chain(fallbacks)
-        .map(|dir| dir.join("git"))
-        .find(|candidate| candidate.is_file())
-}
-
 #[cfg(test)]
 mod tests {
     use std::fs;
 
     use super::*;
-
-    fn fake_git_in(dir: &Path) -> PathBuf {
-        let git = dir.join("git");
-        fs::write(&git, "").unwrap();
-        git
-    }
-
-    #[test]
-    fn finds_git_on_path_first() {
-        let on_path = tempfile::tempdir().unwrap();
-        let fallback = tempfile::tempdir().unwrap();
-        let expected = fake_git_in(on_path.path());
-        fake_git_in(fallback.path());
-        let path = env::join_paths([on_path.path()]).unwrap();
-
-        let found = find_git(Some(&path), &[fallback.path().to_str().unwrap()]);
-
-        assert_eq!(found, Some(expected));
-    }
-
-    #[test]
-    fn falls_back_to_the_usual_locations_when_path_lacks_git() {
-        let empty = tempfile::tempdir().unwrap();
-        let fallback = tempfile::tempdir().unwrap();
-        let expected = fake_git_in(fallback.path());
-        let path = env::join_paths([empty.path()]).unwrap();
-
-        let found = find_git(Some(&path), &[fallback.path().to_str().unwrap()]);
-
-        assert_eq!(found, Some(expected));
-    }
-
-    #[test]
-    fn finds_nothing_when_git_is_nowhere() {
-        let empty = tempfile::tempdir().unwrap();
-
-        assert_eq!(find_git(None, &[empty.path().to_str().unwrap()]), None);
-    }
 
     #[test]
     fn runs_git_and_returns_its_stdout() {

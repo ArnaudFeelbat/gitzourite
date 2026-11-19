@@ -135,6 +135,28 @@ fn destination(git: &Git, dir: &Path, name: &str) -> Result<Destination, GitErro
     })
 }
 
+/// How git reports, under `LC_ALL=C`, a remote name that is not configured:
+/// `error: No such remote 'origin'`, with exit status 2.
+const NO_SUCH_REMOTE: &str = "no such remote";
+
+/// The URL of `origin`, as git would fetch from it (`url.<base>.insteadOf`
+/// applied), or `None` when the repository has no `origin`: pull requests
+/// are read from the GitHub repository it names.
+pub fn origin_url(git: &Git, dir: &Path) -> Result<Option<String>, GitError> {
+    let output = git.output(dir, ["remote", "get-url", DEFAULT_REMOTE], Reach::Local)?;
+    if output.success {
+        let url = output.stdout.trim_end_matches('\n');
+        return Ok(Some(url.to_owned()));
+    }
+    if output.stderr.to_lowercase().contains(NO_SUCH_REMOTE) {
+        return Ok(None);
+    }
+    Err(
+        GitError::new(classify_stderr(&output.stderr), "git remote get-url failed")
+            .with_details(output.stderr),
+    )
+}
+
 /// A configuration value, or `None` when it is not set.
 pub(crate) fn config_value(git: &Git, dir: &Path, key: &str) -> Result<Option<String>, GitError> {
     let output = git.output(dir, ["config", "--get", key], Reach::Local)?;
@@ -379,6 +401,49 @@ mod tests {
         let error = push(&git(), &clone, "nope").unwrap_err();
 
         assert_eq!(error.kind, GitErrorKind::NotFound);
+    }
+
+    #[test]
+    fn reads_the_url_of_origin() {
+        let dir = tempfile::tempdir().unwrap();
+        let (origin, clone) = origin_with_clone(dir.path());
+        git_in(
+            &clone,
+            &[
+                "remote",
+                "set-url",
+                "origin",
+                "git@github.com:octo/hello.git",
+            ],
+        );
+        git_in(
+            &clone,
+            &["remote", "add", "upstream", origin.to_str().unwrap()],
+        );
+
+        let url = origin_url(&git(), &clone).unwrap();
+
+        assert_eq!(url.as_deref(), Some("git@github.com:octo/hello.git"));
+    }
+
+    #[test]
+    fn reads_no_url_when_there_is_no_origin() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, clone) = origin_with_clone(dir.path());
+        git_in(&clone, &["remote", "rename", "origin", "upstream"]);
+
+        let url = origin_url(&git(), &clone).unwrap();
+
+        assert_eq!(url, None);
+    }
+
+    #[test]
+    fn reports_a_folder_outside_any_repository_when_reading_origin() {
+        let dir = tempfile::tempdir().unwrap();
+
+        let error = origin_url(&git(), dir.path()).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::NotARepository);
     }
 
     #[test]

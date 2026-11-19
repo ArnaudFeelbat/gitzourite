@@ -18,6 +18,7 @@ crate-type = ["rlib"]
 tauri-build = { version = "2.7.4", features = [] }
 
 [dependencies]
+keyring = { version = "4.2.0", features = ["v1"] }
 notify = "8.2.2"
 serde = { version = "1.0.229", features = ["derive"] }
 tauri = { version = "2.12.5", features = [] }

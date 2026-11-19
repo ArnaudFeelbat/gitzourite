@@ -1,5 +1,5 @@
-//! The commands the front end invokes. Each one is thin: it runs a `git/`
-//! function off the main thread and returns its result.
+//! The commands the front end invokes. Each one is thin: it runs a `git/` or
+//! `github/` function off the main thread and returns its result.
 
 use std::path::PathBuf;
 
@@ -26,6 +26,9 @@ use crate::git::repository::{self, Repository};
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
+use crate::github::error::{GitHubError, GitHubErrorKind};
+use crate::github::keychain::Keychain;
+use crate::github::token::{self, GitHubToken};
 use crate::watcher::Watchers;
 
 /// The event a watched repository's change sends the front end.
@@ -344,16 +347,61 @@ pub fn unwatch_repository(app: AppHandle, path: String) {
     app.state::<Watchers>().unwatch(&path);
 }
 
-/// Git may run for minutes (a clone over a slow network): on a blocking
-/// thread, the window stays responsive meanwhile.
-async fn off_main_thread<T, F>(work: F) -> Result<T, GitError>
+/// The URL of the repository's `origin` remote, or `None` when it has none.
+#[tauri::command]
+pub async fn origin_url(path: String) -> Result<Option<String>, GitError> {
+    off_main_thread(move || remote::origin_url(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// The GitHub token: `gh`'s, else the one pasted into the Keychain, else
+/// `None`.
+#[tauri::command]
+pub async fn github_token() -> Result<Option<GitHubToken>, GitHubError> {
+    off_main_thread(|| token::lookup(token::locate_gh().as_deref(), &Keychain)).await
+}
+
+/// Stores a token the user pasted in the Keychain.
+#[tauri::command]
+pub async fn save_github_token(token: String) -> Result<(), GitHubError> {
+    off_main_thread(move || token::save(&Keychain, &token)).await
+}
+
+/// Removes the pasted token from the Keychain.
+#[tauri::command]
+pub async fn forget_github_token() -> Result<(), GitHubError> {
+    off_main_thread(|| token::forget(&Keychain)).await
+}
+
+/// The error a command returns when its blocking task could not finish.
+trait TaskError {
+    fn stopped(reason: &tauri::Error) -> Self;
+}
+
+impl TaskError for GitError {
+    fn stopped(reason: &tauri::Error) -> Self {
+        GitError::new(GitErrorKind::Failed, format!("git task stopped: {reason}"))
+    }
+}
+
+impl TaskError for GitHubError {
+    fn stopped(reason: &tauri::Error) -> Self {
+        GitHubError::new(
+            GitHubErrorKind::Failed,
+            format!("GitHub task stopped: {reason}"),
+        )
+    }
+}
+
+/// Git may run for minutes (a clone over a slow network), and `gh` or the
+/// Keychain may wait on the user: on a blocking thread, the window stays
+/// responsive meanwhile.
+async fn off_main_thread<T, E, F>(work: F) -> Result<T, E>
 where
-    F: FnOnce() -> Result<T, GitError> + Send + 'static,
+    F: FnOnce() -> Result<T, E> + Send + 'static,
     T: Send + 'static,
+    E: TaskError + Send + 'static,
 {
     tauri::async_runtime::spawn_blocking(work)
         .await
-        .map_err(|error| {
-            GitError::new(GitErrorKind::Failed, format!("git task stopped: {error}"))
-        })?
+        .map_err(|error| E::stopped(&error))?
 }
