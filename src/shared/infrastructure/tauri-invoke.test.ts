@@ -104,6 +104,7 @@ describe("gatewayErrorOf", () => {
     ["no-upstream", "not-found"],
     ["hook-failed", "rejected"],
     ["invalid-token", "rejected"],
+    ["refused-url", "rejected"],
     ["keychain-failed", "failed"],
     ["identity-unknown", "failed"],
     ["invalid-branch-name", "failed"],

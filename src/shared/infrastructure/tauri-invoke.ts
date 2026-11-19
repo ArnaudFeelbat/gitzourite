@@ -5,8 +5,8 @@ import { GatewayError, type GatewayErrorKind } from "@/shared/application"
 import { assertNever, fail, succeed, type Result } from "@/shared/domain"
 
 /**
- * The kinds src-tauri/src/git/error.rs and src-tauri/src/github/error.rs
- * serialize, one for one (`failed` is in both).
+ * The kinds src-tauri/src/git/error.rs, src-tauri/src/github/error.rs and
+ * src-tauri/src/web_page.rs serialize, one for one (`failed` is in all).
  */
 const COMMAND_FAILURE_KINDS = [
   "not-a-repository",
@@ -35,6 +35,7 @@ const COMMAND_FAILURE_KINDS = [
   "no-operation",
   "invalid-token",
   "keychain-failed",
+  "refused-url",
   "failed",
 ] as const
 
@@ -125,8 +126,10 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
     case "operation-in-progress":
     case "no-operation":
       return "conflict"
+    // refused-url: a link that is not https, which Rust will not open.
     case "hook-failed":
     case "invalid-token":
+    case "refused-url":
       return "rejected"
     case "no-remote":
     case "no-upstream":

@@ -22,6 +22,11 @@
     "rateLimited": "GitHub limite le nombre de requêtes. Réessayez dans quelques minutes.",
     "invalidResponse": "GitHub a envoyé une réponse illisible. Signalez-le si cela se reproduit."
   },
+  "openPage": {
+    "failed": "Le lien n’a pas pu s’ouvrir.",
+    "refused": "GitZourite n’ouvre que les liens https://.",
+    "noBrowser": "Le système n’a pas pu ouvrir le navigateur."
+  },
   "author": {
     "deleted": "un compte supprimé"
   },

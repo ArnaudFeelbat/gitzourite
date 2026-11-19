@@ -12,8 +12,10 @@ import { MockGitHubAccount } from "./infrastructure/mock/mock-github-account"
 import { MockPullRequestHost } from "./infrastructure/mock/mock-pull-request-host"
 import { MockPullRequestMerger } from "./infrastructure/mock/mock-pull-request-merger"
 import { MockRepositoryOrigin } from "./infrastructure/mock/mock-repository-origin"
+import { MockWebPages } from "./infrastructure/mock/mock-web-pages"
 import { TauriGitHubCredentials } from "./infrastructure/tauri/tauri-github-credentials"
 import { TauriRepositoryOrigin } from "./infrastructure/tauri/tauri-repository-origin"
+import { TauriWebPages } from "./infrastructure/tauri/tauri-web-pages"
 
 describe("createPullRequestServices", () => {
   it("reads git through Tauri and pull requests from GitHub inside the window", () => {
@@ -23,6 +25,7 @@ describe("createPullRequestServices", () => {
     expect(services.account).toBeInstanceOf(TauriGitHubCredentials)
     expect(services.host).toBeInstanceOf(GitHubPullRequestHost)
     expect(services.merger).toBeInstanceOf(GitHubPullRequestMerger)
+    expect(services.webPages).toBeInstanceOf(TauriWebPages)
   })
 
   it("works on the fictional world and GitHub on the mocks", () => {
@@ -32,6 +35,7 @@ describe("createPullRequestServices", () => {
     expect(services.account).toBeInstanceOf(MockGitHubAccount)
     expect(services.host).toBeInstanceOf(MockPullRequestHost)
     expect(services.merger).toBeInstanceOf(MockPullRequestMerger)
+    expect(services.webPages).toBeInstanceOf(MockWebPages)
   })
 
   it("shares one fictional GitHub between the account and the reads", async () => {

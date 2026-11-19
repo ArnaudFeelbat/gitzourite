@@ -9,6 +9,7 @@ import type { GitHubAccount } from "./application/ports/github-account"
 import type { PullRequestHost } from "./application/ports/pull-request-host"
 import type { PullRequestMerger } from "./application/ports/pull-request-merger"
 import type { RepositoryOrigin } from "./application/ports/repository-origin"
+import type { WebPages } from "./application/ports/web-pages"
 import { GitHubApi } from "./infrastructure/github/github-api"
 import { GitHubPullRequestHost } from "./infrastructure/github/github-pull-request-host"
 import { GitHubPullRequestMerger } from "./infrastructure/github/github-pull-request-merger"
@@ -17,14 +18,20 @@ import { MockGitHubAccount } from "./infrastructure/mock/mock-github-account"
 import { MockPullRequestHost } from "./infrastructure/mock/mock-pull-request-host"
 import { MockPullRequestMerger } from "./infrastructure/mock/mock-pull-request-merger"
 import { MockRepositoryOrigin } from "./infrastructure/mock/mock-repository-origin"
+import {
+  MockWebPages,
+  showInBrowserTab,
+} from "./infrastructure/mock/mock-web-pages"
 import { TauriGitHubCredentials } from "./infrastructure/tauri/tauri-github-credentials"
 import { TauriRepositoryOrigin } from "./infrastructure/tauri/tauri-repository-origin"
+import { TauriWebPages } from "./infrastructure/tauri/tauri-web-pages"
 
 export interface PullRequestServices {
   readonly origin: RepositoryOrigin
   readonly account: GitHubAccount
   readonly host: PullRequestHost
   readonly merger: PullRequestMerger
+  readonly webPages: WebPages
 }
 
 export type PullRequestOverrides = Partial<PullRequestServices>
@@ -53,6 +60,7 @@ function createAdapters(
         account: credentials,
         host: new GitHubPullRequestHost(api),
         merger: new GitHubPullRequestMerger(api),
+        webPages: new TauriWebPages(),
       }
     }
     case "mock": {
@@ -63,6 +71,8 @@ function createAdapters(
         account: new MockGitHubAccount(github, clock),
         host: new MockPullRequestHost(github, clock),
         merger: new MockPullRequestMerger(github, clock),
+        // Links still lead somewhere in `pnpm dev`: a tab of that browser.
+        webPages: new MockWebPages(clock, showInBrowserTab),
       }
     }
     default:

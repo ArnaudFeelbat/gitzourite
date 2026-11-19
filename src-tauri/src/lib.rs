@@ -3,6 +3,7 @@ mod executable;
 mod git;
 mod github;
 mod watcher;
+mod web_page;
 
 /// Starts the GitZourite window. Commands and plugins are registered here as
 /// the modules that need them land.
@@ -12,11 +13,13 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_dialog::init())
         // Open tabs and recent repositories.
         .plugin(tauri_plugin_store::Builder::default().build())
-        // Opens a conflicted file in the system's default app, for the
-        // `open_file` command only: that command checks the path stays in
-        // the work tree, so the webview is granted no opener permission in
-        // `capabilities/default.json` and cannot open anything itself. For
-        // the same reason the plugin injects no script that opens links.
+        // Opens a conflicted file in the system's default app, and a web
+        // page in the default browser, for the `open_file` and `open_url`
+        // commands only: the first checks the path stays in the work tree,
+        // the second that the URL is https, so the webview is granted no
+        // opener permission in `capabilities/default.json` and cannot open
+        // anything itself. For the same reason the plugin injects no script
+        // that opens links.
         .plugin(
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
@@ -57,6 +60,7 @@ pub fn run() -> tauri::Result<()> {
             commands::continue_operation,
             commands::abort_operation,
             commands::open_file,
+            commands::open_url,
             commands::watch_repository,
             commands::unwatch_repository,
             commands::github_token,

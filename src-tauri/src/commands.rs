@@ -1,5 +1,6 @@
-//! The commands the front end invokes. Each one is thin: it runs a `git/` or
-//! `github/` function off the main thread and returns its result.
+//! The commands the front end invokes. Each one is thin: it runs a `git/`,
+//! `github/` or `web_page` function off the main thread and returns its
+//! result.
 
 use std::path::PathBuf;
 
@@ -30,6 +31,7 @@ use crate::github::error::{GitHubError, GitHubErrorKind};
 use crate::github::keychain::Keychain;
 use crate::github::token::{self, GitHubToken};
 use crate::watcher::Watchers;
+use crate::web_page::{self, WebPageError, WebPageErrorKind};
 
 /// The event a watched repository's change sends the front end.
 const REPOSITORY_CHANGED: &str = "repository-changed";
@@ -320,6 +322,25 @@ pub async fn open_file(app: AppHandle, path: String, file: String) -> Result<(),
     .await
 }
 
+/// Opens `url` in the default browser. Only an `https://` URL to a host is
+/// opened, checked here, so the webview needs no opener permission of its
+/// own.
+#[tauri::command]
+pub async fn open_url(app: AppHandle, url: String) -> Result<(), WebPageError> {
+    off_main_thread(move || {
+        let target = web_page::https_url(&url)?;
+        app.opener()
+            .open_url(target, None::<&str>)
+            .map_err(|error| {
+                WebPageError::new(
+                    WebPageErrorKind::Failed,
+                    format!("the browser could not be opened: {error}"),
+                )
+            })
+    })
+    .await
+}
+
 /// Starts reporting the changes of the repository at `path` as
 /// `repository-changed` events. Watching it again changes nothing.
 #[tauri::command]
@@ -388,6 +409,15 @@ impl TaskError for GitHubError {
         GitHubError::new(
             GitHubErrorKind::Failed,
             format!("GitHub task stopped: {reason}"),
+        )
+    }
+}
+
+impl TaskError for WebPageError {
+    fn stopped(reason: &tauri::Error) -> Self {
+        WebPageError::new(
+            WebPageErrorKind::Failed,
+            format!("browser task stopped: {reason}"),
         )
     }
 }

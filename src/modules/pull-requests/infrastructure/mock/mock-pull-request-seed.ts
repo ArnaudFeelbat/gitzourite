@@ -274,7 +274,7 @@ const NOMINAL: MockGitHubRepositorySeed = {
       branch: "feat/pull-requests",
       updatedAt: at(9, 30),
       body: [
-        "Lists the open pull requests under the branches.",
+        "Lists the open pull requests under the branches, as the [design notes](https://github.com/vous/gitzourite/discussions/12) say.",
         "",
         "- [x] list",
         "- [ ] detail",
