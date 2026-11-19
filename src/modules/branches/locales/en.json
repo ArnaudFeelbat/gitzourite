@@ -46,7 +46,10 @@
     "created": "Branch {{branch}} created to track {{upstream}}, and checked out.",
     "wouldOverwrite": "Cannot check out: your local changes would be overwritten. Commit them first.",
     "branchExists": "A local branch {{name}} already exists but tracks something else: check it out directly.",
-    "detached": "HEAD is detached at {{sha}}: no branch is checked out. Create a branch to keep the commits you make here."
+    "detached": "HEAD is detached at {{sha}}: no branch is checked out. Create a branch to keep the commits you make here.",
+    "operationInProgress": "Cannot check out: a {{operation}} is in progress. Resolve its conflicts, then Continue, or Abort, before switching branches.",
+    "unnamedOperationInProgress": "Cannot check out: an operation is in progress. Finish or abort it before switching branches.",
+    "unmergedFiles": "Cannot check out: some files are still conflicted. Resolve them before switching branches."
   },
   "reset": {
     "soft": "Soft: keep the changes staged",

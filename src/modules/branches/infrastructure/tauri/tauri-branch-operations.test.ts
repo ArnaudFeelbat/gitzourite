@@ -18,6 +18,16 @@ function refusal(kind: string, details: string | null = `fatal: ${kind}`) {
   return tauriRejection({ kind, message: "git failed", details })
 }
 
+/** What Rust answers a checkout in a repository with a merge stopped. */
+function mergeInProgress() {
+  return tauriRejection({
+    kind: "operation-in-progress",
+    message: "Merge is in progress",
+    details: null,
+    operation: "merge",
+  })
+}
+
 /** Where a remote target points, and what Rust answers for it. */
 function checkout(target: unknown) {
   const kind = commandArgument(target, "kind")
@@ -91,8 +101,13 @@ function fakeRust(): void {
   mockIPC((command, args) => {
     switch (command) {
       case "checkout_branch":
-        return checkout(commandArgument(args, "target"))
+        return commandArgument(args, "path") === STOPPED
+          ? mergeInProgress()
+          : checkout(commandArgument(args, "target"))
       case "checkout_commit":
+        if (commandArgument(args, "path") === STOPPED) {
+          return mergeInProgress()
+        }
         return commandArgument(args, "sha") === OVERWRITING_COMMIT
           ? refusal(
               "would-overwrite",
@@ -212,6 +227,34 @@ describe("TauriBranchOperations", () => {
         checkout: false,
       })
     ).toMatchObject({ ok: false, error: { kind: "start-not-found" } })
+  })
+
+  it("reads a refusal to leave an operation or unmerged files behind", async () => {
+    const operations = new TauriBranchOperations()
+    const main = { kind: "local", name: branch("main") } as const
+    if (COMMIT === null) throw new Error("fixture")
+
+    mockIPC(() =>
+      refusal("operation-in-progress", "fatal: cannot switch branch")
+    )
+    expect(await operations.checkout(CANOPEE, main)).toEqual({
+      ok: false,
+      error: {
+        kind: "operation-in-progress",
+        operation: null,
+        details: "fatal: cannot switch branch",
+      },
+    })
+
+    mockIPC(() => refusal("unmerged-files", null))
+    expect(await operations.checkout(CANOPEE, main)).toEqual({
+      ok: false,
+      error: { kind: "unmerged-files", details: null },
+    })
+    expect(await operations.checkoutCommit(CANOPEE, COMMIT)).toEqual({
+      ok: false,
+      error: { kind: "unmerged-files", details: null },
+    })
   })
 
   it("throws invalid-response for a malformed payload", async () => {

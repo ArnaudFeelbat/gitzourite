@@ -23,20 +23,37 @@ export interface CheckedOut {
 /** Git's words, for the collapsible details. */
 type Details = string | null
 
+/** An operation stopped in progress, as developers name it. */
+export type StoppedOperation =
+  "merge" | "squash-merge" | "cherry-pick" | "rebase" | "revert"
+
+/** Why nothing can be checked out before what is in progress is ended. */
+type CheckoutBlocked =
+  /**
+   * A merge, a cherry-pick, a rebase or a revert is stopped in progress:
+   * it must be continued or aborted first. `operation` is null when git
+   * did not say which (`git am`, or git's own refusal).
+   */
+  | {
+      readonly kind: "operation-in-progress"
+      readonly operation: StoppedOperation | null
+      readonly details: Details
+    }
+  /** Files are left unmerged, with no operation to continue. */
+  | { readonly kind: "unmerged-files"; readonly details: Details }
+
 export type CheckoutFailure =
   /** Local changes would be lost: git lists the files in `details`. */
   | { readonly kind: "would-overwrite"; readonly details: Details }
   /** A local branch of that name exists and tracks something else. */
   | { readonly kind: "branch-exists"; readonly details: Details }
+  | CheckoutBlocked
 
-/**
- * Why a commit could not be checked out as a detached HEAD: local changes
- * would be lost, git listing the files in `details`.
- */
-export type CommitCheckoutFailure = {
-  readonly kind: "would-overwrite"
-  readonly details: Details
-}
+/** Why a commit could not be checked out as a detached HEAD. */
+export type CommitCheckoutFailure =
+  /** Local changes would be lost: git lists the files in `details`. */
+  | { readonly kind: "would-overwrite"; readonly details: Details }
+  | CheckoutBlocked
 
 /** Where a new branch starts. */
 export type BranchStart =

@@ -126,22 +126,33 @@ export class TauriBranchOperations implements BranchOperations {
 /** The failures a checkout expects; any other one is a GatewayError. */
 function checkoutFailureOf(failure: CommandFailure): CheckoutFailure {
   switch (failure.kind) {
-    case "would-overwrite":
     case "branch-exists":
       return { kind: failure.kind, details: failure.details }
     default:
-      throw gatewayErrorOf(failure)
+      return commitCheckoutFailureOf(failure)
   }
 }
 
-/** The failure a detached checkout expects; any other one is a GatewayError. */
+/**
+ * The failures a detached checkout expects, which a checkout of a branch
+ * expects too; any other one is a GatewayError.
+ */
 function commitCheckoutFailureOf(
   failure: CommandFailure
 ): CommitCheckoutFailure {
-  if (failure.kind === "would-overwrite") {
-    return { kind: failure.kind, details: failure.details }
+  switch (failure.kind) {
+    case "would-overwrite":
+    case "unmerged-files":
+      return { kind: failure.kind, details: failure.details }
+    case "operation-in-progress":
+      return {
+        kind: failure.kind,
+        operation: failure.operation ?? null,
+        details: failure.details,
+      }
+    default:
+      throw gatewayErrorOf(failure)
   }
-  throw gatewayErrorOf(failure)
 }
 
 function createFailureOf(failure: CommandFailure): CreateBranchFailure {

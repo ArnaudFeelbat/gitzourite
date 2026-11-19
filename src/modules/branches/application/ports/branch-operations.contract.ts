@@ -129,6 +129,30 @@ export function describeBranchOperationsContract(
       })
     })
 
+    it("checks out no branch while an operation is stopped, naming it", async () => {
+      const { operations, stopped, local, untracked } = createFixture()
+      const refused = {
+        ok: false,
+        error: { kind: "operation-in-progress", operation: "merge" },
+      }
+
+      expect(
+        await operations.checkout(stopped, { kind: "local", name: local })
+      ).toMatchObject(refused)
+      expect(
+        await operations.checkout(stopped, { kind: "remote", ...untracked })
+      ).toMatchObject(refused)
+    })
+
+    it("detaches HEAD nowhere while an operation is stopped, naming it", async () => {
+      const { operations, stopped, commit } = createFixture()
+
+      expect(await operations.checkoutCommit(stopped, commit)).toMatchObject({
+        ok: false,
+        error: { kind: "operation-in-progress", operation: "merge" },
+      })
+    })
+
     it("creates a branch at HEAD", async () => {
       const { operations, repository, newName } = createFixture()
 

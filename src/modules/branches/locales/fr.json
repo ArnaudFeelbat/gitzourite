@@ -46,7 +46,10 @@
     "created": "Branche {{branch}} créée pour suivre {{upstream}}, et checkoutée.",
     "wouldOverwrite": "Checkout impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
     "branchExists": "Une branche locale {{name}} existe déjà, mais elle suit autre chose : checkoutez-la directement.",
-    "detached": "HEAD est détachée sur {{sha}} : aucune branche n’est checkoutée. Créez une branche pour garder les commits que vous ferez ici."
+    "detached": "HEAD est détachée sur {{sha}} : aucune branche n’est checkoutée. Créez une branche pour garder les commits que vous ferez ici.",
+    "operationInProgress": "Checkout impossible : un {{operation}} est en cours. Résolvez ses conflits puis Continue, ou Abort, avant de changer de branche.",
+    "unnamedOperationInProgress": "Checkout impossible : une opération est en cours. Terminez-la ou annulez-la avant de changer de branche.",
+    "unmergedFiles": "Checkout impossible : des fichiers sont encore en conflit. Résolvez-les avant de changer de branche."
   },
   "reset": {
     "soft": "Soft : garder les changements indexés",

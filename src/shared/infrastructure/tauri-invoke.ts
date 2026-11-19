@@ -47,10 +47,24 @@ const COMMAND_FAILURE_KINDS = [
 
 export type CommandFailureKind = (typeof COMMAND_FAILURE_KINDS)[number]
 
+/**
+ * The operations src-tauri/src/git/operation.rs names as stopped in
+ * progress, when an `operation-in-progress` failure says which.
+ */
+const STOPPED_OPERATIONS = [
+  "merge",
+  "squash-merge",
+  "cherry-pick",
+  "rebase",
+  "revert",
+] as const
+
 const commandFailureSchema = z.object({
   kind: z.enum(COMMAND_FAILURE_KINDS),
   message: z.string(),
   details: z.string().nullable(),
+  /** Left out by every failure but an operation in progress it can name. */
+  operation: z.enum(STOPPED_OPERATIONS).optional(),
 })
 
 /**

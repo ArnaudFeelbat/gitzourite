@@ -97,6 +97,22 @@ describe("MockBranchOperations", () => {
     })
   })
 
+  it("checks out nothing while files are left unmerged, HEAD unmoved", async () => {
+    const { world, operations, catalog } = setUp()
+    world
+      .repository(GITZOURITE)
+      .workTree.setConflicts([{ path: "package.json", kind: "both-modified" }])
+
+    expect(
+      await operations.checkout(GITZOURITE, {
+        kind: "local",
+        name: branch("main"),
+      })
+    ).toEqual({ ok: false, error: { kind: "unmerged-files", details: null } })
+    const list = await catalog.list(GITZOURITE)
+    expect(list.local.find(({ isHead }) => isHead)?.name).toBe("develop")
+  })
+
   it("leaves a new branch where it started, HEAD unmoved", async () => {
     const { operations, catalog } = setUp()
 

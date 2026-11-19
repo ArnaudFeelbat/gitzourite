@@ -2,6 +2,8 @@ use std::fmt;
 
 use serde::Serialize;
 
+use super::operation::Operation;
+
 /// Why a git operation failed, in words the front end maps to a translated
 /// message or to a domain `Result`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -64,9 +66,9 @@ pub enum GitErrorKind {
     /// branch not checked out that the commits fetched would not just move
     /// forward.
     NotFastForward,
-    /// A merge, pull or cherry-pick asked while a merge, a cherry-pick, a
-    /// rebase or a revert is stopped in progress: it must be continued or
-    /// aborted first.
+    /// A merge, pull, cherry-pick or checkout asked while a merge, a
+    /// cherry-pick, a rebase or a revert is stopped in progress: it must be
+    /// continued or aborted first.
     OperationInProgress,
     /// A pull of the branch checked out when it has no upstream, or when
     /// HEAD is detached or on a branch with no commit yet.
@@ -99,12 +101,16 @@ pub enum GitErrorKind {
 
 /// Serialized to the front end as `{ kind, message, details }`: `message`
 /// says what was attempted, `details` carries git's own stderr when there is
-/// one, for the collapsible details area.
+/// one, for the collapsible details area. An `operation-in-progress` also
+/// carries `operation`, the one stopped, when the app knows it, so the
+/// refusal can name it; the field is left out otherwise.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GitError {
     pub kind: GitErrorKind,
     pub message: String,
     pub details: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub operation: Option<Operation>,
 }
 
 impl GitError {
@@ -113,7 +119,14 @@ impl GitError {
             kind,
             message: message.into(),
             details: None,
+            operation: None,
         }
+    }
+
+    /// Names the operation stopped in progress; `Operation::None` names none.
+    pub fn with_operation(mut self, operation: Operation) -> Self {
+        self.operation = (operation != Operation::None).then_some(operation);
+        self
     }
 
     pub fn with_details(mut self, details: impl Into<String>) -> Self {
@@ -210,6 +223,28 @@ mod tests {
                 "message": "clone failed",
                 "details": "fatal: Authentication failed",
             })
+        );
+    }
+
+    #[test]
+    fn serializes_the_operation_stopped_when_it_is_named() {
+        let error = GitError::new(GitErrorKind::OperationInProgress, "checkout refused")
+            .with_operation(Operation::CherryPick);
+        let unnamed = GitError::new(GitErrorKind::OperationInProgress, "checkout refused")
+            .with_operation(Operation::None);
+
+        assert_eq!(
+            serde_json::to_value(&error).unwrap(),
+            serde_json::json!({
+                "kind": "operation-in-progress",
+                "message": "checkout refused",
+                "details": null,
+                "operation": "cherry-pick",
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(&unnamed).unwrap().get("operation"),
+            None
         );
     }
 

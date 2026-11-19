@@ -53,6 +53,25 @@ describe("invokeCommand", () => {
     })
   })
 
+  it("keeps the operation an operation-in-progress failure names", async () => {
+    rejectEveryCommandWith({
+      kind: "operation-in-progress",
+      message: "checkout refused",
+      details: null,
+      operation: "cherry-pick",
+    })
+
+    expect(await invokeCommand("checkout", {}, greetingSchema)).toEqual({
+      ok: false,
+      error: {
+        kind: "operation-in-progress",
+        message: "checkout refused",
+        details: null,
+        operation: "cherry-pick",
+      },
+    })
+  })
+
   it("throws invalid-response for an answer that does not parse", async () => {
     mockIPC(() => ({ greeting: 42 }))
 

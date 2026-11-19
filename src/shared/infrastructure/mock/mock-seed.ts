@@ -261,7 +261,7 @@ const seeds = new Map<string, MockRepositorySeed>()
  *   would-overwrite, git listing them, and a drop or a move as
  *   dirty-working-tree: `canopee`;
  * - an operation in progress refuses merges, pulls, cherry-picks, reverts,
- *   resets, rewords, drops and moves:
+ *   resets, rewords, drops, moves and checkouts:
  *   `lanterne`, whose cherry-pick continues into one commit on its
  *   detached HEAD, or aborts leaving HEAD where it is;
  * - the first branch left open is behind its remote: merging or pulling

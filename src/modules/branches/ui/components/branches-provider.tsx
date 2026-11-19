@@ -37,6 +37,7 @@ import {
   useDialogRequest,
   type OnRepository,
 } from "../hooks/use-dialog-request"
+import { checkoutFailureText } from "./checkout-failure-text"
 import { CreateBranchDialog } from "./create-branch-dialog"
 import { DeleteBranchDialogs } from "./delete-branch-dialogs"
 import { DeleteRemoteBranchDialog } from "./delete-remote-branch-dialog"
@@ -81,19 +82,13 @@ export function BranchesProvider({
     onSuccess: async ({ target, outcome }) => {
       if (!outcome.ok) {
         const { error } = outcome
-        switch (error.kind) {
-          case "would-overwrite":
-            toastFailure(t("checkout.wouldOverwrite"), error.details)
-            return
-          case "branch-exists":
-            toastFailure(
-              t("checkout.branchExists", { name: target.name }),
-              error.details
-            )
-            return
-          default:
-            return assertNever(error)
-        }
+        toastFailure(
+          error.kind === "branch-exists"
+            ? t("checkout.branchExists", { name: target.name })
+            : checkoutFailureText(error, t),
+          error.details
+        )
+        return
       }
       const { branch, created } = outcome.value
       toast.success(
@@ -114,7 +109,10 @@ export function BranchesProvider({
       branches.operations.checkoutCommit(path, sha),
     onSuccess: async (outcome) => {
       if (!outcome.ok) {
-        toastFailure(t("checkout.wouldOverwrite"), outcome.error.details)
+        toastFailure(
+          checkoutFailureText(outcome.error, t),
+          outcome.error.details
+        )
         return
       }
       toast.success(t("checkout.detached", { sha: shortSha(outcome.value) }))

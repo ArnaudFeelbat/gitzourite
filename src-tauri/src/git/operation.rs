@@ -50,6 +50,21 @@ pub enum State {
     Am,
 }
 
+impl State {
+    /// The operation as the front end is told of it. `git am` is `None`:
+    /// the app can neither continue nor abort it.
+    fn operation(self) -> Operation {
+        match self {
+            Self::Idle | Self::Am => Operation::None,
+            Self::Merge => Operation::Merge,
+            Self::SquashMerge => Operation::SquashMerge,
+            Self::CherryPick => Operation::CherryPick,
+            Self::Revert => Operation::Revert,
+            Self::Rebase => Operation::Rebase,
+        }
+    }
+}
+
 /// The operation stopped in progress, as the front end is told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -141,7 +156,8 @@ pub fn require_idle(git: &Git, dir: &Path) -> Result<(), GitError> {
             return Err(GitError::new(
                 GitErrorKind::OperationInProgress,
                 format!("{stopped:?} is in progress"),
-            ));
+            )
+            .with_operation(stopped.operation()));
         }
     }
     if !integration::conflicts(git, dir)?.is_empty() {
@@ -158,16 +174,8 @@ pub fn require_idle(git: &Git, dir: &Path) -> Result<(), GitError> {
 /// nothing for it, while its unmerged files are still listed and nothing
 /// can be started on top of it.
 pub fn status(git: &Git, dir: &Path) -> Result<OperationStatus, GitError> {
-    let operation = match state(git, dir)? {
-        State::Idle | State::Am => Operation::None,
-        State::Merge => Operation::Merge,
-        State::SquashMerge => Operation::SquashMerge,
-        State::CherryPick => Operation::CherryPick,
-        State::Revert => Operation::Revert,
-        State::Rebase => Operation::Rebase,
-    };
     Ok(OperationStatus {
-        operation,
+        operation: state(git, dir)?.operation(),
         conflicts: integration::conflicts(git, dir)?,
     })
 }
@@ -501,6 +509,7 @@ mod tests {
 
         assert_eq!(state(&git(), &repo).unwrap(), State::Merge);
         assert_eq!(error.kind, GitErrorKind::OperationInProgress);
+        assert_eq!(error.operation, Some(Operation::Merge));
     }
 
     #[test]

@@ -76,6 +76,31 @@ function overwrittenBy(
   ].sort()
 }
 
+/**
+ * Why nothing can be checked out in `repository` now: an operation stopped
+ * in progress, or files left unmerged; null when nothing stands in the
+ * way. As src-tauri, which refuses before git runs, there are no details.
+ */
+function checkoutBlocked(
+  repository: MockGitRepository
+): CommitCheckoutFailure | null {
+  const { operation } = repository
+  if (operation !== null) {
+    return {
+      kind: "operation-in-progress",
+      operation: operation.kind,
+      details: null,
+    }
+  }
+  if (repository.workTree.conflicted.length > 0) {
+    return {
+      kind: "unmerged-files",
+      details: null,
+    }
+  }
+  return null
+}
+
 /** Whether switching to `name` would lose local changes, in the mock. */
 function wouldOverwrite(name: string): boolean {
   return name.includes(MOCK_OVERWRITE_WORD)
@@ -103,6 +128,10 @@ export class MockBranchOperations implements BranchOperations {
   ): Promise<Result<CheckedOut, CheckoutFailure>> {
     await this.#clock.sleep(this.#latency)
     const repository = this.#world.repository(path)
+    const blocked = checkoutBlocked(repository)
+    if (blocked !== null) {
+      return fail(blocked)
+    }
     const local = localBranchFor(repository, target)
     if (!local.ok) {
       return local
@@ -122,6 +151,10 @@ export class MockBranchOperations implements BranchOperations {
   ): Promise<Result<CommitSha, CommitCheckoutFailure>> {
     await this.#clock.sleep(this.#latency)
     const repository = this.#world.repository(path)
+    const blocked = checkoutBlocked(repository)
+    if (blocked !== null) {
+      return fail(blocked)
+    }
     if (repository.commit(sha) === undefined) {
       throw new GatewayError("not-found", {
         details: `fatal: no commit is named ${sha}`,

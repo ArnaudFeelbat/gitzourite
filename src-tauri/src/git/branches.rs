@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::commit;
 use super::error::{GitError, GitErrorKind, classify_stderr};
+use super::operation;
 use super::runner::{Git, GitOutput, Reach};
 
 pub const LOCAL_BRANCH_PREFIX: &str = "refs/heads/";
@@ -33,6 +34,12 @@ const NOT_FULLY_MERGED: &str = "is not fully merged";
 /// `Cannot delete branch 'x' checked out at` (before).
 const CHECKED_OUT: &[&str] = &["used by worktree at", "checked out at"];
 const INVALID_REFERENCE: &str = "invalid reference";
+/// `fatal: cannot switch branch while merging` (or rebasing, cherry-picking,
+/// reverting, in the middle of an am session): what `switch` says when an
+/// operation started between `require_idle` and it.
+const OPERATION_IN_PROGRESS: &str = "cannot switch branch";
+/// What `switch` says when files are left unmerged without an operation.
+const UNRESOLVED_INDEX: &str = "you need to resolve your current index first";
 const BRANCH_NOT_FOUND: &str = "not found";
 
 /// A local branch, with its upstream when it has one.
@@ -133,8 +140,12 @@ pub fn list(git: &Git, dir: &Path) -> Result<BranchList, GitError> {
 }
 
 /// Checks out a local branch, or the local branch that tracks a remote one,
-/// making it when there is none.
+/// making it when there is none. Nothing is checked out while a merge, a
+/// cherry-pick, a rebase or a revert is stopped in progress, nor with files
+/// left unmerged: the refusal names the operation, which has its own
+/// continue and abort.
 pub fn checkout(git: &Git, dir: &Path, target: &CheckoutTarget) -> Result<CheckedOut, GitError> {
+    operation::require_idle(git, dir)?;
     match target {
         CheckoutTarget::Local { name } => {
             validate_name(git, dir, name)?;
@@ -199,9 +210,11 @@ fn checkout_remote(
 
 /// Checks out the commit `sha` (a full id or a unique prefix) as a detached
 /// HEAD, and answers its full id. `switch --detach` refuses, as a checkout
-/// of a branch does, to overwrite local changes; it never takes the id for
-/// a branch, and only hex reaches git.
+/// of a branch does, to overwrite local changes, or to leave an operation
+/// stopped in progress; it never takes the id for a branch, and only hex
+/// reaches git.
 pub fn checkout_commit(git: &Git, dir: &Path, sha: &str) -> Result<String, GitError> {
+    operation::require_idle(git, dir)?;
     let full = commit::resolve(git, dir, sha)?;
     let output = git.output(dir, ["switch", "--detach", full.as_str()], Reach::Local)?;
     if !output.success {
@@ -443,6 +456,10 @@ fn switch_failure(output: &GitOutput, name: &str) -> GitError {
         GitErrorKind::BranchExists
     } else if output.stderr.contains(INVALID_REFERENCE) {
         GitErrorKind::NotFound
+    } else if output.stderr.contains(OPERATION_IN_PROGRESS) {
+        GitErrorKind::OperationInProgress
+    } else if output.stderr.contains(UNRESOLVED_INDEX) {
+        GitErrorKind::UnmergedFiles
     } else {
         classify_stderr(&output.stderr)
     };
@@ -614,7 +631,7 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
 
-    use super::super::testing::{commit_file, git_in, origin_with_clone};
+    use super::super::testing::{commit_file, diverge, git_in, git_stops, origin_with_clone};
     use super::*;
 
     const ONE: &str = "1111111111111111111111111111111111111111";
@@ -1117,6 +1134,98 @@ mod tests {
         assert!(error.details.unwrap().contains("f.txt"));
         assert_eq!(head_name(&clone), "main");
         assert_eq!(rev(&clone, "HEAD"), before);
+    }
+
+    /// A clone of an origin, on `main`, with `feature` holding a commit
+    /// that conflicts with one of `main`'s, merged and stopped on it.
+    fn clone_with_a_stopped_merge(dir: &Path) -> PathBuf {
+        let (_, clone) = origin_with_clone(dir);
+        diverge(&clone, "f.txt", "ours\n", "theirs\n");
+        git_stops(&clone, &["merge", "feature"]);
+        clone
+    }
+
+    #[test]
+    fn refuses_to_check_out_a_branch_while_a_merge_is_stopped_on_conflicts() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_a_stopped_merge(dir.path());
+        let before = rev(&clone, "HEAD");
+
+        let error = checkout(&git(), &clone, &local_target("feature")).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::OperationInProgress);
+        assert_eq!(error.operation, Some(operation::Operation::Merge));
+        assert_eq!(head_name(&clone), "main");
+        assert_eq!(rev(&clone, "HEAD"), before);
+        assert!(clone.join(".git/MERGE_HEAD").is_file());
+    }
+
+    #[test]
+    fn refuses_to_check_out_a_remote_branch_while_a_merge_is_stopped() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, clone) = origin_with_clone(dir.path());
+        diverge(&clone, "f.txt", "ours\n", "theirs\n");
+        git_in(&clone, &["branch", "-q", "--no-track", "feat/x", "feature"]);
+        git_in(&clone, &["push", "-q", "origin", "feat/x"]);
+        git_in(&clone, &["branch", "-q", "-D", "feat/x"]);
+        git_stops(&clone, &["merge", "feature"]);
+
+        let error = checkout(&git(), &clone, &remote_target("feat/x")).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::OperationInProgress);
+        assert!(!local_branch_exists(&git(), &clone, "feat/x").unwrap());
+        assert_eq!(head_name(&clone), "main");
+    }
+
+    #[test]
+    fn refuses_a_detached_checkout_while_a_merge_is_stopped_on_conflicts() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_a_stopped_merge(dir.path());
+        let feature = rev(&clone, "feature");
+
+        let error = checkout_commit(&git(), &clone, &feature).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::OperationInProgress);
+        assert_eq!(error.operation, Some(operation::Operation::Merge));
+        assert_eq!(head_name(&clone), "main");
+    }
+
+    #[test]
+    fn refuses_a_checkout_while_files_are_unmerged_without_an_operation() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_a_stopped_merge(dir.path());
+        // What a conflicted `stash pop` leaves: unmerged files, no merge.
+        fs::remove_file(clone.join(".git/MERGE_HEAD")).unwrap();
+
+        let error = checkout(&git(), &clone, &local_target("feature")).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::UnmergedFiles);
+        assert_eq!(error.operation, None);
+        assert_eq!(head_name(&clone), "main");
+    }
+
+    #[test]
+    fn reads_gits_own_refusal_to_leave_an_operation_or_an_unmerged_index() {
+        let refused = |stderr: &str| GitOutput {
+            success: false,
+            stdout: String::new(),
+            stderr: stderr.to_owned(),
+        };
+
+        let merging = switch_failure(
+            &refused(
+                "fatal: cannot switch branch while merging\nConsider \"git merge --quit\" or \"git worktree add\".\n",
+            ),
+            "feature",
+        );
+        let unmerged = switch_failure(
+            &refused("error: you need to resolve your current index first\nf.txt: needs merge\n"),
+            "feature",
+        );
+
+        assert_eq!(merging.kind, GitErrorKind::OperationInProgress);
+        assert_eq!(unmerged.kind, GitErrorKind::UnmergedFiles);
+        assert!(unmerged.details.unwrap().contains("needs merge"));
     }
 
     #[test]

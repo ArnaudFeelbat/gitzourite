@@ -124,6 +124,30 @@ describe("BranchesSection", () => {
     ).toBeInTheDocument()
   })
 
+  it("names the operation in progress that a checkout must wait for", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(gitzourite.path)
+    repository.setOperation({
+      kind: "merge",
+      theirs: repository.localBranch("main")?.tip ?? "",
+      message: { subject: "Merge branch 'main'", body: "" },
+      files: [],
+    })
+    renderGitzourite(mocks)
+
+    await userEvent.dblClick(await branchItem(/^main$/))
+
+    expect(
+      await screen.findByText(
+        "Checkout impossible : un merge est en cours. Résolvez ses conflits puis Continue, ou Abort, avant de changer de branche."
+      )
+    ).toBeInTheDocument()
+    expect(await branchItem(/^develop, branche courante/)).toHaveAttribute(
+      "aria-current",
+      "true"
+    )
+  })
+
   it("walks the tree with the arrow keys, closing and opening folders", async () => {
     renderGitzourite()
     const local = await branchItem(/^Locales$/)
