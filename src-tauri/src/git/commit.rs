@@ -112,13 +112,23 @@ pub fn detail(git: &Git, dir: &Path, text: &str) -> Result<CommitDetail, GitErro
 
 /// The first parent of the commit `sha`, `None` for a root commit.
 pub fn first_parent(git: &Git, dir: &Path, sha: &str) -> Result<Option<String>, GitError> {
+    Ok(parents(git, dir, sha)?.into_iter().next())
+}
+
+/// The parents of the commit `sha`, the first parent first; none for a
+/// root commit.
+pub fn parents(git: &Git, dir: &Path, sha: &str) -> Result<Vec<String>, GitError> {
     // Prints the commit then its parents, on one line.
     let stdout = git.run(
         dir,
         ["rev-list", "--parents", "--max-count=1", sha, "--"],
         Reach::Local,
     )?;
-    Ok(stdout.split_whitespace().nth(1).map(str::to_owned))
+    Ok(stdout
+        .split_whitespace()
+        .skip(1)
+        .map(str::to_owned)
+        .collect())
 }
 
 /// The full id of the commit `text` names, or `NotFound`.

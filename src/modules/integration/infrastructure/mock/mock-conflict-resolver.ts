@@ -24,6 +24,8 @@ import {
   applyPicks,
   commitOnHead,
   copyOnHead,
+  done,
+  revertOnHead,
   takeStagedFiles,
 } from "./mock-integration"
 
@@ -40,7 +42,8 @@ const NO_OPERATION = {
 } as const
 
 /**
- * Sees the shared world's operation through, as
+ * Sees the shared world's operation through (a merge, a squash merge, a
+ * cherry-pick or a revert), as
  * src-tauri/src/git/operation.rs does: `lanterne` starts with a cherry-pick
  * stopped on three conflicts.
  */
@@ -116,7 +119,7 @@ export class MockConflictResolver implements ConflictResolver {
     if (operation === null) {
       return fail(NO_OPERATION)
     }
-    if (operation.kind === "cherry-pick") {
+    if (operation.kind === "cherry-pick" || operation.kind === "revert") {
       // Back to the HEAD the sequence started from.
       const { head } = repository
       if (head.kind === "branch") {
@@ -190,6 +193,14 @@ export class MockConflictResolver implements ConflictResolver {
             now
           )
         )
+      }
+      case "revert": {
+        const current = repository.commit(operation.current)
+        if (current !== undefined) {
+          revertOnHead(repository, current, takeStagedFiles(repository), now)
+        }
+        repository.setOperation(null)
+        return succeed(done(repository))
       }
       default:
         return assertNever(operation)

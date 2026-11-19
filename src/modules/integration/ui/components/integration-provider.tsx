@@ -3,8 +3,8 @@ import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
-import { remoteBranchLabel } from "@/modules/branches"
-import { useSelectPinnedRow } from "@/modules/history"
+import { remoteBranchLabel, type BranchName } from "@/modules/branches"
+import { shortSha, useSelectPinnedRow, type CommitSha } from "@/modules/history"
 import {
   useActiveRepository,
   type RepositoryPath,
@@ -34,11 +34,12 @@ import {
   CherryPickDialog,
   type CherryPickSelection,
 } from "./cherry-pick-dialog"
-import { currentBranchOf } from "./current-branch"
+import { currentBranchOf, intoLabel } from "./current-branch"
 import { MergeDialog, type MergeRequest } from "./merge-dialog"
 import { toastGatewayError } from "./outcome-toasts"
 import { PullIntoDialog } from "./pull-into-dialog"
 import { showPullOutcome, type PullEnds } from "./pull-outcome"
+import { showRevertOutcome } from "./revert-outcome"
 
 /** A pull as sent: of the branch checked out, or into a named branch. */
 type PullOrder = {
@@ -48,6 +49,13 @@ type PullOrder = {
   | { readonly kind: "current"; readonly mode: PullMode }
   | { readonly kind: "into"; readonly request: PullIntoRequest }
 )
+
+/** A revert as sent, with HEAD's branch then, for its toast. */
+interface RevertOrder {
+  readonly repository: RepositoryPath
+  readonly commit: CommitSha
+  readonly into: BranchName | null
+}
 
 /**
  * The integration's operations on the repository shown, for the branch
@@ -106,6 +114,22 @@ export function IntegrationProvider({
     }
   }
 
+  const revert = useMutation({
+    mutationFn: ({ repository: path, commit }: RevertOrder) =>
+      integration.reverter.revert(path, commit),
+    onSuccess: async (outcome, { commit, into }) => {
+      showRevertOutcome(
+        outcome,
+        { sha: shortSha(commit), into: intoLabel(into) },
+        t
+      )
+      if (outcome.ok) {
+        await reload()
+      }
+    },
+    onError: toastGatewayError,
+  })
+
   const pullInto = (
     { repository: path, subject: start }: OnRepository<PullIntoStart>,
     mode: PullMode
@@ -160,6 +184,17 @@ export function IntegrationProvider({
         })
       }
     },
+    revert: (commit) => {
+      // One revert at a time: a second would start on top of the first.
+      if (repository !== null && !revert.isPending) {
+        revert.mutate({
+          repository: repository.path,
+          commit,
+          into: currentBranchOf(repository.head),
+        })
+      }
+    },
+    reverting: revert.isPending,
     showConflicts: () => {
       if (repository !== null) {
         selectPinned(repository.path, WIP_ROW)

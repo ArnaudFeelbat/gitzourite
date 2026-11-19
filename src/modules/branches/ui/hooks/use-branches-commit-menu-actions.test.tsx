@@ -59,7 +59,7 @@ function setUp() {
 }
 
 describe("The branches' entries in a commit's menu", () => {
-  it("come before the cherry-pick, for one commit", async () => {
+  it("come before the integration's cherry-pick and revert, for one commit", async () => {
     const { commit } = setUp()
 
     const menu = await menuOf(commit)
@@ -73,6 +73,7 @@ describe("The branches' entries in a commit's menu", () => {
       "Checkout ce commit",
       "Reset develop sur ce commit",
       "Cherry-pick sur develop…",
+      "Revert ce commit",
     ])
   })
 

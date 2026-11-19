@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest"
 
 import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
 import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
+import type { MockCommit } from "@/shared/infrastructure/mock/mock-git-types"
 import { branch, fictionalRepository } from "@/test/branches"
+import { commitSha } from "@/test/integration"
 
 import { describeConflictResolverContract } from "../../application/ports/conflict-resolver.contract"
 import { MockConflictResolver } from "./mock-conflict-resolver"
+import { stopsWhenReverted } from "./mock-integration"
 import { MockMerger } from "./mock-merger"
+import { MockReverter } from "./mock-reverter"
 
 const LANTERNE = fictionalRepository("lanterne")
 const GITZOURITE = fictionalRepository("gitzourite")
@@ -107,6 +111,57 @@ describe("MockConflictResolver", () => {
     await resolver.abort(GITZOURITE)
 
     expect(repository.localBranch("develop")?.tip).toBe(start)
+  })
+
+  /** A revert of a commit changing package.json, stopped on it. */
+  async function stoppedRevert(
+    world: MockGitWorld
+  ): Promise<{ readonly reverted: MockCommit; readonly before: string }> {
+    const repository = world.repository(GITZOURITE)
+    const before = repository.headSha ?? ""
+    const reverted = repository.commits.find(
+      (commit) =>
+        repository.isAncestor(commit.sha, before) && stopsWhenReverted(commit)
+    )
+    if (reverted === undefined) throw new Error("fixture")
+    await new MockReverter(world, instantClock, () => NOW).revert(
+      GITZOURITE,
+      commitSha(reverted.sha)
+    )
+    return { reverted, before }
+  }
+
+  it("continues a revert into its commit, with the resolved file", async () => {
+    const { world, resolver } = setUp()
+    const repository = world.repository(GITZOURITE)
+    const { reverted, before } = await stoppedRevert(world)
+    expect(await resolver.status(GITZOURITE)).toMatchObject({
+      kind: "in-progress",
+      operation: "revert",
+    })
+    await resolver.markResolved(GITZOURITE, "package.json")
+
+    const outcome = await resolver.continue(GITZOURITE)
+
+    const head = repository.headSha
+    expect(outcome).toEqual({ ok: true, value: { kind: "done", head } })
+    expect(repository.commit(head ?? "")).toMatchObject({
+      parents: [before],
+      subject: `Revert "${reverted.subject}"`,
+    })
+    expect(repository.operation).toBeNull()
+  })
+
+  it("aborts a revert back to the HEAD it started from", async () => {
+    const { world, resolver } = setUp()
+    const repository = world.repository(GITZOURITE)
+    const { before } = await stoppedRevert(world)
+
+    await resolver.abort(GITZOURITE)
+
+    expect(repository.headSha).toBe(before)
+    expect(repository.workTree.conflicted).toEqual([])
+    expect(repository.operation).toBeNull()
   })
 
   it("leaves unmerged files idle with nothing to continue", async () => {

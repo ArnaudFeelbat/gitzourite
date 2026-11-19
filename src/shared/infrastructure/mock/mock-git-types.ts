@@ -130,8 +130,9 @@ export interface MockMessage {
 }
 
 /**
- * A merge, a squash merge or a cherry-pick stopped on conflicts, with what
- * continuing or aborting it needs: it stays in progress until then.
+ * A merge, a squash merge, a cherry-pick or a revert stopped on conflicts,
+ * with what continuing or aborting it needs: it stays in progress until
+ * then.
  */
 export type MockOperation =
   /** Continuing commits HEAD and `theirs`, with `files`, as `message`. */
@@ -157,4 +158,13 @@ export type MockOperation =
       readonly current: string
       readonly remaining: readonly string[]
       readonly recordOrigin: boolean
+    }
+  /**
+   * Stopped reverting `current`; continuing commits its revert, aborting
+   * puts HEAD back on `originalHead`.
+   */
+  | {
+      readonly kind: "revert"
+      readonly originalHead: string
+      readonly current: string
     }

@@ -2,7 +2,7 @@ import type { CommitSha } from "@/modules/history"
 
 import type { Conflict } from "./operation"
 
-/** How a merge, a pull, a cherry-pick or a continue ended. */
+/** How a merge, a pull, a cherry-pick, a revert or a continue ended. */
 export type IntegrationOutcome =
   /**
    * It moved a branch: `head` is HEAD after it, or, for a pull into a
@@ -72,6 +72,14 @@ export type CherryPickFailure =
   | WouldOverwrite
   /** The branch holds the changes of every commit already. */
   | NothingToCommit
+  | OperationInProgress
+  | UnmergedFiles
+
+export type RevertFailure =
+  | WouldOverwrite
+  /** HEAD holds none of the commit's changes any more: nothing to undo. */
+  | NothingToCommit
+  | HookFailed
   | OperationInProgress
   | UnmergedFiles
 

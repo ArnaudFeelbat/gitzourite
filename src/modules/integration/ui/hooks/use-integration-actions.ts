@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react"
 
 import type { BranchName } from "@/modules/branches"
+import type { CommitSha } from "@/modules/history"
 
 import type { MergeSource } from "../../domain/merge"
 import type { OngoingOperation } from "../../domain/operation"
@@ -41,6 +42,12 @@ export interface IntegrationActions {
   readonly pulling: boolean
   /** Opens the dialog that cherry-picks `commits` onto HEAD. */
   readonly startCherryPick: (commits: readonly PickedCommit[]) => void
+  /**
+   * Reverts `commit` on HEAD at once, a merge commit against its first
+   * parent: the revert is a new commit, nothing is lost.
+   */
+  readonly revert: (commit: CommitSha) => void
+  readonly reverting: boolean
   /** Selects the work in progress, whose panel lists the conflicts. */
   readonly showConflicts: () => void
   /** Opens a file of the work tree in the external editor. */

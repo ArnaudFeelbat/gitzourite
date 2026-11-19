@@ -1,6 +1,6 @@
-//! What merging, pulling and cherry-picking share: the outcome they report,
-//! how their failures are read, and the checks every ref from the UI goes
-//! through before git sees it.
+//! What merging, pulling, cherry-picking and reverting share: the outcome
+//! they report, how their failures are read, and the checks every ref from
+//! the UI goes through before git sees it.
 
 use std::path::Path;
 

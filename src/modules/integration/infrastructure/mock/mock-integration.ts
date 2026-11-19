@@ -102,7 +102,8 @@ export function requireIdle(repository: MockGitRepository): Result<null, Busy> {
 
 /**
  * The tracked files with changes, staged or not, which the mock counts as
- * in the way of any merge, pull or cherry-pick; untracked files are not.
+ * in the way of any merge, pull, cherry-pick or revert; untracked files
+ * are not.
  */
 function trackedChanges(repository: MockGitRepository): readonly string[] {
   const { staged, unstaged } = repository.workTree
@@ -149,7 +150,8 @@ export function notFastForward(): {
   }
 }
 
-function done(repository: MockGitRepository): IntegrationOutcome {
+/** Done, at HEAD. */
+export function done(repository: MockGitRepository): IntegrationOutcome {
   return { kind: "done", head: mockSha(requireHead(repository)) }
 }
 
@@ -314,7 +316,8 @@ export function copyOnHead(
   )
 }
 
-function existingCommit(
+/** The commit `sha` of the world, or the GatewayError git answers. */
+export function existingCommit(
   repository: MockGitRepository,
   sha: string
 ): MockCommit {
@@ -386,4 +389,108 @@ export function picksInOrder(
       committedAt: committer.date,
     }))
   ).flatMap(({ sha }) => bySha.get(sha) ?? [])
+}
+
+/** Whether reverting `commit`, which HEAD holds, stops on a conflict. */
+export function stopsWhenReverted({ files }: MockCommit): boolean {
+  return files.some(({ path }) => path === MOCK_CONFLICTING_FILE)
+}
+
+/** `@@ -1,2 +3,4 @@ …` with its two ranges swapped. */
+function reversedHunkHeader(header: string): string {
+  return header.replace(/^@@ -(\S+) \+(\S+) @@/, "@@ -$2 +$1 @@")
+}
+
+/** What undoing `file`'s change records: the same change, backwards. */
+function revertedFile(file: MockFile): MockFile {
+  const status =
+    file.status === "added"
+      ? "deleted"
+      : file.status === "deleted"
+        ? "added"
+        : file.status
+  // A rename undone goes back from the new path to the old one.
+  const renamedFrom = file.status === "renamed" ? file.oldPath : null
+  return {
+    status,
+    path: renamedFrom ?? file.path,
+    oldPath: renamedFrom === null ? file.oldPath : file.path,
+    additions: file.deletions,
+    deletions: file.additions,
+    diff:
+      file.diff.kind === "binary"
+        ? file.diff
+        : {
+            ...file.diff,
+            hunks: file.diff.hunks.map((hunk) => ({
+              header: reversedHunkHeader(hunk.header),
+              lines: hunk.lines.map((line) => ({
+                ...line,
+                kind:
+                  line.kind === "addition"
+                    ? "deletion"
+                    : line.kind === "deletion"
+                      ? "addition"
+                      : "context",
+                oldNumber: line.newNumber,
+                newNumber: line.oldNumber,
+              })),
+            })),
+          },
+  }
+}
+
+/**
+ * The message `git revert --no-edit` writes; a merge commit is reverted
+ * against its first parent, which the message names.
+ */
+function revertMessage({ sha, subject, parents }: MockCommit): MockMessage {
+  const [mainline] = parents
+  return {
+    subject: `Revert "${subject}"`,
+    body:
+      parents.length > 1 && mainline !== undefined
+        ? `This reverts commit ${sha}, reversing\nchanges made to ${mainline}.`
+        : `This reverts commit ${sha}.`,
+  }
+}
+
+/** A commit on HEAD undoing `commit`, with `resolved` over its files. */
+export function revertOnHead(
+  repository: MockGitRepository,
+  commit: MockCommit,
+  resolved: readonly MockFile[],
+  now: Date
+): IntegrationOutcome {
+  return commitOnHead(
+    repository,
+    {
+      message: revertMessage(commit),
+      files: withFiles(commit.files.map(revertedFile), resolved),
+    },
+    now
+  )
+}
+
+/**
+ * Reverts `commit`, which HEAD holds: one that `stopsWhenReverted` stops
+ * on `MOCK_CONFLICTING_FILE`, the revert in progress.
+ */
+export function applyRevert(
+  repository: MockGitRepository,
+  commit: MockCommit,
+  now: Date
+): IntegrationOutcome {
+  if (stopsWhenReverted(commit)) {
+    return stop(
+      repository,
+      {
+        kind: "revert",
+        originalHead: requireHead(repository),
+        current: commit.sha,
+      },
+      [{ path: MOCK_CONFLICTING_FILE, kind: "both-modified" }]
+    )
+  }
+  return revertOnHead(repository, commit, [], now)
 }

@@ -9,11 +9,13 @@ import { MockConflictResolver } from "./infrastructure/mock/mock-conflict-resolv
 import { MockFileOpener } from "./infrastructure/mock/mock-file-opener"
 import { MockMerger } from "./infrastructure/mock/mock-merger"
 import { MockPuller } from "./infrastructure/mock/mock-puller"
+import { MockReverter } from "./infrastructure/mock/mock-reverter"
 import { TauriCherryPicker } from "./infrastructure/tauri/tauri-cherry-picker"
 import { TauriConflictResolver } from "./infrastructure/tauri/tauri-conflict-resolver"
 import { TauriFileOpener } from "./infrastructure/tauri/tauri-file-opener"
 import { TauriMerger } from "./infrastructure/tauri/tauri-merger"
 import { TauriPuller } from "./infrastructure/tauri/tauri-puller"
+import { TauriReverter } from "./infrastructure/tauri/tauri-reverter"
 
 describe("createIntegrationServices", () => {
   it("runs git through Tauri inside the window", () => {
@@ -22,6 +24,7 @@ describe("createIntegrationServices", () => {
     expect(services.merger).toBeInstanceOf(TauriMerger)
     expect(services.puller).toBeInstanceOf(TauriPuller)
     expect(services.cherryPicker).toBeInstanceOf(TauriCherryPicker)
+    expect(services.reverter).toBeInstanceOf(TauriReverter)
     expect(services.resolver).toBeInstanceOf(TauriConflictResolver)
     expect(services.opener).toBeInstanceOf(TauriFileOpener)
   })
@@ -32,6 +35,7 @@ describe("createIntegrationServices", () => {
     expect(services.merger).toBeInstanceOf(MockMerger)
     expect(services.puller).toBeInstanceOf(MockPuller)
     expect(services.cherryPicker).toBeInstanceOf(MockCherryPicker)
+    expect(services.reverter).toBeInstanceOf(MockReverter)
     expect(services.resolver).toBeInstanceOf(MockConflictResolver)
     expect(services.opener).toBeInstanceOf(MockFileOpener)
   })

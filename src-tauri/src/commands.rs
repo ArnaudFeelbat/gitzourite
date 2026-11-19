@@ -25,6 +25,7 @@ use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
 use crate::git::repository::{self, Repository};
 use crate::git::resetting::{self, ResetMode};
+use crate::git::reverting;
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
@@ -296,6 +297,12 @@ pub async fn cherry_pick(
         )
     })
     .await
+}
+
+/// Reverts `commit` on HEAD, a merge commit against its first parent.
+#[tauri::command]
+pub async fn revert_commit(path: String, commit: String) -> Result<Outcome, GitError> {
+    off_main_thread(move || reverting::revert(&Git::locate()?, &PathBuf::from(path), &commit)).await
 }
 
 /// The operation stopped in progress, if any, and its unmerged files.

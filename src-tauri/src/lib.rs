@@ -57,6 +57,7 @@ pub fn run() -> tauri::Result<()> {
             commands::pull_current,
             commands::pull_branch,
             commands::cherry_pick,
+            commands::revert_commit,
             commands::operation_status,
             commands::mark_resolved,
             commands::continue_operation,

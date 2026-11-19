@@ -14,7 +14,9 @@
     "pullInto": "Pull {{from}} into {{into}}…",
     "pullIntoFastForward": "Pull {{from}} into {{into}} (fast-forward only)",
     "pullIntoCurrent": "Pull {{from}} into the current branch…",
-    "cherryPick": "Cherry-pick onto {{into}}…"
+    "cherryPick": "Cherry-pick onto {{into}}…",
+    "revert": "Revert this commit",
+    "revertMerge": "Revert this merge (against its first parent)"
   },
   "palette": {
     "heading": "Integration",
@@ -147,6 +149,18 @@
     },
     "failure": {
       "wouldOverwrite": "Cannot cherry-pick: your local changes would be overwritten. Commit them first."
+    }
+  },
+  "revert": {
+    "running": "A revert is already running.",
+    "outcome": {
+      "done": "The revert of {{sha}} is committed on {{into}}.",
+      "conflicted_one": "The revert of {{sha}} stopped on {{count}} conflict: resolve it in the work in progress.",
+      "conflicted_other": "The revert of {{sha}} stopped on {{count}} conflicts: resolve them in the work in progress."
+    },
+    "failure": {
+      "wouldOverwrite": "Cannot revert: your local changes would be overwritten. Commit them first.",
+      "nothingToCommit": "{{into}} no longer holds any change of {{sha}}: nothing to revert."
     }
   },
   "conflicts": {
