@@ -43,7 +43,7 @@ const NO_OPERATION = {
 
 /**
  * Sees the shared world's operation through (a merge, a squash merge, a
- * cherry-pick or a revert), as
+ * cherry-pick, a revert or a rebase), as
  * src-tauri/src/git/operation.rs does: `lanterne` starts with a cherry-pick
  * stopped on three conflicts.
  */
@@ -119,7 +119,13 @@ export class MockConflictResolver implements ConflictResolver {
     if (operation === null) {
       return fail(NO_OPERATION)
     }
-    if (operation.kind === "cherry-pick" || operation.kind === "revert") {
+    if (operation.kind === "rebase") {
+      // Back to the branch as it was before the rebase.
+      repository.setBranchTip(operation.branch, operation.originalTip)
+    } else if (
+      operation.kind === "cherry-pick" ||
+      operation.kind === "revert"
+    ) {
       // Back to the HEAD the sequence started from.
       const { head } = repository
       if (head.kind === "branch") {
@@ -198,6 +204,25 @@ export class MockConflictResolver implements ConflictResolver {
         const current = repository.commit(operation.current)
         if (current !== undefined) {
           revertOnHead(repository, current, takeStagedFiles(repository), now)
+        }
+        repository.setOperation(null)
+        return succeed(done(repository))
+      }
+      case "rebase": {
+        // The commit stopped on, with what was staged to resolve it, then
+        // the rest replayed as they are.
+        const commits = [operation.current, ...operation.remaining]
+        for (const [index, sha] of commits.entries()) {
+          const commit = repository.commit(sha)
+          if (commit !== undefined) {
+            copyOnHead(
+              repository,
+              commit,
+              false,
+              index === 0 ? takeStagedFiles(repository) : [],
+              now
+            )
+          }
         }
         repository.setOperation(null)
         return succeed(done(repository))

@@ -46,8 +46,8 @@ export const operationStatusDto = z.object({
 
 export type OperationStatusDto = z.infer<typeof operationStatusDto>
 
-/** `RewordTarget` in src-tauri/src/git/rewriting.rs. */
-export const rewordTargetDto = z.object({
+/** `RewriteTarget` in src-tauri/src/git/rewriting.rs. */
+export const rewriteTargetDto = z.object({
   message: z.string(),
   pushed: z.boolean(),
 })

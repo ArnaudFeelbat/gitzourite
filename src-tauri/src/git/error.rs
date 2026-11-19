@@ -87,6 +87,12 @@ pub enum GitErrorKind {
     /// A rewrite of a commit with a merge commit between it and HEAD, or of
     /// a merge commit: replaying merges is out of reach.
     MergeInRange,
+    /// A drop or a move of a commit, which rebases, while tracked files
+    /// have changes, staged or not: they must be committed first.
+    DirtyWorkingTree,
+    /// A drop of the root commit, or a move of a commit whose parent is
+    /// the root or that is the root: what would be left has no base.
+    RootCommit,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -279,6 +285,8 @@ mod tests {
             GitErrorKind::DetachedHead,
             GitErrorKind::NotOnBranch,
             GitErrorKind::MergeInRange,
+            GitErrorKind::DirtyWorkingTree,
+            GitErrorKind::RootCommit,
         ];
 
         let json = serde_json::to_value(kinds).unwrap();
@@ -294,6 +302,8 @@ mod tests {
                 "detached-head",
                 "not-on-branch",
                 "merge-in-range",
+                "dirty-working-tree",
+                "root-commit",
             ])
         );
     }

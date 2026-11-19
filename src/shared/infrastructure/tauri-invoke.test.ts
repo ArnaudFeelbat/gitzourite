@@ -105,6 +105,8 @@ describe("gatewayErrorOf", () => {
     ["detached-head", "conflict"],
     ["not-on-branch", "conflict"],
     ["merge-in-range", "conflict"],
+    ["dirty-working-tree", "conflict"],
+    ["root-commit", "conflict"],
     ["no-upstream", "not-found"],
     ["hook-failed", "rejected"],
     ["invalid-token", "rejected"],

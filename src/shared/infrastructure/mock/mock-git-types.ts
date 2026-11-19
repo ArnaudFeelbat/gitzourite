@@ -130,7 +130,8 @@ export interface MockMessage {
 }
 
 /**
- * A merge, a squash merge, a cherry-pick or a revert stopped on conflicts,
+ * A merge, a squash merge, a cherry-pick, a revert or a rebase stopped on
+ * conflicts,
  * with what continuing or aborting it needs: it stays in progress until
  * then.
  */
@@ -167,4 +168,17 @@ export type MockOperation =
       readonly kind: "revert"
       readonly originalHead: string
       readonly current: string
+    }
+  /**
+   * A drop or a move of a commit of `branch`, stopped replaying `current`
+   * with `remaining` to replay after it, oldest first; aborting puts
+   * `branch` back on `originalTip`. Unlike git, the mock keeps HEAD on the
+   * branch while the rebase is stopped.
+   */
+  | {
+      readonly kind: "rebase"
+      readonly branch: string
+      readonly originalTip: string
+      readonly current: string
+      readonly remaining: readonly string[]
     }

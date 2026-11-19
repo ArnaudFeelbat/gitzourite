@@ -239,8 +239,10 @@ describe("Editing a commit's message from its menu", () => {
     renderWithRewriter(
       gitzourite,
       {
-        rewordTarget: (path, commit) => real.rewordTarget(path, commit),
+        rewriteTarget: (path, commit) => real.rewriteTarget(path, commit),
         reword,
+        drop: (path, request) => real.drop(path, request),
+        moveDown: (path, request) => real.moveDown(path, request),
       },
       mocks
     )
@@ -279,15 +281,20 @@ describe("Editing a commit's message from its menu", () => {
     const mocks = instantMocks()
     const head = at(firstParentLine(mocks.world.repository(gitzourite.path)), 0)
     const real = new MockHistoryRewriter(mocks.world, mocks.clock)
-    const rewordTarget = vi
-      .fn<HistoryRewriter["rewordTarget"]>()
+    const rewriteTarget = vi
+      .fn<HistoryRewriter["rewriteTarget"]>()
       .mockRejectedValueOnce(
         new GatewayError("failed", { details: "fatal: x" })
       )
-      .mockImplementation((path, commit) => real.rewordTarget(path, commit))
+      .mockImplementation((path, commit) => real.rewriteTarget(path, commit))
     renderWithRewriter(
       gitzourite,
-      { rewordTarget, reword: (path, request) => real.reword(path, request) },
+      {
+        rewriteTarget,
+        reword: (path, request) => real.reword(path, request),
+        drop: (path, request) => real.drop(path, request),
+        moveDown: (path, request) => real.moveDown(path, request),
+      },
       mocks
     )
 
@@ -299,6 +306,6 @@ describe("Editing a commit's message from its menu", () => {
     expect(
       await within(dialog).findByRole("textbox", { name: "Résumé" })
     ).toHaveValue(head.subject)
-    expect(rewordTarget).toHaveBeenCalledTimes(2)
+    expect(rewriteTarget).toHaveBeenCalledTimes(2)
   })
 })

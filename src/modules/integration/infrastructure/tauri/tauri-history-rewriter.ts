@@ -4,16 +4,19 @@ import { fail, succeed, type Result } from "@/shared/domain"
 import { invokeCommand } from "@/shared/infrastructure/tauri-invoke"
 
 import type { HistoryRewriter } from "../../application/ports/history-rewriter"
+import type { IntegrationOutcome } from "../../domain/outcome"
 import type {
+  RebaseFailure,
   RewordFailure,
   RewordRequest,
-  RewordTarget,
+  RewriteTarget,
   RewriteRefusal,
+  RewriteRequest,
   Rewritten,
 } from "../../domain/rewriting"
 import { refusalOf, toDomain } from "./answer"
-import { rewordTargetDto, rewrittenDto } from "./dto"
-import { rewrittenFromDto } from "./mapper"
+import { outcomeDto, rewriteTargetDto, rewrittenDto } from "./dto"
+import { outcomeFromDto, rewrittenFromDto } from "./mapper"
 
 /** Why a commit cannot be rewritten; any other failure is a GatewayError. */
 const REWRITE_REFUSALS = [
@@ -31,16 +34,26 @@ const REWORD_REFUSALS = [
   "identity-unknown",
 ] as const
 
+/** What a drop or a move may also answer before its rebase starts. */
+const REBASE_REFUSALS = [
+  ...REWRITE_REFUSALS,
+  "head-moved",
+  "identity-unknown",
+  "dirty-working-tree",
+  "root-commit",
+  "would-overwrite",
+] as const
+
 /** Rewrites history through src-tauri/src/commands.rs. */
 export class TauriHistoryRewriter implements HistoryRewriter {
-  async rewordTarget(
+  async rewriteTarget(
     repository: RepositoryPath,
     commit: CommitSha
-  ): Promise<Result<RewordTarget, RewriteRefusal>> {
+  ): Promise<Result<RewriteTarget, RewriteRefusal>> {
     const target = await invokeCommand(
-      "reword_target",
+      "rewrite_target",
       { path: repository, commit },
-      rewordTargetDto
+      rewriteTargetDto
     )
     return target.ok
       ? succeed(target.value)
@@ -68,4 +81,34 @@ export class TauriHistoryRewriter implements HistoryRewriter {
       ? succeed(toDomain(head.value, rewrittenFromDto))
       : fail(refusalOf(head.error, REWORD_REFUSALS))
   }
+
+  drop(
+    repository: RepositoryPath,
+    request: RewriteRequest
+  ): Promise<Result<IntegrationOutcome, RebaseFailure>> {
+    return rebase("drop_commit", repository, request)
+  }
+
+  moveDown(
+    repository: RepositoryPath,
+    request: RewriteRequest
+  ): Promise<Result<IntegrationOutcome, RebaseFailure>> {
+    return rebase("move_commit_down", repository, request)
+  }
+}
+
+/** Runs the rebasing `command` on the commit of the branch asked. */
+async function rebase(
+  command: "drop_commit" | "move_commit_down",
+  repository: RepositoryPath,
+  { branch, commit }: RewriteRequest
+): Promise<Result<IntegrationOutcome, RebaseFailure>> {
+  const outcome = await invokeCommand(
+    command,
+    { path: repository, branch, commit },
+    outcomeDto
+  )
+  return outcome.ok
+    ? succeed(toDomain(outcome.value, outcomeFromDto))
+    : fail(refusalOf(outcome.error, REBASE_REFUSALS))
 }

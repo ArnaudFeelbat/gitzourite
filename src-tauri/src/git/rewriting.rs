@@ -1,7 +1,9 @@
-//! Rewriting the history of the branch checked out, without an interactive
-//! rebase: the commits from the one rewritten up to HEAD are written again
-//! as objects, then the branch is moved to the last of them. The index and
-//! the work tree are never touched, so what is staged or changed stays.
+//! Rewriting the history of the branch checked out: which commits may be
+//! rewritten, and editing a message without an interactive rebase, the
+//! commits from the one reworded up to HEAD written again as objects, then
+//! the branch moved to the last of them. The index and the work tree are
+//! never touched, so what is staged or changed stays. Dropping and moving a
+//! commit change trees, so they rebase: `rebasing.rs`.
 
 use std::path::Path;
 
@@ -22,10 +24,11 @@ const REWORD_REFLOG: &str = "reword";
 /// so its signature would no longer hold. Rebase drops them too.
 const SIGNATURE_HEADERS: &[&[u8]] = &[b"gpgsig ", b"gpgsig-sha256 "];
 
-/// A commit whose message may be edited, as the dialog shows it.
+/// A commit of the branch checked out that may be rewritten: its message
+/// edited, the commit dropped or moved.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RewordTarget {
+pub struct RewriteTarget {
     /// The whole message, in UTF-8, without its trailing newlines.
     pub message: String,
     /// A remote-tracking branch holds it: publishing the rewrite needs a
@@ -37,7 +40,7 @@ pub struct RewordTarget {
 /// may be rewritten: HEAD is on a branch, the commit is on that branch's
 /// first-parent line with no merge between it and HEAD, and nothing is
 /// stopped in progress. Each refusal is typed.
-pub fn reword_target(git: &Git, dir: &Path, text: &str) -> Result<RewordTarget, GitError> {
+pub fn rewrite_target(git: &Git, dir: &Path, text: &str) -> Result<RewriteTarget, GitError> {
     checked_out_branch(git, dir)?;
     let sha = commit::resolve(git, dir, text)?;
     rewritable_line(git, dir, &sha)?;
@@ -54,7 +57,7 @@ pub fn reword_target(git: &Git, dir: &Path, text: &str) -> Result<RewordTarget, 
         ],
         Reach::Local,
     )?;
-    Ok(RewordTarget {
+    Ok(RewriteTarget {
         message: message.trim_end_matches(['\n', '\0']).to_owned(),
         pushed: !pushed.trim().is_empty(),
     })
@@ -74,12 +77,7 @@ pub fn reword(
     text: &str,
     message: &CommitMessage,
 ) -> Result<String, GitError> {
-    if branches::head_branch(git, dir)?.as_deref() != Some(branch) {
-        return Err(GitError::new(
-            GitErrorKind::HeadMoved,
-            format!("HEAD is no longer on {branch}"),
-        ));
-    }
+    require_checked_out(git, dir, branch)?;
     let sha = commit::resolve(git, dir, text)?;
     let line = rewritable_line(git, dir, &sha)?;
     let Some(old_tip) = line.first() else {
@@ -108,6 +106,18 @@ pub fn reword(
     Ok(new_tip)
 }
 
+/// Refuses as `HeadMoved` once HEAD left `branch`, the branch the person
+/// saw checked out: another branch is never rewritten in its place.
+pub(super) fn require_checked_out(git: &Git, dir: &Path, branch: &str) -> Result<(), GitError> {
+    if branches::head_branch(git, dir)?.as_deref() == Some(branch) {
+        return Ok(());
+    }
+    Err(GitError::new(
+        GitErrorKind::HeadMoved,
+        format!("HEAD is no longer on {branch}"),
+    ))
+}
+
 /// The branch checked out, or `DetachedHead`.
 fn checked_out_branch(git: &Git, dir: &Path) -> Result<String, GitError> {
     branches::head_branch(git, dir)?.ok_or_else(|| {
@@ -120,7 +130,7 @@ fn checked_out_branch(git: &Git, dir: &Path) -> Result<String, GitError> {
 
 /// The commits from HEAD down to `sha` on HEAD's first-parent line, HEAD
 /// first, when none is a merge and nothing is stopped in progress.
-fn rewritable_line(git: &Git, dir: &Path, sha: &str) -> Result<Vec<String>, GitError> {
+pub(super) fn rewritable_line(git: &Git, dir: &Path, sha: &str) -> Result<Vec<String>, GitError> {
     operation::require_idle(git, dir)?;
     let head = integration::head_sha(git, dir)?;
     if !integration::is_ancestor(git, dir, sha, &head)? {
@@ -206,7 +216,7 @@ fn cleaned_message(git: &Git, dir: &Path, message: &CommitMessage) -> Result<Str
 /// Who commits here now, with the time: `Name <email> 1700000000 +0400`,
 /// from the user's configuration and environment, as `git commit` reads
 /// them.
-fn committer_ident(git: &Git, dir: &Path) -> Result<String, GitError> {
+pub(super) fn committer_ident(git: &Git, dir: &Path) -> Result<String, GitError> {
     let output = git.output(dir, ["var", "GIT_COMMITTER_IDENT"], Reach::Local)?;
     if output.success {
         return Ok(output.stdout.trim().to_owned());
@@ -503,9 +513,9 @@ mod tests {
         commit_file(&repo, "after.txt", "after\n", "after");
         let after = rev_parse(&repo, "HEAD");
 
-        let behind_merge = reword_target(&git(), &repo, &before).unwrap_err();
+        let behind_merge = rewrite_target(&git(), &repo, &before).unwrap_err();
         let the_merge = reword(&git(), &repo, "main", &merge, &message("m", None)).unwrap_err();
-        let merged_in = reword_target(&git(), &repo, &feature).unwrap_err();
+        let merged_in = rewrite_target(&git(), &repo, &feature).unwrap_err();
         let above_merge = reword(&git(), &repo, "main", &after, &message("after!", None));
 
         assert_eq!(behind_merge.kind, GitErrorKind::MergeInRange);
@@ -526,14 +536,14 @@ mod tests {
         git_in(&repo, &["switch", "-q", "main"]);
         commit_file(&repo, "shared.txt", "main\n", "main");
 
-        let off_branch = reword_target(&git(), &repo, &side).unwrap_err();
-        let unknown = reword_target(&git(), &repo, "abcdef12").unwrap_err();
+        let off_branch = rewrite_target(&git(), &repo, &side).unwrap_err();
+        let unknown = rewrite_target(&git(), &repo, "abcdef12").unwrap_err();
         let moved = reword(&git(), &repo, "side", &base, &message("x", None)).unwrap_err();
         git_stops(&repo, &["merge", "side"]);
-        let busy = reword_target(&git(), &repo, &base).unwrap_err();
+        let busy = rewrite_target(&git(), &repo, &base).unwrap_err();
         git_in(&repo, &["merge", "--abort"]);
         git_in(&repo, &["switch", "-q", "--detach", "HEAD"]);
-        let detached = reword_target(&git(), &repo, &base).unwrap_err();
+        let detached = rewrite_target(&git(), &repo, &base).unwrap_err();
 
         assert_eq!(off_branch.kind, GitErrorKind::NotOnBranch);
         assert_eq!(unknown.kind, GitErrorKind::NotFound);
@@ -568,19 +578,19 @@ mod tests {
         );
         let local = rev_parse(&clone, "HEAD");
 
-        let held = reword_target(&git(), &clone, &pushed).unwrap();
-        let own = reword_target(&git(), &clone, &local).unwrap();
+        let held = rewrite_target(&git(), &clone, &pushed).unwrap();
+        let own = rewrite_target(&git(), &clone, &local).unwrap();
 
         assert_eq!(
             held,
-            RewordTarget {
+            RewriteTarget {
                 message: "first".to_owned(),
                 pushed: true
             }
         );
         assert_eq!(
             own,
-            RewordTarget {
+            RewriteTarget {
                 message: "local\n\nwith a body".to_owned(),
                 pushed: false
             }

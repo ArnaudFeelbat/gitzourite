@@ -14,6 +14,7 @@ pub mod merging;
 pub mod opening;
 pub mod operation;
 pub mod pulling;
+pub mod rebasing;
 pub mod refs;
 pub mod remote;
 pub mod renaming;

@@ -17,7 +17,9 @@
     "cherryPick": "Cherry-pick onto {{into}}…",
     "revert": "Revert this commit",
     "revertMerge": "Revert this merge (against its first parent)",
-    "reword": "Edit commit message…"
+    "reword": "Edit commit message…",
+    "drop": "Drop commit…",
+    "moveDown": "Move commit down"
   },
   "palette": {
     "heading": "Integration",
@@ -187,6 +189,36 @@
       "mergeInRange": "A merge lies between {{sha}} and the tip of {{branch}}: editing through a merge is not supported.",
       "headMoved": "{{branch}} is no longer checked out, or it moved meanwhile: nothing was changed.",
       "identityUnknown": "Git does not know who commits: set user.name and user.email."
+    }
+  },
+  "rebase": {
+    "mergeCommit": "A merge commit cannot be dropped or moved here.",
+    "rootCommit": "The root commit has nothing below it: it cannot be dropped or moved.",
+    "running": "A drop or a move of a commit has not finished.",
+    "pushed": "A remote branch holds this commit: publishing the rewritten {{branch}} will need a force push (with lease), and whoever has the commit already keeps it.",
+    "cancel": "Cancel",
+    "drop": {
+      "title": "Drop {{sha}} from {{branch}}?",
+      "description": "“{{subject}}” and its changes leave {{branch}}. The commits after it are replayed without it, and may stop on conflicts.",
+      "confirm": "Drop commit",
+      "done": "{{sha}} is dropped from {{branch}}.",
+      "conflicted_one": "Dropping {{sha}} stopped on {{count}} conflict: resolve it, then continue the rebase.",
+      "conflicted_other": "Dropping {{sha}} stopped on {{count}} conflicts: resolve them, then continue the rebase."
+    },
+    "moveDown": {
+      "title": "Move {{sha}} down on {{branch}}?",
+      "description": "“{{subject}}” swaps places with the commit below it. The commits from there to the tip are replayed, and may stop on conflicts.",
+      "confirm": "Move commit down",
+      "done": "{{sha}} is moved down on {{branch}}.",
+      "conflicted_one": "Moving {{sha}} down stopped on {{count}} conflict: resolve it, then continue the rebase.",
+      "conflicted_other": "Moving {{sha}} down stopped on {{count}} conflicts: resolve them, then continue the rebase."
+    },
+    "refusal": {
+      "notOnBranch": "{{sha}} is not on the line of commits of {{branch}}: only those can be dropped or moved.",
+      "mergeInRange": "A merge lies between {{sha}} and the tip of {{branch}}, or right below it: rewriting through a merge is not supported.",
+      "dirtyWorkingTree": "Tracked files have changes: commit or discard them first, a rebase needs a clean work tree. Nothing was changed.",
+      "rootCommit": "{{sha}} is the root commit, or sits on it: nothing would be left below it.",
+      "wouldOverwrite": "An untracked file is in the rebase's way: move it, then try again. Nothing was changed."
     }
   },
   "conflicts": {

@@ -15,7 +15,7 @@ import type { Result } from "@/shared/domain"
 
 import type { MergePreview, MergeSource } from "../../domain/merge"
 import type { OperationStatus } from "../../domain/operation"
-import type { RewordTarget, RewriteRefusal } from "../../domain/rewriting"
+import type { RewriteTarget, RewriteRefusal } from "../../domain/rewriting"
 import { integrationKeys } from "./query-keys"
 
 /** The operation stopped in progress in `repository`; waits while it is null. */
@@ -51,14 +51,15 @@ export function useMergePreview(
  * The message of `commit` when it may be reworded now, or why not; read
  * afresh each time a dialog asks for it.
  */
-export function useRewordTarget(
+export function useRewriteTarget(
   repository: RepositoryPath,
   commit: CommitSha
-): UseQueryResult<Result<RewordTarget, RewriteRefusal>> {
+): UseQueryResult<Result<RewriteTarget, RewriteRefusal>> {
   const { integration } = useContainer()
   return useQuery({
-    queryKey: integrationKeys.rewordTarget(repository, commit),
-    queryFn: () => integration.historyRewriter.rewordTarget(repository, commit),
+    queryKey: integrationKeys.rewriteTarget(repository, commit),
+    queryFn: () =>
+      integration.historyRewriter.rewriteTarget(repository, commit),
   })
 }
 

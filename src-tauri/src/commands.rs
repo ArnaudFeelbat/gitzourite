@@ -21,13 +21,14 @@ use crate::git::merging::{self, MergeMode, MergePreview, MergeSource};
 use crate::git::opening;
 use crate::git::operation::{self, OperationStatus};
 use crate::git::pulling::{self, PullMode};
+use crate::git::rebasing;
 use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
 use crate::git::renaming;
 use crate::git::repository::{self, Repository};
 use crate::git::resetting::{self, ResetMode};
 use crate::git::reverting;
-use crate::git::rewriting::{self, RewordTarget};
+use crate::git::rewriting::{self, RewriteTarget};
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
@@ -351,9 +352,9 @@ pub async fn revert_commit(path: String, commit: String) -> Result<Outcome, GitE
 /// The message of `commit`, when it may be reworded on the branch checked
 /// out, and whether a remote branch holds it.
 #[tauri::command]
-pub async fn reword_target(path: String, commit: String) -> Result<RewordTarget, GitError> {
+pub async fn rewrite_target(path: String, commit: String) -> Result<RewriteTarget, GitError> {
     off_main_thread(move || {
-        rewriting::reword_target(&Git::locate()?, &PathBuf::from(path), &commit)
+        rewriting::rewrite_target(&Git::locate()?, &PathBuf::from(path), &commit)
     })
     .await
 }
@@ -375,6 +376,33 @@ pub async fn reword_commit(
             &commit,
             &message,
         )
+    })
+    .await
+}
+
+/// Drops `commit` from `branch`, the branch checked out, rebasing the
+/// commits after it onto its parent.
+#[tauri::command]
+pub async fn drop_commit(
+    path: String,
+    branch: String,
+    commit: String,
+) -> Result<Outcome, GitError> {
+    off_main_thread(move || {
+        rebasing::drop_commit(&Git::locate()?, &PathBuf::from(path), &branch, &commit)
+    })
+    .await
+}
+
+/// Moves `commit` of `branch`, the branch checked out, below its parent.
+#[tauri::command]
+pub async fn move_commit_down(
+    path: String,
+    branch: String,
+    commit: String,
+) -> Result<Outcome, GitError> {
+    off_main_thread(move || {
+        rebasing::move_down(&Git::locate()?, &PathBuf::from(path), &branch, &commit)
     })
     .await
 }

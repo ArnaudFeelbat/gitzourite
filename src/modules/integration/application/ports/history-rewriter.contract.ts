@@ -35,6 +35,18 @@ export interface HistoryRewriterFixture {
   }
   /** A commit that may be reworded but for an operation in progress. */
   readonly busy: OnBranch
+  /**
+   * A repository whose branch, checked out, holds a root commit and one
+   * commit on it.
+   */
+  readonly linear: {
+    readonly repository: RepositoryPath
+    readonly branch: BranchName
+    readonly root: CommitSha
+    readonly aboveRoot: CommitSha
+  }
+  /** A commit that may be dropped but for tracked files with changes. */
+  readonly dirty: OnBranch
 }
 
 const MESSAGE = { summary: "Say it better", description: "With a reason." }
@@ -47,7 +59,7 @@ export function describeHistoryRewriterContract(
     it("reads the message of a commit that may be reworded", async () => {
       const { rewriter, repository, head } = createFixture()
 
-      expect(await rewriter.rewordTarget(repository, head)).toEqual({
+      expect(await rewriter.rewriteTarget(repository, head)).toEqual({
         ok: true,
         value: { message: expect.any(String) as unknown, pushed: false },
       })
@@ -57,7 +69,7 @@ export function describeHistoryRewriterContract(
       const { rewriter, pushed } = createFixture()
 
       expect(
-        await rewriter.rewordTarget(pushed.repository, pushed.commit)
+        await rewriter.rewriteTarget(pushed.repository, pushed.commit)
       ).toMatchObject({ ok: true, value: { pushed: true } })
     })
 
@@ -82,10 +94,12 @@ export function describeHistoryRewriterContract(
       const { rewriter, repository, branch, offBranch, behindMerge } =
         createFixture()
 
-      expect(await rewriter.rewordTarget(repository, offBranch)).toMatchObject({
-        ok: false,
-        error: { kind: "not-on-branch" },
-      })
+      expect(await rewriter.rewriteTarget(repository, offBranch)).toMatchObject(
+        {
+          ok: false,
+          error: { kind: "not-on-branch" },
+        }
+      )
       expect(
         await rewriter.reword(repository, {
           branch,
@@ -99,7 +113,7 @@ export function describeHistoryRewriterContract(
       const { rewriter, detached } = createFixture()
 
       expect(
-        await rewriter.rewordTarget(detached.repository, detached.commit)
+        await rewriter.rewriteTarget(detached.repository, detached.commit)
       ).toMatchObject({ ok: false, error: { kind: "detached-head" } })
     })
 
@@ -113,6 +127,97 @@ export function describeHistoryRewriterContract(
           message: MESSAGE,
         })
       ).toMatchObject({ ok: false, error: { kind: "operation-in-progress" } })
+    })
+
+    it("drops HEAD's commit, then the one below it, moving the branch", async () => {
+      const { rewriter, repository, branch, head, below } = createFixture()
+
+      for (const commit of [head, below]) {
+        expect(await rewriter.drop(repository, { branch, commit })).toEqual({
+          ok: true,
+          value: { kind: "done", head: expect.any(String) as unknown },
+        })
+      }
+    })
+
+    it("moves HEAD's commit below its parent", async () => {
+      const { rewriter, repository, branch, head } = createFixture()
+
+      expect(
+        await rewriter.moveDown(repository, { branch, commit: head })
+      ).toEqual({
+        ok: true,
+        value: { kind: "done", head: expect.any(String) as unknown },
+      })
+    })
+
+    it("neither drops the root commit nor moves one onto its place", async () => {
+      const { rewriter, linear } = createFixture()
+      const { repository, branch } = linear
+
+      expect(
+        await rewriter.drop(repository, { branch, commit: linear.root })
+      ).toMatchObject({ ok: false, error: { kind: "root-commit" } })
+      expect(
+        await rewriter.moveDown(repository, {
+          branch,
+          commit: linear.aboveRoot,
+        })
+      ).toMatchObject({ ok: false, error: { kind: "root-commit" } })
+    })
+
+    it("refuses to drop or move with tracked files changed", async () => {
+      const { rewriter, dirty } = createFixture()
+      const request = { branch: dirty.branch, commit: dirty.commit }
+
+      expect(await rewriter.drop(dirty.repository, request)).toMatchObject({
+        ok: false,
+        error: { kind: "dirty-working-tree" },
+      })
+      expect(await rewriter.moveDown(dirty.repository, request)).toMatchObject({
+        ok: false,
+        error: { kind: "dirty-working-tree" },
+      })
+    })
+
+    it("drops or moves only a commit of the branch's own line", async () => {
+      const { rewriter, repository, branch, offBranch, behindMerge } =
+        createFixture()
+
+      expect(
+        await rewriter.drop(repository, { branch, commit: offBranch })
+      ).toMatchObject({ ok: false, error: { kind: "not-on-branch" } })
+      expect(
+        await rewriter.moveDown(repository, { branch, commit: behindMerge })
+      ).toMatchObject({ ok: false, error: { kind: "merge-in-range" } })
+    })
+
+    it("drops or moves nothing while an operation is in progress", async () => {
+      const { rewriter, busy } = createFixture()
+      const request = { branch: busy.branch, commit: busy.commit }
+
+      expect(await rewriter.drop(busy.repository, request)).toMatchObject({
+        ok: false,
+        error: { kind: "operation-in-progress" },
+      })
+      expect(await rewriter.moveDown(busy.repository, request)).toMatchObject({
+        ok: false,
+        error: { kind: "operation-in-progress" },
+      })
+    })
+
+    it("drops or moves nothing once HEAD left the branch the person saw", async () => {
+      const { rewriter, repository, head, pushed } = createFixture()
+      const request = { branch: pushed.branch, commit: head }
+
+      expect(await rewriter.drop(repository, request)).toMatchObject({
+        ok: false,
+        error: { kind: "head-moved" },
+      })
+      expect(await rewriter.moveDown(repository, request)).toMatchObject({
+        ok: false,
+        error: { kind: "head-moved" },
+      })
     })
 
     it("refuses once HEAD left the branch the person saw", async () => {

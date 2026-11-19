@@ -7,6 +7,7 @@ import type { MergeSource } from "../../domain/merge"
 import type { OngoingOperation } from "../../domain/operation"
 import type { PullMode } from "../../domain/pull"
 import type { PickedCommit } from "../components/cherry-pick-dialog"
+import type { RebaseAction } from "../components/rebase-text"
 import type { Resolving } from "./use-resolution"
 
 /** "Pull `remote`/`name` into `into`", before the mode is known. */
@@ -53,6 +54,14 @@ export interface IntegrationActions {
    * branch checked out; does nothing while HEAD is on no branch.
    */
   readonly startReword: (commit: CommitSha) => void
+  /**
+   * Drops `commit`, a commit of the branch checked out, once confirmed, or
+   * moves it below its parent, confirmed only when a remote branch holds
+   * it; does nothing while HEAD is on no branch.
+   */
+  readonly startRebase: (action: RebaseAction, commit: PickedCommit) => void
+  /** A drop or a move is being asked or run: one at a time. */
+  readonly rebasing: boolean
   /** Selects the work in progress, whose panel lists the conflicts. */
   readonly showConflicts: () => void
   /** Opens a file of the work tree in the external editor. */

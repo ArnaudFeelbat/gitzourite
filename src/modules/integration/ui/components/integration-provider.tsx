@@ -28,6 +28,7 @@ import {
   type OnRepository,
 } from "../hooks/use-dialog-request"
 import { usePullCurrent } from "../hooks/use-pull-current"
+import { useCommitRebase } from "../hooks/use-commit-rebase"
 import { useResolution } from "../hooks/use-resolution"
 import { AbortDialog, type AbortSubject } from "./abort-dialog"
 import {
@@ -38,6 +39,7 @@ import { currentBranchOf, intoLabel } from "./current-branch"
 import { MergeDialog, type MergeRequest } from "./merge-dialog"
 import { toastGatewayError } from "./outcome-toasts"
 import { PullIntoDialog } from "./pull-into-dialog"
+import { RebaseConfirmDialog } from "./rebase-confirm-dialog"
 import { showPullOutcome, type PullEnds } from "./pull-outcome"
 import { showRevertOutcome } from "./revert-outcome"
 import { RewordDialog, type RewordSubject } from "./reword-dialog"
@@ -81,6 +83,7 @@ export function IntegrationProvider({
   const aborting = useDialogRequest<OnRepository<AbortSubject>>()
   const rewording = useDialogRequest<OnRepository<RewordSubject>>()
   const resolution = useResolution()
+  const commitRebase = useCommitRebase()
   const selectPinned = useSelectPinnedRow()
   // The toolbar's mode for the session: not kept across launches.
   const [pullMode, setPullMode] = useState<PullMode>(DEFAULT_PULL_MODE)
@@ -207,6 +210,17 @@ export function IntegrationProvider({
         })
       }
     },
+    startRebase: (action, { sha, subject }) => {
+      const branch =
+        repository === null ? null : currentBranchOf(repository.head)
+      if (repository !== null && branch !== null) {
+        commitRebase.start({
+          repository: repository.path,
+          subject: { action, commit: sha, subject, branch },
+        })
+      }
+    },
+    rebasing: commitRebase.running,
     showConflicts: () => {
       if (repository !== null) {
         selectPinned(repository.path, WIP_ROW)
@@ -256,6 +270,11 @@ export function IntegrationProvider({
       />
       <CherryPickDialog dialog={cherryPicking} />
       <RewordDialog dialog={rewording} />
+      <RebaseConfirmDialog
+        dialog={commitRebase.confirming}
+        running={commitRebase.rebasing}
+        onConfirm={commitRebase.confirm}
+      />
       <AbortDialog
         dialog={aborting}
         running={resolution.resolving?.kind === "abort"}

@@ -2,8 +2,11 @@ import type { BranchName } from "@/modules/branches"
 import type { CommitSha } from "@/modules/history"
 import type { CommitMessage } from "@/modules/working-copy"
 
-/** A commit whose message may be edited, as git keeps it. */
-export interface RewordTarget {
+/**
+ * A commit of the branch checked out that may be rewritten (its message
+ * edited, the commit dropped or moved), as git keeps it.
+ */
+export interface RewriteTarget {
   /** The whole message, without its trailing newlines. */
   readonly message: string
   /**
@@ -40,15 +43,83 @@ export type RewriteRefusal =
   | { readonly kind: "operation-in-progress"; readonly details: Details }
   | { readonly kind: "unmerged-files"; readonly details: Details }
 
-export type RewordFailure =
+/**
+ * HEAD left the branch the person saw, or the branch moved while it was
+ * rewritten: nothing changed.
+ */
+type HeadMoved = { readonly kind: "head-moved"; readonly details: Details }
+/** `user.name` or `user.email` is not set. */
+type IdentityUnknown = {
+  readonly kind: "identity-unknown"
+  readonly details: Details
+}
+
+export type RewordFailure = RewriteRefusal | HeadMoved | IdentityUnknown
+
+/** A commit of the branch checked out to drop, or to move one older. */
+export interface RewriteRequest {
+  /** The branch the person saw checked out: only it is rewritten. */
+  readonly branch: BranchName
+  readonly commit: CommitSha
+}
+
+/** Why a drop or a move did not start; nothing changed. */
+export type RebaseFailure =
   | RewriteRefusal
+  | HeadMoved
+  | IdentityUnknown
+  /** Tracked files have changes, staged or not: commit them first. */
+  | { readonly kind: "dirty-working-tree"; readonly details: Details }
   /**
-   * HEAD left the branch the person saw, or the branch moved while it was
-   * rewritten: nothing changed.
+   * The commit is the root, or, for a move, sits on it: nothing would be
+   * left below.
    */
-  | { readonly kind: "head-moved"; readonly details: Details }
-  /** `user.name` or `user.email` is not set. */
-  | { readonly kind: "identity-unknown"; readonly details: Details }
+  | { readonly kind: "root-commit"; readonly details: Details }
+  /** An untracked file is in the rebase's way: git lists it. */
+  | { readonly kind: "would-overwrite"; readonly details: Details }
+
+/** What a commit's menu rewrites. */
+export type RewriteAction = "reword" | "drop" | "move-down"
+
+/** What the menu knows of a commit before asking git. */
+interface RewriteCandidate {
+  readonly head: "branch" | "detached" | "unborn"
+  readonly operationInProgress: boolean
+  /** How many parents the commit has. */
+  readonly parents: number
+}
+
+/** Why a commit's menu cannot offer a rewrite. */
+export type RewriteBlocker =
+  | "unborn"
+  | "detached-head"
+  | "operation-in-progress"
+  | "merge-commit"
+  | "root-commit"
+
+/**
+ * Why `action` cannot be offered on the commit, as far as the menu can
+ * tell; null when git is to be asked. A root commit can be reworded, never
+ * dropped or moved: nothing would be left below it.
+ */
+export function rewriteBlocker(
+  action: RewriteAction,
+  { head, operationInProgress, parents }: RewriteCandidate
+): RewriteBlocker | null {
+  if (head === "unborn") {
+    return "unborn"
+  }
+  if (head === "detached") {
+    return "detached-head"
+  }
+  if (operationInProgress) {
+    return "operation-in-progress"
+  }
+  if (parents > 1) {
+    return "merge-commit"
+  }
+  return parents === 0 && action !== "reword" ? "root-commit" : null
+}
 
 /** Why the edited message cannot be saved yet. */
 export type RewordBlocker = "summary-missing" | "unchanged"

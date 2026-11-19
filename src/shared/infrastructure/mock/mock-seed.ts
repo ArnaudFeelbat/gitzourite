@@ -253,11 +253,15 @@ const seeds = new Map<string, MockRepositorySeed>()
  * - reverting a commit HEAD holds that changes `package.json` stops on a
  *   conflict there, as a revert; one HEAD does not hold has nothing to
  *   undo;
+ * - dropping a commit stops, as a rebase, on a later commit changing
+ *   `package.json` when the dropped one changes it too; moving a commit
+ *   below its parent stops when both change it;
  * - a merge, a pull, a cherry-pick or a revert while tracked files have changes
  *   (staged or not; untracked files do not count) is refused as
- *   would-overwrite, git listing them: `canopee`;
+ *   would-overwrite, git listing them, and a drop or a move as
+ *   dirty-working-tree: `canopee`;
  * - an operation in progress refuses merges, pulls, cherry-picks, reverts,
- *   resets and rewords:
+ *   resets, rewords, drops and moves:
  *   `lanterne`, whose cherry-pick continues into one commit on its
  *   detached HEAD, or aborts leaving HEAD where it is;
  * - the first branch left open is behind its remote: merging or pulling

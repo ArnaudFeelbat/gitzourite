@@ -31,8 +31,11 @@ export const MOCK_MERGE_CONFLICTS: readonly MockConflict[] = [
   { path: "src/app/app-layout.tsx", kind: "both-modified" },
 ]
 
-/** Cherry-picking a commit that changes this file stops on it. */
-const MOCK_CONFLICTING_FILE = "package.json"
+/**
+ * Cherry-picking a commit that changes this file stops on it, and so does
+ * replaying one over another that changes it too.
+ */
+export const MOCK_CONFLICTING_FILE = "package.json"
 
 /**
  * The end of the subjects of `origin/feat/export-pdf`'s commits ("Refine
@@ -102,10 +105,12 @@ export function requireIdle(repository: MockGitRepository): Result<null, Busy> {
 
 /**
  * The tracked files with changes, staged or not, which the mock counts as
- * in the way of any merge, pull, cherry-pick or revert; untracked files
- * are not.
+ * in the way of any merge, pull, cherry-pick, revert or rebase; untracked
+ * files are not.
  */
-function trackedChanges(repository: MockGitRepository): readonly string[] {
+export function trackedChanges(
+  repository: MockGitRepository
+): readonly string[] {
   const { staged, unstaged } = repository.workTree
   return [
     ...new Set(

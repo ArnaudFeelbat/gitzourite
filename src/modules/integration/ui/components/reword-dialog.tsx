@@ -32,11 +32,11 @@ import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
 import {
   rewordBlocker,
-  type RewordTarget,
+  type RewriteTarget,
   type RewriteRefusal,
 } from "../../domain/rewriting"
 import type { DialogRequest, OnRepository } from "../hooks/use-dialog-request"
-import { useRewordTarget } from "../hooks/use-integration"
+import { useRewriteTarget } from "../hooks/use-integration"
 import { GitDetails } from "./git-details"
 import { toastFailure, toastGatewayError } from "./outcome-toasts"
 import { rewordFailureText, type RewordEnds } from "./reword-text"
@@ -145,7 +145,7 @@ function RewordContent({
 }: RewordContentProps) {
   const { t } = useTranslation("integration")
   const { repository, subject } = request
-  const target = useRewordTarget(repository, subject.commit)
+  const target = useRewriteTarget(repository, subject.commit)
   const ends = endsOf(subject)
   const header = (
     <DialogHeader>
@@ -254,7 +254,7 @@ function CloseFooter({
 
 interface RewordFormProps {
   readonly header: ReactNode
-  readonly target: RewordTarget
+  readonly target: RewriteTarget
   readonly branch: BranchName
   readonly running: boolean
   readonly onCancel: () => void

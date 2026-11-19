@@ -17,7 +17,9 @@
     "cherryPick": "Cherry-pick sur {{into}}…",
     "revert": "Revert ce commit",
     "revertMerge": "Revert ce merge (contre son premier parent)",
-    "reword": "Modifier le message du commit…"
+    "reword": "Modifier le message du commit…",
+    "drop": "Supprimer le commit…",
+    "moveDown": "Descendre le commit"
   },
   "palette": {
     "heading": "Intégration",
@@ -187,6 +189,36 @@
       "mergeInRange": "Un merge se trouve entre {{sha}} et le dernier commit de {{branch}} : modifier à travers un merge n’est pas pris en charge.",
       "headMoved": "{{branch}} n’est plus la branche courante, ou elle a bougé entre-temps : rien n’a changé.",
       "identityUnknown": "Git ne sait pas qui commite : renseignez user.name et user.email."
+    }
+  },
+  "rebase": {
+    "mergeCommit": "Un commit de merge ne se supprime ni ne se déplace ici.",
+    "rootCommit": "Le commit racine n’a rien en dessous : il ne se supprime ni ne se déplace.",
+    "running": "La suppression ou le déplacement d’un commit n’est pas terminé.",
+    "pushed": "Une branche distante contient ce commit : publier {{branch}} réécrite demandera un force push (avec lease), et qui a déjà le commit le garde.",
+    "cancel": "Annuler",
+    "drop": {
+      "title": "Supprimer {{sha}} de {{branch}} ?",
+      "description": "« {{subject}} » et ses changements quittent {{branch}}. Les commits suivants sont rejoués sans lui, et peuvent s’arrêter sur des conflits.",
+      "confirm": "Supprimer le commit",
+      "done": "{{sha}} est supprimé de {{branch}}.",
+      "conflicted_one": "La suppression de {{sha}} s’est arrêtée sur {{count}} conflit : résolvez-le, puis continuez le rebase.",
+      "conflicted_other": "La suppression de {{sha}} s’est arrêtée sur {{count}} conflits : résolvez-les, puis continuez le rebase."
+    },
+    "moveDown": {
+      "title": "Descendre {{sha}} sur {{branch}} ?",
+      "description": "« {{subject}} » échange sa place avec le commit en dessous. Les commits de là jusqu’au bout sont rejoués, et peuvent s’arrêter sur des conflits.",
+      "confirm": "Descendre le commit",
+      "done": "{{sha}} est descendu sur {{branch}}.",
+      "conflicted_one": "La descente de {{sha}} s’est arrêtée sur {{count}} conflit : résolvez-le, puis continuez le rebase.",
+      "conflicted_other": "La descente de {{sha}} s’est arrêtée sur {{count}} conflits : résolvez-les, puis continuez le rebase."
+    },
+    "refusal": {
+      "notOnBranch": "{{sha}} n’est pas sur la lignée de commits de {{branch}} : seuls ceux-là se suppriment ou se déplacent.",
+      "mergeInRange": "Un merge se trouve entre {{sha}} et le bout de {{branch}}, ou juste en dessous : réécrire à travers un merge n’est pas pris en charge.",
+      "dirtyWorkingTree": "Des fichiers suivis ont des changements : commitez-les ou annulez-les d’abord, un rebase demande un arbre de travail propre. Rien n’a changé.",
+      "rootCommit": "{{sha}} est le commit racine, ou repose dessus : il ne resterait rien en dessous.",
+      "wouldOverwrite": "Un fichier non suivi gêne le rebase : déplacez-le, puis réessayez. Rien n’a changé."
     }
   },
   "conflicts": {

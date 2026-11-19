@@ -14,6 +14,6 @@ export const integrationKeys = {
     [...integrationKeys.of(path), "status"] as const,
   preview: (path: RepositoryPath | null, source: MergeSource | null) =>
     [...integrationKeys.of(path), "preview", source] as const,
-  rewordTarget: (path: RepositoryPath | null, commit: CommitSha | null) =>
-    [...integrationKeys.of(path), "reword-target", commit] as const,
+  rewriteTarget: (path: RepositoryPath | null, commit: CommitSha | null) =>
+    [...integrationKeys.of(path), "rewrite-target", commit] as const,
 }
