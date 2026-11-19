@@ -221,6 +221,11 @@ export class MockGitRepository {
     this.#remotes.set(remoteRefName(branch), branch)
   }
 
+  /** Takes a branch off its remote, as a push --delete would. */
+  deleteRemoteServerBranch(branch: MockRemoteBranch): void {
+    this.#remotes.delete(remoteRefName(branch))
+  }
+
   /** The commits reachable from `tips`, their own included. */
   reachableFrom(tips: Iterable<string>): ReadonlySet<string> {
     const reachable = new Set<string>()

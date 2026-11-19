@@ -23,7 +23,13 @@
     "checkout": "Checkout",
     "create": "Créer une branche ici…",
     "push": "Push",
-    "delete": "Supprimer…"
+    "delete": "Supprimer…",
+    "rename": "Renommer…",
+    "setUpstream": "Définir l’upstream…",
+    "deleteCurrent": "C’est la branche courante : checkoutez-en une autre d’abord.",
+    "deleteBoth": "Supprimer {{branch}} et {{remote}}…",
+    "deleteRemote": "Supprimer {{remote}}…",
+    "deleteRemoteProtected": "{{remote}} n’est jamais supprimée depuis GitZourite : c’est la branche que tout le monde partage."
   },
   "commitMenu": {
     "checkout": "Checkout ce commit",
@@ -101,6 +107,52 @@
     "force": "Supprimer quand même",
     "done": "Branche {{branch}} supprimée.",
     "current": "La branche courante ne peut pas être supprimée : checkoutez-en une autre d’abord."
+  },
+  "deleteBoth": {
+    "title": "Supprimer {{branch}} et {{remote}} ?",
+    "description": "La branche locale {{branch}} sera supprimée, puis {{remote}} sur le dépôt distant, pour tous ceux qui le partagent.",
+    "unmergedDescription": "Git refuse de supprimer {{branch}} : ses commits ne sont ni dans sa branche distante ni dans HEAD. La supprimer quand même, puis {{remote}}, peut les faire perdre.",
+    "done": "Branches {{branch}} et {{remote}} supprimées.",
+    "partial": "{{branch}} a été supprimée, mais pas {{remote}} : {{reason}}"
+  },
+  "deleteRemote": {
+    "title": "Supprimer {{remote}} ?",
+    "description": "La branche {{name}} sera supprimée du dépôt distant {{remoteName}}, pour tous ceux qui le partagent. Les branches locales restent en place.",
+    "cancel": "Annuler",
+    "confirm": "Supprimer du dépôt distant",
+    "done": "{{remote}} supprimée du dépôt distant.",
+    "rejected": "Le dépôt distant refuse de supprimer {{remote}} : elle est peut-être protégée, ou c’est sa branche par défaut.",
+    "noRemote": "Aucun dépôt distant « {{name}} ».",
+    "protected": "{{remote}} n’est jamais supprimée depuis GitZourite."
+  },
+  "rename": {
+    "title": "Renommer {{branch}}",
+    "description": "La branche garde ses commits et son upstream ; rien ne change sur le dépôt distant.",
+    "name": "Nouveau nom",
+    "cancel": "Annuler",
+    "submit": "Renommer",
+    "submitting": "Renommage…",
+    "done": "{{branch}} s’appelle désormais {{newName}}.",
+    "failure": {
+      "invalidName": "Git refuse ce nom de branche.",
+      "branchExists": "Une branche porte déjà ce nom."
+    }
+  },
+  "upstream": {
+    "title": "Upstream de {{branch}}",
+    "description": "La branche distante suivie : celle vers laquelle elle pousse, et d’où elle tire. Rien n’est poussé ni récupéré.",
+    "reading": "Lecture des branches…",
+    "failed": "Les branches n’ont pas pu être lues.",
+    "remoteBranch": "Branche distante",
+    "placeholder": "Choisir une branche distante",
+    "noRemoteBranch": "Aucune branche distante : faites un fetch, ou poussez une branche pour en créer une.",
+    "tracks": "{{branch}} suit {{upstream}}.",
+    "tracksNothing": "{{branch}} ne suit aucune branche distante.",
+    "cancel": "Annuler",
+    "unset": "Ne plus suivre",
+    "submit": "Définir l’upstream",
+    "done": "{{branch}} suit désormais {{upstream}}.",
+    "unsetDone": "{{branch}} ne suit plus aucune branche distante."
   },
   "push": {
     "done": "{{branch}} poussée vers {{destination}}.",

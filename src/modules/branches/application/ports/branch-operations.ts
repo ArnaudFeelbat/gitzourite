@@ -12,8 +12,11 @@ import type {
   CreateBranchRequest,
   DeleteBranchFailure,
   DeleteBranchRequest,
+  RenameBranchFailure,
+  RenameBranchRequest,
   ResetFailure,
   ResetRequest,
+  SetUpstreamRequest,
 } from "../../domain/operations"
 
 /**
@@ -41,6 +44,22 @@ export interface BranchOperations {
     repository: RepositoryPath,
     request: DeleteBranchRequest
   ): Promise<Result<BranchName, DeleteBranchFailure>>
+  /**
+   * Renames a local branch, the one checked out included; it keeps its
+   * upstream. Answers the new name.
+   */
+  rename(
+    repository: RepositoryPath,
+    request: RenameBranchRequest
+  ): Promise<Result<BranchName, RenameBranchFailure>>
+  /**
+   * Makes a local branch track a remote branch, or none. A branch or a
+   * remote branch that no longer exists rejects with `not-found`.
+   */
+  setUpstream(
+    repository: RepositoryPath,
+    request: SetUpstreamRequest
+  ): Promise<void>
   /**
    * Moves the branch checked out to a commit (`git reset`); answers the
    * commit it now points at. Refused when HEAD is no longer on that branch.

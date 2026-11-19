@@ -25,9 +25,12 @@ import type {
   CreateBranchRequest,
   DeleteBranchFailure,
   DeleteBranchRequest,
+  RenameBranchFailure,
+  RenameBranchRequest,
   ResetFailure,
   ResetMode,
   ResetRequest,
+  SetUpstreamRequest,
 } from "../../domain/operations"
 import {
   existingLocalBranch,
@@ -183,6 +186,56 @@ export class MockBranchOperations implements BranchOperations {
     }
     repository.deleteLocalBranch(name)
     return succeed(name)
+  }
+
+  async rename(
+    path: RepositoryPath,
+    { name, newName }: RenameBranchRequest
+  ): Promise<Result<BranchName, RenameBranchFailure>> {
+    await this.#clock.sleep(this.#latency)
+    const repository = this.#world.repository(path)
+    const branch = existingLocalBranch(repository, name)
+    if (newName === name) {
+      return succeed(newName)
+    }
+    if (repository.localBranch(newName) !== undefined) {
+      return fail({
+        kind: "branch-exists",
+        details: `fatal: a branch named '${newName}' already exists`,
+      })
+    }
+    // Git moves the branch's configuration with it: its upstream stays.
+    repository.setLocalBranch({ ...branch, name: newName })
+    repository.deleteLocalBranch(name)
+    const { head } = repository
+    if (head.kind === "branch" && head.name === name) {
+      repository.setHead({ kind: "branch", name: newName })
+    }
+    return succeed(newName)
+  }
+
+  async setUpstream(
+    path: RepositoryPath,
+    { branch, upstream }: SetUpstreamRequest
+  ): Promise<void> {
+    await this.#clock.sleep(this.#latency)
+    const repository = this.#world.repository(path)
+    const local = existingLocalBranch(repository, branch)
+    if (
+      upstream !== null &&
+      repository.remoteBranch(upstream.remote, upstream.name) === undefined
+    ) {
+      throw new GatewayError("not-found", {
+        details: `fatal: the requested upstream branch '${upstream.remote}/${upstream.name}' does not exist`,
+      })
+    }
+    repository.setLocalBranch({
+      ...local,
+      upstream:
+        upstream === null
+          ? null
+          : { remote: upstream.remote, name: upstream.name },
+    })
   }
 
   async reset(

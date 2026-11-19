@@ -235,6 +235,56 @@ export function describeBranchOperationsContract(
       ).toMatchObject({ ok: false, error: { kind: "operation-in-progress" } })
     })
 
+    it("renames a branch, answering its new name", async () => {
+      const { operations, repository, local, newName } = createFixture()
+
+      expect(
+        await operations.rename(repository, { name: local, newName })
+      ).toEqual({ ok: true, value: newName })
+    })
+
+    it("renames the branch checked out", async () => {
+      const { operations, repository, current, newName } = createFixture()
+
+      expect(
+        await operations.rename(repository, { name: current, newName })
+      ).toEqual({ ok: true, value: newName })
+    })
+
+    it("refuses a new name a branch has", async () => {
+      const { operations, repository, local, current } = createFixture()
+
+      expect(
+        await operations.rename(repository, { name: local, newName: current })
+      ).toMatchObject({ ok: false, error: { kind: "branch-exists" } })
+    })
+
+    it("sets a branch's upstream, then unsets it", async () => {
+      const { operations, repository, local, untracked } = createFixture()
+
+      await expect(
+        operations.setUpstream(repository, {
+          branch: local,
+          upstream: untracked,
+        })
+      ).resolves.toBeUndefined()
+      await expect(
+        operations.setUpstream(repository, { branch: local, upstream: null })
+      ).resolves.toBeUndefined()
+    })
+
+    it("refuses an upstream that does not exist", async () => {
+      const { operations, repository, local, untracked, newName } =
+        createFixture()
+
+      await expect(
+        operations.setUpstream(repository, {
+          branch: local,
+          upstream: { remote: untracked.remote, name: newName },
+        })
+      ).rejects.toMatchObject({ name: "GatewayError", kind: "not-found" })
+    })
+
     it("never deletes the branch checked out", async () => {
       const { operations, repository, current } = createFixture()
 

@@ -23,7 +23,13 @@
     "checkout": "Checkout",
     "create": "Create branch here…",
     "push": "Push",
-    "delete": "Delete…"
+    "delete": "Delete…",
+    "rename": "Rename…",
+    "setUpstream": "Set upstream…",
+    "deleteCurrent": "It is the current branch: check out another one first.",
+    "deleteBoth": "Delete {{branch}} and {{remote}}…",
+    "deleteRemote": "Delete {{remote}}…",
+    "deleteRemoteProtected": "{{remote}} is never deleted from GitZourite: it is the branch everyone shares."
   },
   "commitMenu": {
     "checkout": "Checkout this commit",
@@ -101,6 +107,52 @@
     "force": "Delete anyway",
     "done": "Branch {{branch}} deleted.",
     "current": "The current branch cannot be deleted: check out another one first."
+  },
+  "deleteBoth": {
+    "title": "Delete {{branch}} and {{remote}}?",
+    "description": "The local branch {{branch}} will be deleted, then {{remote}} on the remote, for everyone who shares it.",
+    "unmergedDescription": "Git refuses to delete {{branch}}: its commits are neither in its remote branch nor in HEAD. Deleting it anyway, then {{remote}}, may lose them.",
+    "done": "Branches {{branch}} and {{remote}} deleted.",
+    "partial": "{{branch}} was deleted, but not {{remote}}: {{reason}}"
+  },
+  "deleteRemote": {
+    "title": "Delete {{remote}}?",
+    "description": "The branch {{name}} will be deleted from the remote {{remoteName}}, for everyone who shares it. Local branches stay.",
+    "cancel": "Cancel",
+    "confirm": "Delete from the remote",
+    "done": "{{remote}} deleted from the remote.",
+    "rejected": "The remote refuses to delete {{remote}}: it may be protected, or be its default branch.",
+    "noRemote": "No remote named “{{name}}”.",
+    "protected": "{{remote}} is never deleted from GitZourite."
+  },
+  "rename": {
+    "title": "Rename {{branch}}",
+    "description": "The branch keeps its commits and its upstream; nothing changes on the remote.",
+    "name": "New name",
+    "cancel": "Cancel",
+    "submit": "Rename",
+    "submitting": "Renaming…",
+    "done": "{{branch}} is now called {{newName}}.",
+    "failure": {
+      "invalidName": "Git refuses this branch name.",
+      "branchExists": "A branch already has this name."
+    }
+  },
+  "upstream": {
+    "title": "Upstream of {{branch}}",
+    "description": "The remote branch it tracks: the one it pushes to and pulls from. Nothing is pushed or fetched.",
+    "reading": "Reading the branches…",
+    "failed": "The branches could not be read.",
+    "remoteBranch": "Remote branch",
+    "placeholder": "Choose a remote branch",
+    "noRemoteBranch": "No remote branch: fetch, or push a branch to make one.",
+    "tracks": "{{branch}} tracks {{upstream}}.",
+    "tracksNothing": "{{branch}} tracks no remote branch.",
+    "cancel": "Cancel",
+    "unset": "Stop tracking",
+    "submit": "Set upstream",
+    "done": "{{branch}} now tracks {{upstream}}.",
+    "unsetDone": "{{branch}} no longer tracks a remote branch."
   },
   "push": {
     "done": "{{branch}} pushed to {{destination}}.",

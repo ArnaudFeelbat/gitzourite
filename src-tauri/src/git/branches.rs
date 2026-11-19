@@ -7,7 +7,7 @@ use super::error::{GitError, GitErrorKind, classify_stderr};
 use super::runner::{Git, GitOutput, Reach};
 
 pub const LOCAL_BRANCH_PREFIX: &str = "refs/heads/";
-const REMOTE_BRANCH_PREFIX: &str = "refs/remotes/";
+pub(crate) const REMOTE_BRANCH_PREFIX: &str = "refs/remotes/";
 
 /// What git calls the repository itself when it stands for a remote: the
 /// upstream of a branch that tracks another local branch.
@@ -27,7 +27,7 @@ const TRACKING_FORMAT: &str = "--format=%(refname)%00%(upstream)";
 // Matched against git's stderr under `LC_ALL=C`. Only these operations read
 // them: elsewhere, the same words could mean something else.
 const WOULD_OVERWRITE: &str = "would be overwritten by";
-const ALREADY_EXISTS: &str = "already exists";
+pub(crate) const ALREADY_EXISTS: &str = "already exists";
 const NOT_FULLY_MERGED: &str = "is not fully merged";
 /// `cannot delete branch 'x' used by worktree at` (git 2.42 and later) and
 /// `Cannot delete branch 'x' checked out at` (before).
@@ -332,7 +332,7 @@ pub fn remote_names(git: &Git, dir: &Path) -> Result<Vec<String>, GitError> {
         .collect())
 }
 
-fn local_branch_exists(git: &Git, dir: &Path, name: &str) -> Result<bool, GitError> {
+pub(crate) fn local_branch_exists(git: &Git, dir: &Path, name: &str) -> Result<bool, GitError> {
     ref_exists(git, dir, &format!("{LOCAL_BRANCH_PREFIX}{name}"))
 }
 

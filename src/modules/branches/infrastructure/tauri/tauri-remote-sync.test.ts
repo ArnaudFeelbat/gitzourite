@@ -34,6 +34,17 @@ function push(args: unknown, force: boolean) {
   }
 }
 
+function deleteRemote(args: unknown) {
+  const path = commandArgument(args, "path")
+  const name = commandArgument(args, "name")
+  if (path === LOCAL_ONLY) return refusal("no-remote", null)
+  if (name === "main") return refusal("protected-branch", null)
+  if (path === OFFLINE) {
+    return refusal("network", "fatal: Could not resolve host: github.com")
+  }
+  return null
+}
+
 /** Stands for src-tauri: answers by repository and branch name. */
 function fakeRust(): void {
   mockIPC((command, args) => {
@@ -46,6 +57,8 @@ function fakeRust(): void {
         return push(args, false)
       case "force_push_branch":
         return push(args, true)
+      case "delete_remote_branch":
+        return deleteRemote(args)
       default:
         return tauriRejection(`unknown command ${command}`)
     }
@@ -97,6 +110,56 @@ describe("TauriRemoteSync", () => {
     ])
   })
 
+  it("sends a remote deletion as Rust reads it", async () => {
+    const calls: unknown[] = []
+    mockIPC((command, args) => {
+      calls.push({ command, args })
+      return null
+    })
+
+    await new TauriRemoteSync().deleteRemote(CANOPEE, {
+      remote: "upstream",
+      name: branch("feat/x"),
+    })
+
+    expect(calls).toEqual([
+      {
+        command: "delete_remote_branch",
+        args: { path: CANOPEE, remote: "upstream", name: "feat/x" },
+      },
+    ])
+  })
+
+  it("reads a deletion the remote refuses as rejected, with its words", async () => {
+    mockIPC(() =>
+      refusal("rejected", "! :refs/heads/feat/x [remote rejected] (protected)")
+    )
+
+    expect(
+      await new TauriRemoteSync().deleteRemote(CANOPEE, {
+        remote: "origin",
+        name: branch("feat/x"),
+      })
+    ).toEqual({
+      ok: false,
+      error: {
+        kind: "rejected",
+        details: "! :refs/heads/feat/x [remote rejected] (protected)",
+      },
+    })
+  })
+
+  it("throws a GatewayError for a deletion failure no one expects", async () => {
+    mockIPC(() => refusal("invalid-branch-name"))
+
+    await expect(
+      new TauriRemoteSync().deleteRemote(CANOPEE, {
+        remote: "origin",
+        name: branch("feat/x"),
+      })
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "failed" })
+  })
+
   it("reads a refused login as auth-failed", async () => {
     mockIPC(() => refusal("auth-failed"))
 
@@ -111,6 +174,12 @@ describe("TauriRemoteSync", () => {
 
     await expect(
       new TauriRemoteSync().push(CANOPEE, branch("develop"))
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+    await expect(
+      new TauriRemoteSync().deleteRemote(CANOPEE, {
+        remote: "origin",
+        name: branch("develop"),
+      })
     ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
   })
 

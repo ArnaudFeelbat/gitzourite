@@ -17,7 +17,7 @@ import {
   pushDestination,
   remoteBranchLabel,
   type BranchList,
-  type LocalBranch,
+  type RemoteBranchRef,
 } from "../../domain/branch"
 import { isProtectedBranch, type BranchName } from "../../domain/branch-name"
 import type {
@@ -30,6 +30,7 @@ import type {
 import {
   BranchActionsContext,
   type CreateStart,
+  type DeleteTarget,
 } from "../hooks/use-branch-actions"
 import { branchesKeys } from "../hooks/query-keys"
 import {
@@ -38,9 +39,12 @@ import {
 } from "../hooks/use-dialog-request"
 import { CreateBranchDialog } from "./create-branch-dialog"
 import { DeleteBranchDialogs } from "./delete-branch-dialogs"
+import { DeleteRemoteBranchDialog } from "./delete-remote-branch-dialog"
 import { ForcePushDialog, type ForcePushOffer } from "./force-push-dialog"
 import { HardResetDialog } from "./hard-reset-dialog"
 import { toastFailure, toastGatewayError } from "./outcome-toasts"
+import { RenameBranchDialog } from "./rename-branch-dialog"
+import { SetUpstreamDialog } from "./set-upstream-dialog"
 
 /**
  * The branch operations of the repository shown, for the sidebar, the
@@ -59,7 +63,10 @@ export function BranchesProvider({
   const repository = useActiveRepository()
   const reload = useReloadRepository()
   const creating = useDialogRequest<OnRepository<CreateStart>>()
-  const deleting = useDialogRequest<OnRepository<LocalBranch>>()
+  const deleting = useDialogRequest<OnRepository<DeleteTarget>>()
+  const deletingRemote = useDialogRequest<OnRepository<RemoteBranchRef>>()
+  const renaming = useDialogRequest<OnRepository<BranchName>>()
+  const settingUpstream = useDialogRequest<OnRepository<BranchName>>()
   const forcing = useDialogRequest<ForcePushOffer>()
   const confirmingHardReset = useDialogRequest<OnRepository<ResetRequest>>()
 
@@ -287,8 +294,17 @@ export function BranchesProvider({
         startCreate: (start) => {
           on(start, creating.show)
         },
-        startDelete: (branch) => {
-          on(branch, deleting.show)
+        startDelete: (target) => {
+          on(target, deleting.show)
+        },
+        startDeleteRemote: (branch) => {
+          on(branch, deletingRemote.show)
+        },
+        startRename: (branch) => {
+          on(branch, renaming.show)
+        },
+        startSetUpstream: (branch) => {
+          on(branch, settingUpstream.show)
         },
         reset: (request) => {
           if (!reset.isPending) {
@@ -316,6 +332,9 @@ export function BranchesProvider({
       {children}
       <CreateBranchDialog dialog={creating} />
       <DeleteBranchDialogs dialog={deleting} />
+      <DeleteRemoteBranchDialog dialog={deletingRemote} />
+      <RenameBranchDialog dialog={renaming} />
+      <SetUpstreamDialog dialog={settingUpstream} />
       <ForcePushDialog dialog={forcing} />
       <HardResetDialog
         dialog={confirmingHardReset}

@@ -23,12 +23,14 @@ use crate::git::operation::{self, OperationStatus};
 use crate::git::pulling::{self, PullMode};
 use crate::git::refs::{self, RepositoryRefs};
 use crate::git::remote::{self, Pushed};
+use crate::git::renaming;
 use crate::git::repository::{self, Repository};
 use crate::git::resetting::{self, ResetMode};
 use crate::git::reverting;
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
+use crate::git::tracking::{self, UpstreamTarget};
 use crate::github::error::{GitHubError, GitHubErrorKind};
 use crate::github::keychain::Keychain;
 use crate::github::token::{self, GitHubToken};
@@ -137,6 +139,33 @@ pub async fn delete_branch(path: String, name: String, force: bool) -> Result<()
         .await
 }
 
+/// Renames the local branch `name` to `new_name`, keeping its upstream.
+#[tauri::command]
+pub async fn rename_branch(path: String, name: String, new_name: String) -> Result<(), GitError> {
+    off_main_thread(move || {
+        renaming::rename(&Git::locate()?, &PathBuf::from(path), &name, &new_name)
+    })
+    .await
+}
+
+/// Makes the local branch `name` track `upstream`, or nothing when null.
+#[tauri::command]
+pub async fn set_upstream(
+    path: String,
+    name: String,
+    upstream: Option<UpstreamTarget>,
+) -> Result<(), GitError> {
+    off_main_thread(move || {
+        tracking::set_upstream(
+            &Git::locate()?,
+            &PathBuf::from(path),
+            &name,
+            upstream.as_ref(),
+        )
+    })
+    .await
+}
+
 /// Moves `branch`, the branch checked out, to the commit `sha`; answers its
 /// full id.
 #[tauri::command]
@@ -162,6 +191,19 @@ pub async fn fetch_all(path: String) -> Result<(), GitError> {
 #[tauri::command]
 pub async fn push_branch(path: String, name: String) -> Result<Pushed, GitError> {
     off_main_thread(move || remote::push(&Git::locate()?, &PathBuf::from(path), &name)).await
+}
+
+/// Deletes the branch `name` on the remote `remote`.
+#[tauri::command]
+pub async fn delete_remote_branch(
+    path: String,
+    remote: String,
+    name: String,
+) -> Result<(), GitError> {
+    off_main_thread(move || {
+        remote::delete_remote_branch(&Git::locate()?, &PathBuf::from(path), &remote, &name)
+    })
+    .await
 }
 
 /// Force-pushes `name` provided the remote branch is still at `expected`.

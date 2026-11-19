@@ -108,6 +108,49 @@ export function describeRemoteSyncContract(
       ).toMatchObject({ ok: false, error: { kind: "rejected" } })
     })
 
+    it("deletes a remote branch", async () => {
+      const { remotes, repository, fastForward } = createFixture()
+      const branch = { remote: "origin", name: fastForward }
+
+      expect(await remotes.deleteRemote(repository, branch)).toEqual({
+        ok: true,
+        value: branch,
+      })
+    })
+
+    it("never deletes main or master on a remote", async () => {
+      const { remotes, repository, protectedBranch } = createFixture()
+
+      expect(
+        await remotes.deleteRemote(repository, {
+          remote: "origin",
+          name: protectedBranch,
+        })
+      ).toEqual({ ok: false, error: { kind: "protected-branch" } })
+    })
+
+    it("says when the remote to delete on cannot be reached", async () => {
+      const { remotes, offline, fastForward } = createFixture()
+
+      expect(
+        await remotes.deleteRemote(offline, {
+          remote: "origin",
+          name: fastForward,
+        })
+      ).toMatchObject({ ok: false, error: { kind: "network" } })
+    })
+
+    it("says there is no such remote to delete on", async () => {
+      const { remotes, local } = createFixture()
+
+      expect(
+        await remotes.deleteRemote(local.repository, {
+          remote: "origin",
+          name: local.branch,
+        })
+      ).toEqual({ ok: false, error: { kind: "no-remote" } })
+    })
+
     it("never force-pushes main or master", async () => {
       const { remotes, repository, protectedBranch, leases } = createFixture()
 

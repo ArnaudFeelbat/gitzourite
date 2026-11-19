@@ -18,8 +18,11 @@ import type {
   CreateBranchRequest,
   DeleteBranchFailure,
   DeleteBranchRequest,
+  RenameBranchFailure,
+  RenameBranchRequest,
   ResetFailure,
   ResetRequest,
+  SetUpstreamRequest,
 } from "../../domain/operations"
 import { toDomain } from "./answer"
 import { checkedOutDto, commitIdDto, nothingDto } from "./dto"
@@ -79,6 +82,32 @@ export class TauriBranchOperations implements BranchOperations {
     return outcome.ok ? succeed(name) : fail(deleteFailureOf(outcome.error))
   }
 
+  async rename(
+    repository: RepositoryPath,
+    { name, newName }: RenameBranchRequest
+  ): Promise<Result<BranchName, RenameBranchFailure>> {
+    const outcome = await invokeCommand(
+      "rename_branch",
+      { path: repository, name, newName },
+      nothingDto
+    )
+    return outcome.ok ? succeed(newName) : fail(renameFailureOf(outcome.error))
+  }
+
+  async setUpstream(
+    repository: RepositoryPath,
+    { branch, upstream }: SetUpstreamRequest
+  ): Promise<void> {
+    const outcome = await invokeCommand(
+      "set_upstream",
+      { path: repository, name: branch, upstream },
+      nothingDto
+    )
+    if (!outcome.ok) {
+      throw gatewayErrorOf(outcome.error)
+    }
+  }
+
   async reset(
     repository: RepositoryPath,
     { branch, target, mode }: ResetRequest
@@ -135,6 +164,17 @@ function deleteFailureOf(failure: CommandFailure): DeleteBranchFailure {
       return { kind: failure.kind, details: failure.details }
     case "current-branch":
       return { kind: failure.kind }
+    default:
+      throw gatewayErrorOf(failure)
+  }
+}
+
+function renameFailureOf(failure: CommandFailure): RenameBranchFailure {
+  switch (failure.kind) {
+    case "invalid-branch-name":
+      return { kind: "invalid-name", details: failure.details }
+    case "branch-exists":
+      return { kind: failure.kind, details: failure.details }
     default:
       throw gatewayErrorOf(failure)
   }

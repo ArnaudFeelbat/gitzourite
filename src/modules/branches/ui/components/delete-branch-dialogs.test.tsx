@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
 import { renderWithRepository } from "@/test/branches"
+import { instantMocks } from "@/test/render-app"
 
-const { gitzourite } = MOCK_REPOSITORIES
+const { gitzourite, lanterne } = MOCK_REPOSITORIES
 
 async function tree(): Promise<HTMLElement> {
   return screen.findByRole("tree", { name: "Branches" })
@@ -97,5 +98,105 @@ describe("DeleteBranchDialogs", () => {
     expect(
       await screen.findByRole("menuitem", { name: "Supprimer…" })
     ).toHaveAttribute("aria-disabled", "true")
+  })
+
+  it("deletes a branch and its remote one, asking again when unmerged", async () => {
+    const mocks = instantMocks()
+    renderWithRepository(gitzourite, mocks)
+    fireEvent.contextMenu(
+      await within(await tree()).findByRole("treeitem", {
+        name: /^fix\/cherry-pick/,
+      })
+    )
+    await userEvent.click(
+      await screen.findByRole("menuitem", {
+        name: "Supprimer fix/cherry-pick et origin/fix/cherry-pick…",
+      })
+    )
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Supprimer fix/cherry-pick et origin/fix/cherry-pick ?",
+    })
+    await userEvent.click(
+      within(confirm).getByRole("button", { name: "Supprimer" })
+    )
+
+    await userEvent.click(
+      within(
+        await screen.findByRole("alertdialog", {
+          name: "fix/cherry-pick n’est pas fusionnée",
+        })
+      ).getByRole("button", { name: "Supprimer quand même" })
+    )
+
+    expect(
+      await screen.findByText(
+        "Branches fix/cherry-pick et origin/fix/cherry-pick supprimées."
+      )
+    ).toBeInTheDocument()
+    const repository = mocks.world.repository(gitzourite.path)
+    expect(repository.localBranch("fix/cherry-pick")).toBeUndefined()
+    expect(
+      repository.remoteServerBranch("origin", "fix/cherry-pick")
+    ).toBeUndefined()
+  })
+
+  it("says the local branch went when its remote one could not", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(lanterne.path)
+    const tip = repository.remoteBranch("origin", "feat/export-pdf")?.tip ?? ""
+    repository.setLocalBranch({
+      name: "feat/export",
+      tip,
+      upstream: { remote: "origin", name: "feat/export-pdf" },
+    })
+    renderWithRepository(lanterne, mocks)
+    fireEvent.contextMenu(
+      await within(await tree()).findByRole("treeitem", {
+        name: /^feat\/export$/,
+      })
+    )
+    await userEvent.click(
+      await screen.findByRole("menuitem", {
+        name: "Supprimer feat/export et origin/feat/export-pdf…",
+      })
+    )
+
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Supprimer",
+      })
+    )
+
+    expect(
+      await screen.findByText(
+        "feat/export a été supprimée, mais pas origin/feat/export-pdf : Le dépôt distant est injoignable. Vérifiez votre connexion."
+      )
+    ).toBeInTheDocument()
+    expect(repository.localBranch("feat/export")).toBeUndefined()
+    expect(repository.remoteBranch("origin", "feat/export-pdf")).toBeDefined()
+  })
+
+  it("offers deleting both only with a remote branch, never a shared one", async () => {
+    renderWithRepository(gitzourite)
+    fireEvent.contextMenu(
+      await within(await tree()).findByRole("treeitem", { name: /^main$/ })
+    )
+
+    expect(
+      await screen.findByRole("menuitem", {
+        name: "Supprimer main et origin/main…",
+      })
+    ).toHaveAttribute("aria-disabled", "true")
+    await userEvent.keyboard("{Escape}")
+
+    fireEvent.contextMenu(
+      await within(await tree()).findByRole("treeitem", {
+        name: /^fix\/onglets/,
+      })
+    )
+    await screen.findByRole("menuitem", { name: "Supprimer…" })
+    expect(
+      screen.queryByRole("menuitem", { name: /^Supprimer fix\/onglets et/ })
+    ).not.toBeInTheDocument()
   })
 })

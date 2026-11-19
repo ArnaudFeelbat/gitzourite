@@ -9,6 +9,7 @@ import {
   pushDestination,
   remoteBranchesByRemote,
   remoteBranchLabel,
+  remoteCounterpart,
   type LocalBranch,
 } from "./branch"
 
@@ -115,5 +116,33 @@ describe("forcePushLease", () => {
     const plain = local("feat/x", false)
 
     expect(forcePushLease({ local: [plain], remote: [] }, plain)).toBeNull()
+  })
+})
+
+describe("remoteCounterpart", () => {
+  const tracking = (
+    remote: string,
+    state: NonNullable<LocalBranch["upstream"]>["state"]
+  ): LocalBranch => ({
+    ...local("feat/x", false),
+    upstream: { remote, name: branch("feat/y"), state },
+  })
+
+  it("is the remote branch tracked", () => {
+    expect(
+      remoteCounterpart(
+        tracking("origin", { kind: "tracking", ahead: 0, behind: 0 })
+      )
+    ).toEqual({ remote: "origin", name: "feat/y" })
+  })
+
+  it("is null with no upstream, a gone one, or a local one", () => {
+    expect(remoteCounterpart(local("feat/x", false))).toBeNull()
+    expect(remoteCounterpart(tracking("origin", { kind: "gone" }))).toBeNull()
+    expect(
+      remoteCounterpart(
+        tracking(".", { kind: "tracking", ahead: 0, behind: 0 })
+      )
+    ).toBeNull()
   })
 })

@@ -81,4 +81,17 @@ describe("MockRemoteSync", () => {
       await remotes.push(fictionalRepository("lanterne"), branch("develop"))
     ).toMatchObject({ ok: false, error: { kind: "network" } })
   })
+
+  it("deletes a remote branch for good: a fetch does not bring it back", async () => {
+    const { remotes, catalog } = setUp()
+
+    await remotes.deleteRemote(GITZOURITE, {
+      remote: "origin",
+      name: branch("feat/export-pdf"),
+    })
+    await remotes.fetch(GITZOURITE)
+
+    const list = await catalog.list(GITZOURITE)
+    expect(list.remote.map(({ name }) => name)).not.toContain("feat/export-pdf")
+  })
 })

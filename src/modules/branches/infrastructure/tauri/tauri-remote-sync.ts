@@ -7,8 +7,10 @@ import {
 } from "@/shared/infrastructure/tauri-invoke"
 
 import type { RemoteSync } from "../../application/ports/remote-sync"
+import type { RemoteBranchRef } from "../../domain/branch"
 import type { BranchName } from "../../domain/branch-name"
 import type {
+  DeleteRemoteBranchFailure,
   FetchFailure,
   ForcePushFailure,
   ForcePushRequest,
@@ -43,6 +45,25 @@ export class TauriRemoteSync implements RemoteSync {
     return outcome.ok
       ? succeed(toDomain(outcome.value, pushedFromDto))
       : fail(pushFailureOf(outcome.error))
+  }
+
+  async deleteRemote(
+    repository: RepositoryPath,
+    branch: RemoteBranchRef
+  ): Promise<Result<RemoteBranchRef, DeleteRemoteBranchFailure>> {
+    const outcome = await invokeCommand(
+      "delete_remote_branch",
+      { path: repository, remote: branch.remote, name: branch.name },
+      nothingDto
+    )
+    if (outcome.ok) {
+      return succeed(branch)
+    }
+    return fail(
+      outcome.error.kind === "protected-branch"
+        ? { kind: "protected-branch" }
+        : pushFailureOf(outcome.error)
+    )
   }
 
   async forcePush(

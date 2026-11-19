@@ -66,6 +66,26 @@ function reset(args: unknown) {
   return commandArgument(args, "sha")
 }
 
+const EXISTING = ["main", "develop", "feat/merged", "feat/unmerged"]
+
+function rename(args: unknown) {
+  const newName = commandArgument(args, "newName")
+  return typeof newName === "string" && EXISTING.includes(newName)
+    ? refusal("branch-exists")
+    : null
+}
+
+function setUpstream(args: unknown) {
+  const upstream = commandArgument(args, "upstream")
+  if (
+    upstream === null ||
+    commandArgument(upstream, "name") === "feat/remote"
+  ) {
+    return null
+  }
+  return refusal("not-found")
+}
+
 /** Stands for src-tauri: one answer per branch name, as git would give. */
 function fakeRust(): void {
   mockIPC((command, args) => {
@@ -85,6 +105,10 @@ function fakeRust(): void {
         return remove(args)
       case "reset_branch":
         return reset(args)
+      case "rename_branch":
+        return rename(args)
+      case "set_upstream":
+        return setUpstream(args)
       default:
         return tauriRejection(`unknown command ${command}`)
     }
@@ -280,6 +304,76 @@ describe("TauriBranchOperations", () => {
         branch: branch("develop"),
         target: COMMIT,
         mode: "soft",
+      })
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+  })
+
+  it("sends a rename and an upstream as Rust reads them", async () => {
+    const calls: unknown[] = []
+    mockIPC((command, args) => {
+      calls.push({ command, args })
+      return null
+    })
+    const operations = new TauriBranchOperations()
+
+    await operations.rename(CANOPEE, {
+      name: branch("feat/x"),
+      newName: branch("feat/y"),
+    })
+    await operations.setUpstream(CANOPEE, {
+      branch: branch("feat/y"),
+      upstream: { remote: "origin", name: branch("feat/z") },
+    })
+    await operations.setUpstream(CANOPEE, {
+      branch: branch("feat/y"),
+      upstream: null,
+    })
+
+    expect(calls).toEqual([
+      {
+        command: "rename_branch",
+        args: { path: CANOPEE, name: "feat/x", newName: "feat/y" },
+      },
+      {
+        command: "set_upstream",
+        args: {
+          path: CANOPEE,
+          name: "feat/y",
+          upstream: { remote: "origin", name: "feat/z" },
+        },
+      },
+      {
+        command: "set_upstream",
+        args: { path: CANOPEE, name: "feat/y", upstream: null },
+      },
+    ])
+  })
+
+  it("maps git's refusal of a new name to invalid-name", async () => {
+    mockIPC(() => refusal("invalid-branch-name"))
+
+    expect(
+      await new TauriBranchOperations().rename(CANOPEE, {
+        name: branch("feat/x"),
+        newName: branch("feat/y"),
+      })
+    ).toMatchObject({ ok: false, error: { kind: "invalid-name" } })
+  })
+
+  it("throws invalid-response for a rename or an upstream answering something", async () => {
+    mockIPC(() => ({ renamed: true }))
+    const operations = new TauriBranchOperations()
+
+    await expect(
+      operations.rename(CANOPEE, {
+        name: branch("feat/x"),
+        newName: branch("feat/y"),
+      })
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+    await expect(
+      operations.setUpstream(CANOPEE, {
+        branch: branch("feat/x"),
+        upstream: null,
       })
     ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
   })

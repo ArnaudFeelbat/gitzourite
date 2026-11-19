@@ -29,51 +29,18 @@ import { Input } from "@/shared/ui/components/ui/input"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
-import {
-  branchNameProblem,
-  parseBranchName,
-  type BranchNameProblem,
-} from "../../domain/branch-name"
+import { branchNameProblem, parseBranchName } from "../../domain/branch-name"
 import type {
   CreateBranchFailure,
   CreateBranchRequest,
 } from "../../domain/operations"
 import type { CreateStart } from "../hooks/use-branch-actions"
 import type { DialogRequest, OnRepository } from "../hooks/use-dialog-request"
+import { branchNameProblemText } from "./branch-name-problem-text"
 import { GitDetails } from "./git-details"
 import { toastGatewayError } from "./outcome-toasts"
 
 type Translate = ReturnType<typeof useTranslation<"branches">>["t"]
-
-/** Why the name typed is refused, in the reader's words. */
-function problemText(problem: BranchNameProblem, t: Translate): string {
-  switch (problem.kind) {
-    case "empty":
-      return t("create.problem.empty")
-    case "starts-with-dash":
-      return t("create.problem.startsWithDash")
-    case "whitespace":
-      return t("create.problem.whitespace")
-    case "forbidden-character":
-      return t("create.problem.forbiddenCharacter", {
-        character: problem.character,
-      })
-    case "double-dot":
-      return t("create.problem.doubleDot")
-    case "misplaced-slash":
-      return t("create.problem.misplacedSlash")
-    case "misplaced-dot":
-      return t("create.problem.misplacedDot")
-    case "lock-suffix":
-      return t("create.problem.lockSuffix")
-    case "at-brace":
-      return t("create.problem.atBrace")
-    case "reserved":
-      return t("create.problem.reserved")
-    default:
-      return assertNever(problem)
-  }
-}
 
 function failureText(failure: CreateBranchFailure, t: Translate): string {
   switch (failure.kind) {
@@ -227,7 +194,7 @@ function CreateBranchForm({
             {shownProblem === null ? (
               <FieldDescription>{t("create.nameHint")}</FieldDescription>
             ) : (
-              <FieldError>{problemText(shownProblem, t)}</FieldError>
+              <FieldError>{branchNameProblemText(shownProblem, t)}</FieldError>
             )}
           </Field>
           <Field orientation="horizontal">

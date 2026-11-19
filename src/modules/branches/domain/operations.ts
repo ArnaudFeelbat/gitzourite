@@ -1,5 +1,6 @@
 import type { CommitSha } from "@/modules/history"
 
+import type { RemoteBranchRef } from "./branch"
 import type { BranchName } from "./branch-name"
 
 /** What a checkout switches to. */
@@ -134,3 +135,28 @@ export type ResetFailure =
   | { readonly kind: "operation-in-progress"; readonly details: Details }
   /** Files are left unmerged, with no operation to continue. */
   | { readonly kind: "unmerged-files"; readonly details: Details }
+
+export interface RenameBranchRequest {
+  readonly name: BranchName
+  readonly newName: BranchName
+}
+
+export type RenameBranchFailure =
+  | { readonly kind: "invalid-name"; readonly details: Details }
+  /** A local branch has the new name already. */
+  | { readonly kind: "branch-exists"; readonly details: Details }
+
+export interface SetUpstreamRequest {
+  readonly branch: BranchName
+  /** The remote branch it is to track; null to track none. */
+  readonly upstream: RemoteBranchRef | null
+}
+
+export type DeleteRemoteBranchFailure =
+  | RemoteFailure
+  /** The remote refused: a protected or default branch, or a hook. */
+  | { readonly kind: "rejected"; readonly details: Details }
+  /** The repository has no remote of that name. */
+  | { readonly kind: "no-remote" }
+  /** main and master are never deleted on a remote. */
+  | { readonly kind: "protected-branch" }

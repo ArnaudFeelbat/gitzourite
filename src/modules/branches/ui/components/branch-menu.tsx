@@ -2,7 +2,6 @@ import {
   ArrowUpFromLineIcon,
   GitBranchIcon,
   GitBranchPlusIcon,
-  Trash2Icon,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -11,7 +10,6 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/shared/ui/components/ui/context-menu"
 import {
@@ -19,9 +17,16 @@ import {
   type BranchMenuSubject,
 } from "@/shared/ui/hooks/use-branch-menu-actions"
 
-import { remoteBranchLabel } from "../../domain/branch"
+import { remoteBranchLabel, remoteCounterpart } from "../../domain/branch"
 import type { BranchStart } from "../../domain/operations"
 import { useBranchActions } from "../hooks/use-branch-actions"
+import {
+  deleteBothEntry,
+  deleteLocalEntry,
+  deleteRemoteEntry,
+  renameEntry,
+  setUpstreamEntry,
+} from "./branch-menu-entries"
 import type { BranchRow } from "./branch-tree-rows"
 import { checkoutTargetOf } from "./checkout-target"
 
@@ -62,7 +67,9 @@ function subjectOf(row: BranchRow): BranchMenuSubject {
 
 /**
  * A branch's row, and the menu a right click (or Shift+F10) opens on it:
- * what can be done with that branch, then what other modules add.
+ * what can be done with that branch, then what other modules add. A local
+ * branch is renamed, given an upstream, and deleted, alone or with the
+ * remote branch it tracks; a remote branch is deleted on its remote.
  */
 export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
   const { t } = useTranslation("branches")
@@ -71,6 +78,7 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
   const local = row.kind === "local" ? row.branch : null
   const current = local?.isHead === true
   const name = fullNameOf(row)
+  const counterpart = local === null ? null : remoteCounterpart(local)
 
   return (
     <ContextMenu>
@@ -107,18 +115,26 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
               <ArrowUpFromLineIcon />
               {t("menu.push")}
             </ContextMenuItem>
-            <ContextMenuSeparator />
-            <ContextMenuItem
-              variant="destructive"
-              disabled={current}
-              onClick={() => {
-                actions.startDelete(local)
-              }}
-            >
-              <Trash2Icon />
-              {t("menu.delete")}
-            </ContextMenuItem>
+            <ContextMenuActions
+              actions={[
+                renameEntry(local, actions, t),
+                setUpstreamEntry(local, actions, t),
+              ]}
+            />
+            <ContextMenuActions
+              actions={[
+                deleteLocalEntry(local, actions, t),
+                ...(counterpart === null
+                  ? []
+                  : [deleteBothEntry(local, counterpart, actions, t)]),
+              ]}
+            />
           </>
+        )}
+        {row.kind === "remote" && (
+          <ContextMenuActions
+            actions={[deleteRemoteEntry(row.branch, actions, t)]}
+          />
         )}
         <ContextMenuActions actions={contributed} />
       </ContextMenuContent>

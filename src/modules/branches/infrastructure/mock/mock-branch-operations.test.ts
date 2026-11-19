@@ -256,4 +256,42 @@ describe("MockBranchOperations", () => {
       })
     ).rejects.toMatchObject({ kind: "not-found" })
   })
+
+  it("renames the branch checked out, keeping its upstream, HEAD following", async () => {
+    const { operations, catalog } = setUp()
+
+    await operations.rename(GITZOURITE, {
+      name: branch("develop"),
+      newName: branch("integration"),
+    })
+
+    const list = await catalog.list(GITZOURITE)
+    expect(list.local.map(({ name }) => name)).not.toContain("develop")
+    expect(list.local.find(({ isHead }) => isHead)).toMatchObject({
+      name: "integration",
+      upstream: { remote: "origin", name: "develop" },
+    })
+  })
+
+  it("makes a branch track a remote branch, then none", async () => {
+    const { operations, catalog } = setUp()
+    const upstreamOfMain = async () =>
+      (await catalog.list(GITZOURITE)).local.find(({ name }) => name === "main")
+        ?.upstream
+
+    await operations.setUpstream(GITZOURITE, {
+      branch: branch("main"),
+      upstream: { remote: "origin", name: branch("feat/export-pdf") },
+    })
+    expect(await upstreamOfMain()).toMatchObject({
+      remote: "origin",
+      name: "feat/export-pdf",
+    })
+
+    await operations.setUpstream(GITZOURITE, {
+      branch: branch("main"),
+      upstream: null,
+    })
+    expect(await upstreamOfMain()).toBeNull()
+  })
 })

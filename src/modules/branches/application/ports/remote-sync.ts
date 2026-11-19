@@ -1,8 +1,10 @@
 import type { RepositoryPath } from "@/modules/repositories"
 import type { Result } from "@/shared/domain"
 
+import type { RemoteBranchRef } from "../../domain/branch"
 import type { BranchName } from "../../domain/branch-name"
 import type {
+  DeleteRemoteBranchFailure,
   FetchFailure,
   ForcePushFailure,
   ForcePushRequest,
@@ -22,6 +24,15 @@ export interface RemoteSync {
     repository: RepositoryPath,
     branch: BranchName
   ): Promise<Result<Pushed, PushFailure>>
+  /**
+   * Deletes a branch on its remote, and its remote-tracking branch here;
+   * never main nor master. A branch the remote no longer has is deleted
+   * all the same. Answers the branch deleted.
+   */
+  deleteRemote(
+    repository: RepositoryPath,
+    branch: RemoteBranchRef
+  ): Promise<Result<RemoteBranchRef, DeleteRemoteBranchFailure>>
   /** As push, replacing the remote branch only if it is still as seen. */
   forcePush(
     repository: RepositoryPath,

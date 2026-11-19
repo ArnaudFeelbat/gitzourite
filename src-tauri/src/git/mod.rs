@@ -16,6 +16,7 @@ pub mod operation;
 pub mod pulling;
 pub mod refs;
 pub mod remote;
+pub mod renaming;
 pub mod repository;
 pub mod resetting;
 pub mod reverting;
@@ -24,3 +25,4 @@ pub mod staging;
 pub mod status;
 #[cfg(test)]
 pub(crate) mod testing;
+pub mod tracking;

@@ -12,9 +12,10 @@ import {
 } from "@/shared/infrastructure/mock/mock-network"
 
 import type { RemoteSync } from "../../application/ports/remote-sync"
-import { DEFAULT_REMOTE } from "../../domain/branch"
+import { DEFAULT_REMOTE, type RemoteBranchRef } from "../../domain/branch"
 import { isProtectedBranch, type BranchName } from "../../domain/branch-name"
 import type {
+  DeleteRemoteBranchFailure,
   FetchFailure,
   ForcePushFailure,
   ForcePushRequest,
@@ -101,6 +102,29 @@ export class MockRemoteSync implements RemoteSync {
       })
     }
     return succeed(publish(repository, name, tip, destination.value))
+  }
+
+  async deleteRemote(
+    path: RepositoryPath,
+    branch: RemoteBranchRef
+  ): Promise<Result<RemoteBranchRef, DeleteRemoteBranchFailure>> {
+    await this.#clock.sleep(this.#latency)
+    if (isProtectedBranch(branch.name)) {
+      return fail({ kind: "protected-branch" })
+    }
+    const repository = this.#world.repository(path)
+    if (!repository.remoteNames.includes(branch.remote)) {
+      return fail({ kind: "no-remote" })
+    }
+    if (isOffline(path)) {
+      return fail({ kind: "network", details: offlineDetails(branch.remote) })
+    }
+    // By its full ref, git deletes a branch the remote no longer has too:
+    // the remote-tracking branch goes all the same.
+    const deleted = { ...branch, tip: "" }
+    repository.deleteRemoteServerBranch(deleted)
+    repository.deleteRemoteBranch(deleted)
+    return succeed(branch)
   }
 
   async forcePush(

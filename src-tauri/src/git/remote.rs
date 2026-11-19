@@ -95,6 +95,86 @@ fn refuse_protected(branch: &str) -> Result<(), GitError> {
     Ok(())
 }
 
+/// Deletes the branch `name` on the remote `remote` (`git push --delete`),
+/// with the user's own credentials, as a push. `main` and `master` are
+/// refused here, before git runs: deleting them on the remote would take
+/// the shared line away from everyone. The remote-tracking branch goes with
+/// it. A branch the remote no longer has is deleted all the same: by its
+/// full ref, git sends the deletion, and what is left is a remote without
+/// it, as asked.
+pub fn delete_remote_branch(
+    git: &Git,
+    dir: &Path,
+    remote: &str,
+    name: &str,
+) -> Result<(), GitError> {
+    if PROTECTED_BRANCHES.contains(&name) {
+        return Err(GitError::new(
+            GitErrorKind::ProtectedBranch,
+            format!("{remote}/{name} is never deleted"),
+        ));
+    }
+    branches::validate_name(git, dir, name)?;
+    if !branches::remote_names(git, dir)?
+        .iter()
+        .any(|known| known == remote)
+    {
+        return Err(GitError::new(
+            GitErrorKind::NoRemote,
+            format!("there is no remote {remote}"),
+        ));
+    }
+    // The full ref, so a tag of the same name on the remote is never the
+    // one deleted; the remote is a configured one, and nothing after
+    // `--end-of-options` is read as an option.
+    let remote_ref = format!("{LOCAL_BRANCH_PREFIX}{name}");
+    let output = git.output(
+        dir,
+        [
+            "push",
+            "--porcelain",
+            "--delete",
+            "--end-of-options",
+            remote,
+            remote_ref.as_str(),
+        ],
+        Reach::Network,
+    )?;
+    if output.success {
+        return Ok(());
+    }
+    Err(deletion_failure(
+        &output.stdout,
+        &output.stderr,
+        remote,
+        name,
+    ))
+}
+
+/// The error of a remote deletion that failed. Unlike a push, a refusal by
+/// the remote itself (`[remote rejected]`: a protected branch, its default
+/// branch, a hook) is `rejected` too: there is nothing to force, only the
+/// remote's own words to read.
+fn deletion_failure(stdout: &str, stderr: &str, remote: &str, name: &str) -> GitError {
+    let refused: Vec<&str> = stdout
+        .lines()
+        .filter(|line| line.starts_with(PORCELAIN_FAILED))
+        .collect();
+    let kind = if refused.is_empty() {
+        classify_stderr(stderr)
+    } else {
+        GitErrorKind::Rejected
+    };
+    let details = [stderr.trim_end()]
+        .into_iter()
+        .chain(refused)
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    GitError::new(kind, format!("git push --delete of {remote}/{name} failed"))
+        .with_details(details)
+}
+
 /// A sha-1 or sha-256 id in full: a lease on an abbreviation would let git
 /// pick whichever object it resolves to.
 fn is_full_sha(text: &str) -> bool {
@@ -519,5 +599,102 @@ mod tests {
 
         assert_eq!(error.kind, GitErrorKind::ProtectedBranch);
         assert_eq!(rev(&origin, "main"), before);
+    }
+
+    #[test]
+    fn deletes_a_remote_branch_and_its_remote_tracking_branch() {
+        let dir = tempfile::tempdir().unwrap();
+        let (origin, clone, _) = shared_feature(dir.path());
+
+        delete_remote_branch(&git(), &clone, "origin", "feat/x").unwrap();
+
+        assert!(git_in(&origin, &["branch", "--list", "feat/x"]).is_empty());
+        assert!(git_in(&clone, &["branch", "-r", "--list", "origin/feat/x"]).is_empty());
+        // The local branch stays, its upstream now gone.
+        assert_eq!(
+            git_in(&clone, &["branch", "--list", "feat/x"]).trim(),
+            "* feat/x"
+        );
+    }
+
+    #[test]
+    fn deletes_a_branch_the_remote_no_longer_has() {
+        let dir = tempfile::tempdir().unwrap();
+        let (origin, clone, _) = shared_feature(dir.path());
+        git_in(&origin, &["branch", "-q", "-D", "feat/x"]);
+
+        delete_remote_branch(&git(), &clone, "origin", "feat/x").unwrap();
+
+        assert!(git_in(&clone, &["branch", "-r", "--list", "origin/feat/x"]).is_empty());
+    }
+
+    #[test]
+    fn deletes_the_branch_not_a_tag_of_the_same_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let (origin, clone, _) = shared_feature(dir.path());
+        git_in(&clone, &["tag", "feat/x"]);
+        git_in(&clone, &["push", "-q", "origin", "refs/tags/feat/x"]);
+
+        delete_remote_branch(&git(), &clone, "origin", "feat/x").unwrap();
+
+        assert!(git_in(&origin, &["branch", "--list", "feat/x"]).is_empty());
+        assert_eq!(
+            git_in(&origin, &["tag", "--list", "feat/x"]).trim(),
+            "feat/x"
+        );
+    }
+
+    #[test]
+    fn reports_a_deletion_the_remote_refuses_as_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let (origin, clone, _) = shared_feature(dir.path());
+        let hook = origin.join("hooks").join("pre-receive");
+        std::fs::write(&hook, "#!/bin/sh\necho 'branch protected' >&2\nexit 1\n").unwrap();
+        let mut permissions = std::fs::metadata(&hook).unwrap().permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
+        std::fs::set_permissions(&hook, permissions).unwrap();
+
+        let error = delete_remote_branch(&git(), &clone, "origin", "feat/x").unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::Rejected);
+        assert!(error.details.unwrap().contains("[remote rejected]"));
+        assert_eq!(
+            git_in(&origin, &["branch", "--list", "feat/x"]).trim(),
+            "feat/x"
+        );
+    }
+
+    #[test]
+    fn never_deletes_a_remote_main_or_master() {
+        let dir = tempfile::tempdir().unwrap();
+        let (origin, clone) = origin_with_clone(dir.path());
+
+        for name in ["main", "master"] {
+            let error = delete_remote_branch(&git(), &clone, "origin", name).unwrap_err();
+            assert_eq!(error.kind, GitErrorKind::ProtectedBranch, "{name}");
+        }
+        // Still there: git_in fails on a missing ref.
+        git_in(&origin, &["rev-parse", "--verify", "-q", "refs/heads/main"]);
+    }
+
+    #[test]
+    fn needs_a_known_remote_and_a_valid_name_to_delete() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, clone, _) = shared_feature(dir.path());
+
+        let unknown = delete_remote_branch(&git(), &clone, "elsewhere", "feat/x").unwrap_err();
+        let invalid = delete_remote_branch(&git(), &clone, "origin", "--all").unwrap_err();
+
+        assert_eq!(unknown.kind, GitErrorKind::NoRemote);
+        assert_eq!(invalid.kind, GitErrorKind::InvalidBranchName);
+    }
+
+    #[test]
+    fn reads_a_deletion_failure_without_porcelain_lines_from_stderr() {
+        let stderr = "fatal: unable to access 'https://github.com/x/y.git/': Could not resolve host: github.com\n";
+
+        let error = deletion_failure("", stderr, "origin", "feat/x");
+
+        assert_eq!(error.kind, GitErrorKind::Network);
     }
 }

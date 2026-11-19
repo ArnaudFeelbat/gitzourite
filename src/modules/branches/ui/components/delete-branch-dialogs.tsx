@@ -18,10 +18,17 @@ import {
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
-import type { LocalBranch } from "../../domain/branch"
+import {
+  deleteBranches,
+  type DeleteBranchesFailure,
+  type DeletedBranches,
+} from "../../application/use-cases/delete-branches"
+import { remoteBranchLabel } from "../../domain/branch"
+import type { DeleteTarget } from "../hooks/use-branch-actions"
 import type { DialogRequest, OnRepository } from "../hooks/use-dialog-request"
 import { GitDetails } from "./git-details"
 import { toastFailure, toastGatewayError } from "./outcome-toasts"
+import { remoteDeletionText } from "./remote-deletion-text"
 
 /** Git refused `-d`: the next confirmation is for `-D`, with git's words. */
 interface Unmerged {
@@ -29,14 +36,16 @@ interface Unmerged {
 }
 
 /**
- * Deleting a local branch: a confirmation naming it, then, when git says it
- * is not merged, a second one saying its commits may be lost. Only that
- * second one forces the deletion.
+ * Deleting a local branch, and its remote branch too when asked: a
+ * confirmation naming what goes, then, when git says the local branch is
+ * not merged, a second one saying its commits may be lost. Only that
+ * second one forces the deletion. The remote branch is deleted only once
+ * the local one is; if it then fails, the toast says the local one went.
  */
 export function DeleteBranchDialogs({
   dialog,
 }: {
-  readonly dialog: DialogRequest<OnRepository<LocalBranch>>
+  readonly dialog: DialogRequest<OnRepository<DeleteTarget>>
 }) {
   const { t } = useTranslation("branches")
   const { branches } = useContainer()
@@ -48,36 +57,66 @@ export function DeleteBranchDialogs({
     dialog.close()
   }
 
+  const showDeleted = ({ local, remote }: DeletedBranches) => {
+    toast.success(
+      remote === null
+        ? t("delete.done", { branch: local })
+        : t("deleteBoth.done", {
+            branch: local,
+            remote: remoteBranchLabel(remote),
+          })
+    )
+  }
+
+  const showFailure = async (error: DeleteBranchesFailure) => {
+    if (error.kind === "remote") {
+      close()
+      const reason = remoteDeletionText(error.error, error.remote, t)
+      toastFailure(
+        t("deleteBoth.partial", {
+          branch: error.local,
+          remote: remoteBranchLabel(error.remote),
+          reason: reason.message,
+        }),
+        reason.details
+      )
+      await reload()
+      return
+    }
+    const local = error.error
+    switch (local.kind) {
+      case "not-fully-merged":
+        setUnmerged({ details: local.details })
+        return
+      case "current-branch":
+        close()
+        toastFailure(t("delete.current"), null)
+        return
+      default:
+        return assertNever(local)
+    }
+  }
+
   const remove = useMutation({
     mutationFn: (force: boolean) => {
       if (dialog.request === null) {
         throw new Error("A deletion needs a branch")
       }
       const { repository, subject } = dialog.request
-      return branches.operations.delete(repository, {
-        name: subject.name,
+      return deleteBranches(branches, repository, {
+        name: subject.branch,
         force,
+        remote: subject.remote,
       })
     },
     onSuccess: async (outcome) => {
-      if (outcome.ok) {
-        close()
-        toast.success(t("delete.done", { branch: outcome.value }))
-        await reload()
+      if (!outcome.ok) {
+        await showFailure(outcome.error)
         return
       }
-      const { error } = outcome
-      switch (error.kind) {
-        case "not-fully-merged":
-          setUnmerged({ details: error.details })
-          return
-        case "current-branch":
-          close()
-          toastFailure(t("delete.current"), null)
-          return
-        default:
-          return assertNever(error)
-      }
+      close()
+      showDeleted(outcome.value)
+      await reload()
     },
     onError: (error) => {
       close()
@@ -85,7 +124,10 @@ export function DeleteBranchDialogs({
     },
   })
 
-  const branch = dialog.request?.subject.name ?? ""
+  const target = dialog.request?.subject
+  const branch = target?.branch ?? ""
+  const remote =
+    target?.remote == null ? null : remoteBranchLabel(target.remote)
   const keepOpen = (open: boolean) => {
     if (!open && !remove.isPending) {
       close()
@@ -101,9 +143,15 @@ export function DeleteBranchDialogs({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("delete.title", { branch })}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {remote === null
+                ? t("delete.title", { branch })
+                : t("deleteBoth.title", { branch, remote })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("delete.description", { branch })}
+              {remote === null
+                ? t("delete.description", { branch })
+                : t("deleteBoth.description", { branch, remote })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -133,7 +181,9 @@ export function DeleteBranchDialogs({
               {t("delete.unmergedTitle", { branch })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("delete.unmergedDescription", { branch })}
+              {remote === null
+                ? t("delete.unmergedDescription", { branch })
+                : t("deleteBoth.unmergedDescription", { branch, remote })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {unmerged?.details != null && (

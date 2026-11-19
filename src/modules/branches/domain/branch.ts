@@ -36,6 +36,12 @@ export interface RemoteBranch {
   readonly tip: CommitSha
 }
 
+/** A remote branch by its remote and its name there: `origin`, `feat/x`. */
+export interface RemoteBranchRef {
+  readonly remote: string
+  readonly name: BranchName
+}
+
 /** A repository's branches, in refname order. */
 export interface BranchList {
   readonly local: readonly LocalBranch[]
@@ -43,15 +49,29 @@ export interface BranchList {
 }
 
 /** A remote branch's short name, as git prints it: `origin/feat/x`. */
-export function remoteBranchLabel({
-  remote,
-  name,
-}: {
-  readonly remote: string
-  readonly name: BranchName
-}): string {
+export function remoteBranchLabel({ remote, name }: RemoteBranchRef): string {
   return `${remote}/${name}`
 }
+
+/**
+ * The remote branch a local branch tracks, which deleting both would
+ * delete too; null when it tracks none, a local branch (`.`), or one a
+ * fetch found gone: there is nothing left there to delete.
+ */
+export function remoteCounterpart(branch: LocalBranch): RemoteBranchRef | null {
+  const { upstream } = branch
+  if (
+    upstream === null ||
+    upstream.state.kind === "gone" ||
+    upstream.remote === LOCAL_REMOTE
+  ) {
+    return null
+  }
+  return { remote: upstream.remote, name: upstream.name }
+}
+
+/** What git calls the repository itself when it stands for a remote. */
+export const LOCAL_REMOTE = "."
 
 /** The branch HEAD points at, or null on a detached or unborn HEAD. */
 export function headBranch(list: BranchList): LocalBranch | null {
@@ -90,10 +110,7 @@ export function forcePushLease(
 }
 
 /** Where a push sends a branch: its upstream, else the same name on origin. */
-export function pushDestination(branch: LocalBranch): {
-  readonly remote: string
-  readonly name: BranchName
-} {
+export function pushDestination(branch: LocalBranch): RemoteBranchRef {
   return branch.upstream === null
     ? { remote: DEFAULT_REMOTE, name: branch.name }
     : { remote: branch.upstream.remote, name: branch.upstream.name }
