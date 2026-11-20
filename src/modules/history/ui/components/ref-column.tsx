@@ -4,6 +4,7 @@ import {
   GitCommitHorizontalIcon,
   LaptopIcon,
   TagIcon,
+  TreePineIcon,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -31,9 +32,16 @@ function useTipDescriptions(): (tip: RefTip) => readonly string[] {
       case "branch": {
         const here = tip.isHead
           ? [t("refs.headBranch", { name: tip.name })]
-          : tip.local
-            ? [t("refs.localBranch", { name: tip.name })]
-            : []
+          : tip.worktree !== undefined
+            ? [
+                t("refs.worktreeBranch", {
+                  name: tip.name,
+                  path: tip.worktree,
+                }),
+              ]
+            : tip.local
+              ? [t("refs.localBranch", { name: tip.name })]
+              : []
         return [
           ...here,
           ...tip.remotes.map((name) => t("refs.remoteBranch", { name })),
@@ -50,8 +58,8 @@ function useTipDescriptions(): (tip: RefTip) => readonly string[] {
 }
 
 /** The tip's text and icons, as GitKraken draws them: a check for HEAD,
- * then the name, then a laptop where it is local and a cloud where it is
- * on a remote. */
+ * then the name, then a laptop where it is local (a tree where another
+ * work tree checks it out) and a cloud where it is on a remote. */
 function TipFace({ tip }: { readonly tip: RefTip }) {
   const { t } = useTranslation("history")
   switch (tip.kind) {
@@ -60,7 +68,11 @@ function TipFace({ tip }: { readonly tip: RefTip }) {
         <>
           {tip.isHead && <CheckIcon className="shrink-0" />}
           <span className="truncate">{tip.name}</span>
-          {tip.local && <LaptopIcon className="shrink-0" />}
+          {tip.worktree !== undefined ? (
+            <TreePineIcon className="shrink-0" />
+          ) : (
+            tip.local && <LaptopIcon className="shrink-0" />
+          )}
           {tip.remotes.length > 0 && <CloudIcon className="shrink-0" />}
         </>
       )

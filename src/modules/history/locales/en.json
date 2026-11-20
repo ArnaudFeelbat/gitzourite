@@ -32,6 +32,7 @@
     "headBranch": "HEAD on branch {{name}}",
     "detachedHead": "Detached HEAD",
     "localBranch": "Local branch {{name}}",
+    "worktreeBranch": "Branch {{name}}, checked out in the worktree {{path}}",
     "remoteBranch": "Remote branch {{name}}",
     "tag": "Tag {{name}}",
     "more": "+{{count}}"

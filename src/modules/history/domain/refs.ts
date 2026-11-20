@@ -64,6 +64,11 @@ export type RefTip =
       readonly local: boolean
       /** The remote branches of that name pointing here: "origin/main". */
       readonly remotes: readonly string[]
+      /**
+       * The root of the other work tree where the local branch is checked
+       * out; absent when it is checked out nowhere else.
+       */
+      readonly worktree?: string
     }
   | { readonly kind: "detached-head" }
   | { readonly kind: "tag"; readonly name: string }
@@ -76,27 +81,38 @@ export interface RefVisibility {
 
 type BranchTip = Extract<RefTip, { kind: "branch" }>
 
+/** The root of the work tree checking out each local branch, by its name. */
+export type WorktreesByBranch = ReadonlyMap<string, string>
+
+const NO_WORKTREES: WorktreesByBranch = new Map()
+
 /**
  * The tips of every labelled commit, in GitKraken's order: a detached HEAD
  * or HEAD's branch first, then local branches, branches only on remotes,
  * and tags. A local branch and its remotes pointing at the same commit are
- * one tip, as they are one branch in sync.
+ * one tip, as they are one branch in sync. A local branch other than HEAD's
+ * that `worktrees` holds is marked with that work tree.
  */
 export function tipsByCommit(
   { head, refs }: RepositoryRefs,
-  visibility: RefVisibility
+  visibility: RefVisibility,
+  worktrees: WorktreesByBranch = NO_WORKTREES
 ): ReadonlyMap<CommitSha, readonly RefTip[]> {
   const headBranch = head.kind === "branch" ? head.name : null
   const branches = new Map<string, BranchTip>()
   const keyOf = (sha: CommitSha, name: string) => `${sha} ${name}`
   for (const ref of refs) {
     if (ref.kind === "local-branch") {
+      const isHead = ref.name === headBranch
+      // HEAD's branch is held by the work tree shown: nowhere else.
+      const worktree = isHead ? undefined : worktrees.get(ref.name)
       branches.set(keyOf(ref.target, ref.name), {
         kind: "branch",
         name: ref.name,
-        isHead: ref.name === headBranch,
+        isHead,
         local: true,
         remotes: [],
+        ...(worktree === undefined ? {} : { worktree }),
       })
     }
   }

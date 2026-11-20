@@ -8,8 +8,10 @@ export {
   useActiveRepository,
   useOpenRepositories,
 } from "./ui/hooks/use-repository"
+export { useWorktrees } from "./ui/hooks/use-worktrees"
 export { WorkspacePage } from "./ui/pages/workspace-page"
 export { parseRepositoryPath, type RepositoryPath } from "./domain/path"
+export type { Worktree } from "./domain/worktree"
 export {
   shortSha,
   type Head,

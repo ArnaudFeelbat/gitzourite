@@ -9,6 +9,9 @@ import { instantRepositories, known } from "@/test/repositories"
 
 import { GatewayError } from "@/shared/application"
 import type { KnownRepository } from "@/modules/repositories/domain/repository"
+import { parseRepositoryPath } from "@/modules/repositories/domain/path"
+import type { Worktrees } from "@/modules/repositories/application/ports/worktrees"
+import { parseBranchName } from "@/shared/domain"
 import { MockBranchOperations } from "@/modules/branches/infrastructure/mock/mock-branch-operations"
 import { MOCK_PAGE_SIZE } from "../../infrastructure/mock/mock-commit-history"
 
@@ -270,6 +273,37 @@ describe("HistoryView's labels", () => {
   async function toolbar(): Promise<HTMLElement> {
     return screen.findByRole("toolbar", { name: "Actions du dépôt" })
   }
+
+  it("marks a branch checked out in another work tree with a tree, naming it", async () => {
+    const repository = MOCK_REPOSITORIES.gitzourite
+    const elsewhere = parseRepositoryPath("/Users/vous/Projets/gitzourite-main")
+    const main = parseBranchName("main")
+    if (elsewhere === null || main === null) throw new Error("fixture")
+    const worktrees: Worktrees = {
+      list: () => Promise.resolve([{ path: elsewhere, branch: main }]),
+      add: () => Promise.reject(new Error("not in this test")),
+    }
+    giveElementsASize()
+    renderApp("/", {
+      repositories: {
+        ...instantRepositories({
+          kept: {
+            tabs: [known(repository)],
+            activePath: repository.path,
+            recents: [],
+          },
+        }),
+        worktrees,
+      },
+      history: instantHistory(instantMocks()),
+    })
+
+    expect(
+      await label(
+        "Branche main, checkoutée dans le worktree /Users/vous/Projets/gitzourite-main"
+      )
+    ).toBeInTheDocument()
+  })
 
   it("checks a local branch out on double click", async () => {
     renderWithOpen(MOCK_REPOSITORIES.gitzourite)

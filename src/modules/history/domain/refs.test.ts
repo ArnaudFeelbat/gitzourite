@@ -134,6 +134,31 @@ describe("tipsByCommit", () => {
     ])
   })
 
+  it("marks a local branch checked out in another work tree, never HEAD's", () => {
+    const tips = tipsByCommit(
+      REFS,
+      { remotes: false, tags: false },
+      new Map([
+        ["main", "/projets/gitzourite"],
+        ["feat/graph", "/projets/gitzourite-graph"],
+      ])
+    )
+
+    expect(tips.get(sha("1"))).toEqual([
+      { kind: "branch", name: "main", isHead: true, local: true, remotes: [] },
+    ])
+    expect(tips.get(sha("2"))).toEqual([
+      {
+        kind: "branch",
+        name: "feat/graph",
+        isHead: false,
+        local: true,
+        remotes: [],
+        worktree: "/projets/gitzourite-graph",
+      },
+    ])
+  })
+
   it("marks nothing for an unborn branch", () => {
     const tips = tipsByCommit(
       { head: { kind: "unborn", branch: "main" }, refs: [] },

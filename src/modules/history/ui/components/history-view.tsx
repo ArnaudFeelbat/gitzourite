@@ -3,7 +3,11 @@ import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation } from "react-router"
 
-import type { Repository } from "@/modules/repositories"
+import {
+  useWorktrees,
+  type Repository,
+  type Worktree,
+} from "@/modules/repositories"
 import type { GatewayError } from "@/shared/application"
 import { Alert, AlertDescription } from "@/shared/ui/components/ui/alert"
 import { Button } from "@/shared/ui/components/ui/button"
@@ -34,6 +38,7 @@ import {
   tipsByCommit,
   type BranchesAt,
   type RefTip,
+  type WorktreesByBranch,
 } from "../../domain/refs"
 import {
   useHistoryPages,
@@ -113,6 +118,7 @@ function HistoryBody({
   )
   const pages = useHistoryPages(repository.path, query)
   const refs = useRepositoryRefs(repository.path)
+  const worktrees = useWorktrees(repository.path)
   const invalidate = useInvalidateHistory()
   // A search lists the commits that match it, and nothing else.
   const pinnedRows = usePinnedRows().filter(
@@ -186,6 +192,7 @@ function HistoryBody({
       pages={pages.data.pages}
       query={query}
       refs={refs}
+      worktrees={worktrees.data}
       selected={selected}
       onSelect={select}
       pinnedRows={pinnedRows}
@@ -208,6 +215,8 @@ interface LoadedHistoryProps {
   readonly pages: readonly HistoryPage[]
   readonly query: HistoryQuery
   readonly refs: ReturnType<typeof useRepositoryRefs>
+  /** The repository's work trees; until they are read, no label says one. */
+  readonly worktrees: readonly Worktree[] | undefined
   readonly selected: CommitSha | null
   readonly onSelect: (sha: CommitSha) => void
   readonly pinnedRows: readonly GraphPinnedRow[]
@@ -221,6 +230,7 @@ function LoadedHistory({
   pages,
   query,
   refs,
+  worktrees,
   selected,
   onSelect,
   pinnedRows,
@@ -247,8 +257,8 @@ function LoadedHistory({
     () =>
       refs.data === undefined
         ? new Map<CommitSha, readonly RefTip[]>()
-        : tipsByCommit(refs.data, query),
-    [refs.data, query]
+        : tipsByCommit(refs.data, query, worktreesByBranch(worktrees ?? [])),
+    [refs.data, query, worktrees]
   )
   const branches = useMemo(
     () =>
@@ -343,5 +353,14 @@ function HistoryProblem({ error, onRetry }: HistoryProblemProps) {
         {error.details !== null && <GitDetails details={error.details} />}
       </EmptyContent>
     </Empty>
+  )
+}
+
+/** The root of the work tree checking out each branch, by its name. */
+function worktreesByBranch(worktrees: readonly Worktree[]): WorktreesByBranch {
+  return new Map(
+    worktrees.flatMap(({ path, branch }) =>
+      branch === null ? [] : [[branch, path] as const]
+    )
   )
 }
