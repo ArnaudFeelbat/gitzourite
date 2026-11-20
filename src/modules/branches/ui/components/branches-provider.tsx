@@ -35,6 +35,7 @@ import type {
   ResetMode,
   ResetRequest,
 } from "../../domain/operations"
+import { useAutoFetch } from "../hooks/use-auto-fetch"
 import {
   BranchActionsContext,
   type CreateStart,
@@ -265,6 +266,28 @@ export function BranchesProvider({
     onError: toastGatewayError,
   })
 
+  // The fetch that runs by itself reads the repository again once done,
+  // like the fetch by hand, but says nothing either way.
+  const autoFetch = useMutation({
+    mutationFn: (path: RepositoryPath) => branches.remotes.fetch(path),
+    onSuccess: async (outcome) => {
+      if (outcome.ok) {
+        await reload()
+      }
+    },
+    // Not swallowed by mistake: no one asked for this fetch, so a failure
+    // has no one to tell, and the next turn tries again.
+    onError: () => undefined,
+  })
+  // One fetch at a time, by hand or automatic: the toolbar's Fetch shows
+  // the automatic one running too.
+  const fetching = fetch.isPending || autoFetch.isPending
+  useAutoFetch(repository?.path ?? null, {
+    fetching,
+    lastStartedAt: Math.max(fetch.submittedAt, autoFetch.submittedAt),
+    start: autoFetch.mutate,
+  })
+
   // Each operation runs on the repository shown, once at a time: a second
   // one sent while it runs would race it on the same refs.
   const on = <Subject,>(
@@ -323,11 +346,11 @@ export function BranchesProvider({
         },
         pushing: push.isPending,
         fetch: () => {
-          if (repository !== null && !fetch.isPending) {
+          if (repository !== null && !fetching) {
             fetch.mutate(repository.path)
           }
         },
-        fetching: fetch.isPending,
+        fetching,
       }}
     >
       <BranchCheckoutContext
