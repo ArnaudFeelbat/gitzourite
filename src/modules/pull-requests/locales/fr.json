@@ -74,7 +74,6 @@
   },
   "panel": {
     "label": "Détail de la pull request",
-    "nothingSelected": "Sélectionnez une pull request.",
     "reading": "Lecture du détail…",
     "unreadable": "Détail indisponible."
   },

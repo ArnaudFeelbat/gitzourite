@@ -32,8 +32,9 @@ function renderAt(params: Record<string, string>) {
   })
 }
 
-function detailPanel(): HTMLElement {
-  return screen.getByRole("complementary", { name: "Détail" })
+/** The detail panel, once the open repository is read and shows it. */
+async function detailPanel(): Promise<HTMLElement> {
+  return screen.findByRole("complementary", { name: "Détail" })
 }
 
 describe("FileDiffView", () => {
@@ -42,7 +43,7 @@ describe("FileDiffView", () => {
     renderAt({ repo: gitzourite.path, commit: commit.sha })
 
     await userEvent.click(
-      await within(detailPanel()).findByRole("button", {
+      await within(await detailPanel()).findByRole("button", {
         name: "Voir le diff de src/index.css",
       })
     )
@@ -58,7 +59,7 @@ describe("FileDiffView", () => {
       screen.queryByRole("listbox", { name: "Historique des commits" })
     ).not.toBeInTheDocument()
     expect(
-      within(detailPanel()).getByRole("button", {
+      within(await detailPanel()).getByRole("button", {
         name: "Voir le diff de src/index.css",
       })
     ).toHaveAttribute("aria-current", "true")
@@ -84,7 +85,7 @@ describe("FileDiffView", () => {
     // The rows near the selection are not laid out in jsdom; the detail
     // panel says the selection is kept.
     expect(
-      within(detailPanel()).getByRole("heading", {
+      within(await detailPanel()).getByRole("heading", {
         name: "Remove the legacy theme",
       })
     ).toBeInTheDocument()

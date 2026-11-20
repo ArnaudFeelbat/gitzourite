@@ -41,7 +41,6 @@
   },
   "detail": {
     "label": "Commit detail",
-    "nothingSelected": "Select a commit.",
     "reading": "Reading the commit…",
     "notFound": "Commit not found.",
     "failed": "The commit could not be read",

@@ -41,7 +41,6 @@
   },
   "detail": {
     "label": "Détail du commit",
-    "nothingSelected": "Sélectionnez un commit.",
     "reading": "Lecture du commit…",
     "notFound": "Commit introuvable.",
     "failed": "Le commit n’a pas pu être lu",

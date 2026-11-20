@@ -1,8 +1,8 @@
 import { RouteError } from "@/shared/ui/components/route-error"
 import type { GitZouriteModule, ScreenHandle } from "@/shared/ui/module"
 
-import { StagingPanel } from "./ui/components/staging-panel"
 import { WorkingCopyProvider } from "./ui/components/working-copy-provider"
+import { useStagingDetailPanel } from "./ui/hooks/use-staging-detail-panel"
 import { useWipRow } from "./ui/hooks/use-wip-row"
 import { useWorkingCopyPalette } from "./ui/hooks/use-working-copy-palette"
 import { useWorkingCopyRefresh } from "./ui/hooks/use-working-copy"
@@ -17,7 +17,7 @@ export const workingCopyModule: GitZouriteModule = {
       path: CHANGES_PATH,
       element: <WorkingDiffPage />,
       errorElement: <RouteError />,
-      handle: { detailPanel: <StagingPanel /> } satisfies ScreenHandle,
+      handle: { useDetailPanel: useStagingDetailPanel } satisfies ScreenHandle,
     },
   ],
   Provider: WorkingCopyProvider,

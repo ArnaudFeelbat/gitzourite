@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { useActiveRepository, type Repository } from "@/modules/repositories"
+import type { Repository } from "@/modules/repositories"
 import { Button } from "@/shared/ui/components/ui/button"
 import {
   Empty,
@@ -11,7 +11,6 @@ import {
 } from "@/shared/ui/components/ui/empty"
 import { Separator } from "@/shared/ui/components/ui/separator"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
-import { usePinnedRows } from "@/shared/ui/hooks/use-graph-pinned-rows"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import {
@@ -33,45 +32,21 @@ import { useHistorySearch } from "../hooks/use-history-search"
 import { FileStatusIcon } from "./file-status-icon"
 import { TruncatedText } from "@/shared/ui/components/truncated-text"
 
+interface CommitDetailPanelProps {
+  readonly repository: Repository
+  readonly sha: CommitSha
+}
+
 /**
- * The detail panel of the history screen: the selected commit, read from
- * the address, so it follows the graph's selection.
+ * The detail panel of the history screen while a commit is selected: the
+ * commit, whose parents and files select and open from the address.
  */
-export function CommitDetailPanel() {
-  const repository = useActiveRepository()
-  return repository === null ? (
-    <NothingSelected />
-  ) : (
-    <SelectedCommit repository={repository} />
-  )
-}
-
-function NothingSelected() {
-  const { t } = useTranslation("history")
-  return (
-    <p className="p-4 text-muted-foreground">{t("detail.nothingSelected")}</p>
-  )
-}
-
-function SelectedCommit({ repository }: { readonly repository: Repository }) {
+export function CommitDetailPanel({ repository, sha }: CommitDetailPanelProps) {
   const search = useHistorySearch(repository.path)
-  const pinnedRows = usePinnedRows()
-  if (search.pinned !== null) {
-    // A pinned row's panel is its module's, listed in the graph or not.
-    const row = pinnedRows.find(
-      ({ id, repository: path }) =>
-        id === search.pinned && path === repository.path
-    )
-    return row?.detailPanel ?? <NothingSelected />
-  }
-  if (search.selected === null) {
-    return <NothingSelected />
-  }
   return (
     <CommitDetailView
-      key={search.selected}
       repository={repository}
-      sha={search.selected}
+      sha={sha}
       onSelect={search.select}
       openFile={search.file}
       onOpenFile={search.openFile}

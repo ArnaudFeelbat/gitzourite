@@ -10,7 +10,6 @@ import {
 import { useId, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-import { useActiveRepository } from "@/modules/repositories"
 import { assertNever } from "@/shared/domain"
 import { TruncatedText } from "@/shared/ui/components/truncated-text"
 import { Button } from "@/shared/ui/components/ui/button"
@@ -34,7 +33,7 @@ import {
 import { reviewerStatuses, rollUpReviews } from "../../domain/reviews"
 import { useMergeActions } from "../hooks/use-merge-actions"
 import { useOpenPullRequest } from "../hooks/use-open-pull-request"
-import { usePullRequestShown } from "../hooks/use-pull-request-target"
+import type { PullRequestShown } from "../hooks/use-pull-request-target"
 import {
   usePullRequest,
   usePullRequestChecks,
@@ -46,26 +45,25 @@ import { ExternalLink } from "./external-link"
 import { PartFailure } from "./read-failure"
 import { CheckStateIcon, FileStatusIcon, VerdictIcon } from "./status-icons"
 
+/** A pull request open in the address, whatever became of reading it. */
+type OpenPullRequestShown = Exclude<PullRequestShown, { readonly kind: "none" }>
+
 /**
  * The detail panel while a pull request is open: whether it can be merged,
  * its checks, its reviews and the files it changes, whose diffs open in
  * the centre panel, as a commit's do. The centre panel says why when the
  * pull request cannot be read; this panel then stays quiet.
  */
-export function PullRequestDetailPanel() {
-  const { t } = useTranslation("pullRequests")
-  const shown = usePullRequestShown(useActiveRepository())
+export function PullRequestDetailPanel({
+  shown,
+}: {
+  readonly shown: OpenPullRequestShown
+}) {
   switch (shown.kind) {
     case "reading":
       return <PanelSkeleton />
     case "shown":
       return <PanelContent target={shown.target} openFile={shown.file} />
-    case "none":
-      return (
-        <p className="p-4 text-muted-foreground">
-          {t("panel.nothingSelected")}
-        </p>
-      )
     // The centre panel says why, with its retry.
     case "origin-failed":
     case "not-on-github":

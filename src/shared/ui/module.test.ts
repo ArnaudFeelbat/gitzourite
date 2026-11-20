@@ -1,29 +1,37 @@
-import { createElement } from "react"
 import { describe, expect, it } from "vitest"
 
-import { detailPanelOf } from "./module"
+import { matchedScreen, type ScreenHandle } from "./module"
 
-const COMMIT_PANEL = createElement("p", null, "commit")
-const FILE_PANEL = createElement("p", null, "file")
+const COMMIT_SCREEN: ScreenHandle = { useDetailPanel: () => null }
+const FILE_SCREEN: ScreenHandle = { useDetailPanel: () => null }
 
-describe("detailPanelOf", () => {
-  it("takes the deepest route's detail panel", () => {
+describe("matchedScreen", () => {
+  it("takes the deepest route that declares a detail panel", () => {
     expect(
-      detailPanelOf([
-        undefined,
-        { detailPanel: COMMIT_PANEL },
-        { detailPanel: FILE_PANEL },
+      matchedScreen([
+        { id: "root", handle: undefined },
+        { id: "history", handle: COMMIT_SCREEN },
+        { id: "file", handle: FILE_SCREEN },
       ])
-    ).toBe(FILE_PANEL)
+    ).toEqual({ id: "file", handle: FILE_SCREEN })
   })
 
   it("skips routes that declare none, or something else", () => {
     expect(
-      detailPanelOf([{ detailPanel: COMMIT_PANEL }, { title: "x" }, null])
-    ).toBe(COMMIT_PANEL)
+      matchedScreen([
+        { id: "history", handle: COMMIT_SCREEN },
+        { id: "titled", handle: { title: "x" } },
+        { id: "empty", handle: null },
+      ])
+    ).toEqual({ id: "history", handle: COMMIT_SCREEN })
   })
 
-  it("leaves the placeholder when no route declares one", () => {
-    expect(detailPanelOf([undefined, { detailPanel: "nope" }])).toBeNull()
+  it("finds none when no route declares a detail panel", () => {
+    expect(
+      matchedScreen([
+        { id: "root", handle: undefined },
+        { id: "odd", handle: { useDetailPanel: "nope" } },
+      ])
+    ).toBeNull()
   })
 })

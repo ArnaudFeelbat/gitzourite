@@ -1,10 +1,5 @@
 import type { LucideIcon } from "lucide-react"
-import {
-  isValidElement,
-  type ComponentType,
-  type ReactElement,
-  type ReactNode,
-} from "react"
+import type { ComponentType, ReactElement, ReactNode } from "react"
 import type { RouteObject } from "react-router"
 
 import type { BranchMenuActions } from "./hooks/use-branch-menu-actions"
@@ -33,33 +28,53 @@ export interface PaletteSection {
   readonly commands: readonly PaletteCommand[]
 }
 
+/** What the shell's detail panel shows while something is selected. */
+export interface DetailPanel {
+  readonly content: ReactElement
+}
+
 /**
  * What a screen route may declare in its `handle`: what fills the shell's
- * detail panel while the screen shows. An element, made once with the
- * route, so the shell renders it without creating a component during its
- * render. A screen that declares none leaves the shell's placeholder.
+ * detail panel while the screen shows. A hook, so the panel follows the
+ * screen's selection: null while nothing is selected, and the shell then
+ * leaves the panel out for the screen to take the room. A screen that
+ * declares none has no detail panel.
  */
 export interface ScreenHandle {
-  readonly detailPanel: ReactElement
+  readonly useDetailPanel: () => DetailPanel | null
 }
 
 function isScreenHandle(handle: unknown): handle is ScreenHandle {
   return (
     typeof handle === "object" &&
     handle !== null &&
-    "detailPanel" in handle &&
-    isValidElement(handle.detailPanel)
+    "useDetailPanel" in handle &&
+    typeof handle.useDetailPanel === "function"
   )
 }
 
-/**
- * The detail panel of the deepest matched route that declares one, given
- * the matches' handles from the root down.
- */
-export function detailPanelOf(
-  handles: readonly unknown[]
-): ReactElement | null {
-  return handles.filter(isScreenHandle).at(-1)?.detailPanel ?? null
+/** A matched route, as the router lists it from the root down. */
+export interface RouteMatch {
+  readonly id: string
+  readonly handle: unknown
+}
+
+/** The screen route that declares the detail panel, and its route's id. */
+export interface MatchedScreen {
+  readonly id: string
+  readonly handle: ScreenHandle
+}
+
+/** The deepest matched route that declares a detail panel, if any. */
+export function matchedScreen(
+  matches: readonly RouteMatch[]
+): MatchedScreen | null {
+  for (const { id, handle } of matches.toReversed()) {
+    if (isScreenHandle(handle)) {
+      return { id, handle }
+    }
+  }
+  return null
 }
 
 /**

@@ -15,8 +15,7 @@
     "mockDataHint": "Outside Tauri: fictional repositories.",
     "sidebar": "Sidebar",
     "sidebarEmpty": "No repository open.",
-    "detail": "Detail",
-    "detailEmpty": "Nothing selected."
+    "detail": "Detail"
   },
   "toolbar": {
     "label": "Repository actions",

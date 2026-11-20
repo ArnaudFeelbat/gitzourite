@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useState } from "react"
-import { useTranslation } from "react-i18next"
 import { Outlet, useMatches } from "react-router"
 
 import { RepositoryTabs, useActiveRepository } from "@/modules/repositories"
@@ -8,18 +7,18 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/shared/ui/components/ui/resizable"
-import { detailPanelOf } from "@/shared/ui/module"
+import { matchedScreen } from "@/shared/ui/module"
 
 import { AppSidebar } from "./app-sidebar"
 import { AppToolbar } from "./app-toolbar"
 import { CommandPalette } from "./command-palette"
 import { GITZOURITE_MODULES } from "./modules"
+import { ScreenDetailPanel } from "./screen-detail-panel"
 import { useModulePalette } from "./use-module-palette"
 
-// Side panels in pixels, the centre in percent of the window: the graph takes
-// what the side panels leave.
+// The sidebar in pixels, the centre in percent of the window: the graph
+// takes what the side panels leave.
 const SIDEBAR = { defaultSize: 260, minSize: 180, maxSize: 420 }
-const DETAIL = { defaultSize: 340, minSize: 240, maxSize: 560 }
 const CENTRE_MIN_SIZE = "30%"
 
 const PALETTE_LETTER = "k"
@@ -38,14 +37,14 @@ function shortcutLetter(event: KeyboardEvent): string | null {
 
 /**
  * GitKraken's layout: the toolbar, then the sidebar, the screen in the centre
- * and the detail panel, resizable against each other.
+ * and the detail panel, resizable against each other. The detail panel
+ * shows only while the screen has something selected.
  */
 export function AppLayout() {
-  const { t } = useTranslation()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const sections = useModulePalette()
   const repository = useActiveRepository()
-  const detailPanel = detailPanelOf(useMatches().map(({ handle }) => handle))
+  const screen = matchedScreen(useMatches())
 
   // Reads the entries of the render the key arrives in.
   const runShortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -90,11 +89,11 @@ export function AppLayout() {
         }}
       />
       <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-        <ResizablePanel {...SIDEBAR}>
+        <ResizablePanel id="sidebar" {...SIDEBAR}>
           <AppSidebar />
         </ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel minSize={CENTRE_MIN_SIZE}>
+        <ResizablePanel id="screen" minSize={CENTRE_MIN_SIZE}>
           <div className="flex h-full flex-col">
             {repository !== null &&
               BANNERS.map((Banner, index) => (
@@ -106,16 +105,10 @@ export function AppLayout() {
             </main>
           </div>
         </ResizablePanel>
-        <ResizableHandle />
-        <ResizablePanel {...DETAIL}>
-          <aside aria-label={t("shell.detail")} className="h-full text-sm">
-            {detailPanel ?? (
-              <p className="p-4 text-muted-foreground">
-                {t("shell.detailEmpty")}
-              </p>
-            )}
-          </aside>
-        </ResizablePanel>
+        {screen !== null && (
+          // Another screen's hook is another component's.
+          <ScreenDetailPanel key={screen.id} screen={screen.handle} />
+        )}
       </ResizablePanelGroup>
       <CommandPalette
         open={paletteOpen}

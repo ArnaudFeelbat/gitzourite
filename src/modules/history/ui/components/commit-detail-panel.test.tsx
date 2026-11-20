@@ -33,16 +33,39 @@ function renderSelected(sha: string) {
   })
 }
 
-function detailPanel(): HTMLElement {
-  return screen.getByRole("complementary", { name: "Détail" })
+async function graph(): Promise<HTMLElement> {
+  return screen.findByRole("listbox", { name: "Historique des commits" })
+}
+
+/** The detail panel, once the open repository is read and shows it. */
+async function detailPanel(): Promise<HTMLElement> {
+  return screen.findByRole("complementary", { name: "Détail" })
 }
 
 describe("CommitDetailPanel", () => {
-  it("asks for a selection while none is made", async () => {
+  it("leaves the panel out while no commit is selected", async () => {
     renderSelected("")
 
+    expect(await graph()).toBeInTheDocument()
     expect(
-      await within(detailPanel()).findByText("Sélectionnez un commit.")
+      screen.queryByRole("complementary", { name: "Détail" })
+    ).not.toBeInTheDocument()
+  })
+
+  it("shows the panel once a commit is selected in the graph", async () => {
+    renderSelected("")
+    const [row] = within(await graph()).getAllByRole("option")
+    const commit = COMMITS.find(({ subject }) =>
+      row?.textContent.includes(subject)
+    )
+    if (row === undefined || commit === undefined) throw new Error("fixture")
+
+    await userEvent.click(row)
+
+    expect(
+      await within(await detailPanel()).findByRole("heading", {
+        name: commit.subject,
+      })
     ).toBeInTheDocument()
   })
 
@@ -50,7 +73,7 @@ describe("CommitDetailPanel", () => {
     const commit = commitTitled("Remove the legacy theme")
     renderSelected(commit.sha)
 
-    const panel = detailPanel()
+    const panel = await detailPanel()
     expect(
       await within(panel).findByRole("heading", {
         name: "Remove the legacy theme",
@@ -71,14 +94,14 @@ describe("CommitDetailPanel", () => {
     renderSelected(commitTitled("Rename the date helpers").sha)
 
     expect(
-      await within(detailPanel()).findByText("depuis src/lib/date.ts")
+      await within(await detailPanel()).findByText("depuis src/lib/date.ts")
     ).toBeInTheDocument()
   })
 
   it("names the committer when someone else committed", async () => {
     renderSelected(commitTitled("Merge branch 'develop'").sha)
 
-    const panel = detailPanel()
+    const panel = await detailPanel()
     expect(await within(panel).findByText("Committer")).toBeInTheDocument()
     expect(within(panel).getByText("GitHub")).toBeInTheDocument()
     expect(within(panel).getByText("Parents")).toBeInTheDocument()
@@ -92,13 +115,13 @@ describe("CommitDetailPanel", () => {
     renderSelected(commit.sha)
 
     await userEvent.click(
-      await within(detailPanel()).findByRole("button", {
+      await within(await detailPanel()).findByRole("button", {
         name: `Sélectionner le parent ${shortSha(parent.sha)}`,
       })
     )
 
     expect(
-      await within(detailPanel()).findByRole("heading", {
+      await within(await detailPanel()).findByRole("heading", {
         name: parent.subject,
       })
     ).toBeInTheDocument()
@@ -108,7 +131,7 @@ describe("CommitDetailPanel", () => {
     renderSelected("0".repeat(40))
 
     expect(
-      await within(detailPanel()).findByText("Commit introuvable.")
+      await within(await detailPanel()).findByText("Commit introuvable.")
     ).toBeInTheDocument()
   })
 })
