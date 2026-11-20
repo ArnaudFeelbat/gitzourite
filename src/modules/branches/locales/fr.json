@@ -103,7 +103,9 @@
     "keep": "Garder la branche",
     "force": "Supprimer quand même",
     "done": "Branche {{branch}} supprimée.",
-    "current": "Impossible de supprimer la branche courante."
+    "current": "Impossible de supprimer la branche courante.",
+    "checkedOutIn": "Impossible de supprimer {{branch}} : elle est checkoutée dans le worktree {{worktree}}.",
+    "checkedOutElsewhere": "Impossible de supprimer {{branch}} : elle est checkoutée dans un autre worktree."
   },
   "deleteBoth": {
     "title": "Supprimer {{branch}} et {{remote}} ?",

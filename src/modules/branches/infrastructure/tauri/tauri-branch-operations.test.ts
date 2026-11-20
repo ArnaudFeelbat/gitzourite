@@ -11,6 +11,7 @@ import { TauriBranchOperations } from "./tauri-branch-operations"
 
 const CANOPEE = fictionalRepository("canopee")
 const STOPPED = fictionalRepository("chantier")
+const REVIEW = fictionalRepository("canopee-revue")
 const COMMIT = parseCommitSha("c".repeat(40))
 const OVERWRITING_COMMIT = parseCommitSha("d".repeat(40))
 const FROM = "e".repeat(40)
@@ -88,6 +89,14 @@ function create(args: unknown) {
 function remove(args: unknown) {
   const name = commandArgument(args, "name")
   if (name === "develop") return refusal("current-branch", null)
+  if (name === "feat/revue") {
+    return tauriRejection({
+      kind: "checked-out-elsewhere",
+      message: "feat/revue is checked out in another work tree",
+      details: null,
+      worktree: REVIEW,
+    })
+  }
   if (name === "feat/unmerged" && commandArgument(args, "force") !== true) {
     return refusal("not-fully-merged")
   }
@@ -212,6 +221,7 @@ describeBranchOperationsContract(() => {
     merged: branch("feat/merged"),
     unmerged: branch("feat/unmerged"),
     current: branch("develop"),
+    elsewhere: { branch: branch("feat/revue"), worktree: REVIEW },
     stopped: STOPPED,
   }
 })
@@ -503,5 +513,41 @@ describe("TauriBranchOperations", () => {
         force: false,
       })
     ).rejects.toMatchObject({ kind: "not-found" })
+  })
+
+  it("keeps git's words when it refused a branch checked out elsewhere before the app named the work tree", async () => {
+    mockIPC(() => refusal("checked-out-elsewhere"))
+
+    expect(
+      await new TauriBranchOperations().delete(CANOPEE, {
+        name: branch("feat/x"),
+        force: false,
+      })
+    ).toEqual({
+      ok: false,
+      error: {
+        kind: "checked-out-elsewhere",
+        worktree: null,
+        details: "fatal: checked-out-elsewhere",
+      },
+    })
+  })
+
+  it("refuses a work tree Rust names by a relative path", async () => {
+    mockIPC(() =>
+      tauriRejection({
+        kind: "checked-out-elsewhere",
+        message: "git failed",
+        details: null,
+        worktree: "canopee-revue",
+      })
+    )
+
+    await expect(
+      new TauriBranchOperations().delete(CANOPEE, {
+        name: branch("feat/x"),
+        force: false,
+      })
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
   })
 })

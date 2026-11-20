@@ -92,6 +92,20 @@ export function DeleteBranchDialogs({
         close()
         toastFailure(t("delete.current"), null)
         return
+      case "checked-out-elsewhere": {
+        const name = dialog.request?.subject.branch ?? ""
+        close()
+        toastFailure(
+          local.worktree === null
+            ? t("delete.checkedOutElsewhere", { branch: name })
+            : t("delete.checkedOutIn", {
+                branch: name,
+                worktree: local.worktree,
+              }),
+          local.details
+        )
+        return
+      }
       default:
         return assertNever(local)
     }

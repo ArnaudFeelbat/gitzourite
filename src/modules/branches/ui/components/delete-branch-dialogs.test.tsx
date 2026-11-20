@@ -100,6 +100,39 @@ describe("DeleteBranchDialogs", () => {
     ).toHaveAttribute("aria-disabled", "true")
   })
 
+  it("names the work tree holding a branch it cannot delete", async () => {
+    const mocks = instantMocks()
+    const worktree = `${gitzourite.path}-revue`
+    mocks.world.addWorktree(gitzourite.path, worktree, {
+      kind: "branch",
+      name: "fix/onglets",
+    })
+    renderWithRepository(gitzourite, mocks)
+    fireEvent.contextMenu(
+      await within(await tree()).findByRole("treeitem", {
+        name: /^fix\/onglets/,
+      })
+    )
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Supprimer…" })
+    )
+
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Supprimer",
+      })
+    )
+
+    expect(
+      await screen.findByText(
+        `Impossible de supprimer fix/onglets : elle est checkoutée dans le worktree ${worktree}.`
+      )
+    ).toBeInTheDocument()
+    expect(
+      mocks.world.repository(gitzourite.path).localBranch("fix/onglets")
+    ).toBeDefined()
+  })
+
   it("deletes a branch and its remote one, asking again when unmerged", async () => {
     const mocks = instantMocks()
     renderWithRepository(gitzourite, mocks)

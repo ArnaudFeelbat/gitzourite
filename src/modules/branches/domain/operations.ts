@@ -1,4 +1,5 @@
 import type { CommitSha } from "@/modules/history"
+import type { RepositoryPath } from "@/modules/repositories"
 
 import type { RemoteBranchRef } from "./branch"
 import type { BranchName } from "./branch-name"
@@ -124,6 +125,15 @@ export interface DeleteBranchRequest {
 export type DeleteBranchFailure =
   | { readonly kind: "not-fully-merged"; readonly details: Details }
   | { readonly kind: "current-branch" }
+  /**
+   * Checked out in another work tree of the repository: `worktree` is its
+   * root, null when git refused before the app could say which.
+   */
+  | {
+      readonly kind: "checked-out-elsewhere"
+      readonly worktree: RepositoryPath | null
+      readonly details: Details
+    }
 
 /** A network operation that could not reach the remote, or log in. */
 export type RemoteFailure =

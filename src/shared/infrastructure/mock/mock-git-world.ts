@@ -292,6 +292,8 @@ export class MockGitRepository {
  */
 export class MockGitWorld {
   readonly #repositories = new Map<string, MockGitRepository>()
+  /** The paths of the work trees linked to each repository, by its name. */
+  readonly #linked = new Map<string, string[]>()
   readonly #watchers = new Map<string, Set<() => void>>()
 
   /** The fictional repository at `path`, chosen by its folder name. */
@@ -314,6 +316,22 @@ export class MockGitWorld {
     this.#repositories.set(
       repositoryNameOf(worktree),
       this.repository(source).linkedWorktree(head)
+    )
+    const name = repositoryNameOf(source)
+    this.#linked.set(name, [...(this.#linked.get(name) ?? []), worktree])
+  }
+
+  /**
+   * The path of the work tree linked to the repository at `source` that
+   * checks out `branch`, or null when none does.
+   */
+  linkedWorktreeHolding(source: string, branch: string): string | null {
+    const linked = this.#linked.get(repositoryNameOf(source)) ?? []
+    return (
+      linked.find((worktree) => {
+        const { head } = this.repository(worktree)
+        return head.kind === "branch" && head.name === branch
+      }) ?? null
     )
   }
 

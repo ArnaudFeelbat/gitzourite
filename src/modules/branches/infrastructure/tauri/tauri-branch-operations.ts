@@ -1,5 +1,9 @@
 import type { CommitSha } from "@/modules/history"
-import type { RepositoryPath } from "@/modules/repositories"
+import {
+  parseRepositoryPath,
+  type RepositoryPath,
+} from "@/modules/repositories"
+import { GatewayError } from "@/shared/application"
 import { fail, succeed, type Result } from "@/shared/domain"
 import {
   gatewayErrorOf,
@@ -175,9 +179,29 @@ function deleteFailureOf(failure: CommandFailure): DeleteBranchFailure {
       return { kind: failure.kind, details: failure.details }
     case "current-branch":
       return { kind: failure.kind }
+    case "checked-out-elsewhere":
+      return {
+        kind: failure.kind,
+        worktree: holdingWorktreeOf(failure.worktree),
+        details: failure.details,
+      }
     default:
       throw gatewayErrorOf(failure)
   }
+}
+
+/** The work tree Rust named, or null when git refused before it could. */
+function holdingWorktreeOf(text: string | undefined): RepositoryPath | null {
+  if (text === undefined) {
+    return null
+  }
+  const worktree = parseRepositoryPath(text)
+  if (worktree === null) {
+    throw new GatewayError("invalid-response", {
+      cause: new Error(`Rust named a relative work tree: ${text}`),
+    })
+  }
+  return worktree
 }
 
 function renameFailureOf(failure: CommandFailure): RenameBranchFailure {

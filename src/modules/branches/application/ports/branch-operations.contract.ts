@@ -61,6 +61,11 @@ export interface BranchOperationsFixture {
   readonly unmerged: BranchName
   /** The branch checked out. */
   readonly current: BranchName
+  /** A branch checked out in another work tree, and that work tree's root. */
+  readonly elsewhere: {
+    readonly branch: BranchName
+    readonly worktree: RepositoryPath
+  }
   /**
    * A repository whose branch checked out is `current`, with a merge
    * stopped on conflicts.
@@ -400,6 +405,20 @@ export function describeBranchOperationsContract(
       expect(
         await operations.delete(repository, { name: current, force: true })
       ).toEqual({ ok: false, error: { kind: "current-branch" } })
+    })
+
+    it("never deletes a branch checked out in another work tree, and names it", async () => {
+      const { operations, repository, elsewhere } = createFixture()
+
+      expect(
+        await operations.delete(repository, {
+          name: elsewhere.branch,
+          force: true,
+        })
+      ).toMatchObject({
+        ok: false,
+        error: { kind: "checked-out-elsewhere", worktree: elsewhere.worktree },
+      })
     })
   })
 }

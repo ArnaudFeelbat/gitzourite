@@ -22,6 +22,7 @@ const COMMAND_FAILURE_KINDS = [
   "invalid-branch-name",
   "not-fully-merged",
   "current-branch",
+  "checked-out-elsewhere",
   "no-remote",
   "protected-branch",
   "nothing-to-commit",
@@ -65,6 +66,8 @@ const commandFailureSchema = z.object({
   details: z.string().nullable(),
   /** Left out by every failure but an operation in progress it can name. */
   operation: z.enum(STOPPED_OPERATIONS).optional(),
+  /** Left out by every failure but a branch checked out in a work tree it can name. */
+  worktree: z.string().optional(),
 })
 
 /**
@@ -139,6 +142,7 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
     case "branch-exists":
     case "not-fully-merged":
     case "current-branch":
+    case "checked-out-elsewhere":
     case "nothing-to-commit":
     case "nothing-to-amend":
     case "unmerged-files":

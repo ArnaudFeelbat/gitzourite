@@ -9,7 +9,7 @@ export {
   useOpenRepositories,
 } from "./ui/hooks/use-repository"
 export { WorkspacePage } from "./ui/pages/workspace-page"
-export type { RepositoryPath } from "./domain/path"
+export { parseRepositoryPath, type RepositoryPath } from "./domain/path"
 export {
   shortSha,
   type Head,

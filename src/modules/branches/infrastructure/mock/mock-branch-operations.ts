@@ -1,4 +1,7 @@
-import type { RepositoryPath } from "@/modules/repositories"
+import {
+  parseRepositoryPath,
+  type RepositoryPath,
+} from "@/modules/repositories"
 import { GatewayError } from "@/shared/application"
 import { assertNever, fail, succeed, type Result } from "@/shared/domain"
 import type { MockClock } from "@/shared/infrastructure/mock/mock-clock"
@@ -240,6 +243,14 @@ export class MockBranchOperations implements BranchOperations {
       return fail({ kind: "current-branch" })
     }
     const branch = existingLocalBranch(repository, name)
+    const holder = this.#world.linkedWorktreeHolding(path, name)
+    if (holder !== null) {
+      return fail({
+        kind: "checked-out-elsewhere",
+        worktree: parseRepositoryPath(holder),
+        details: null,
+      })
+    }
     if (!force && !isMerged(repository, branch.tip, branch.upstream)) {
       return fail({
         kind: "not-fully-merged",

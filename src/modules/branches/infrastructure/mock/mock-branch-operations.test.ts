@@ -12,6 +12,7 @@ import { mockSha } from "./mock-branches"
 
 const GITZOURITE = fictionalRepository("gitzourite")
 const CHANTIER = fictionalRepository("chantier")
+const GITZOURITE_REVUE = fictionalRepository("gitzourite-revue")
 
 describeBranchOperationsContract(() => {
   const world = new MockGitWorld()
@@ -70,6 +71,16 @@ describeBranchOperationsContract(() => {
     oldPath: null,
     diff: { kind: "binary" },
   })
+  // A branch checked out in a work tree linked to the repository.
+  repository.setLocalBranch({
+    name: "feat/revue",
+    tip: main.tip,
+    upstream: null,
+  })
+  world.addWorktree(GITZOURITE, GITZOURITE_REVUE, {
+    kind: "branch",
+    name: "feat/revue",
+  })
   const stopped = world.repository(CHANTIER)
   stopped.setOperation({
     kind: "merge",
@@ -116,6 +127,7 @@ describeBranchOperationsContract(() => {
     merged: branch("fix/onglets"),
     unmerged: branch("fix/cherry-pick"),
     current: branch("develop"),
+    elsewhere: { branch: branch("feat/revue"), worktree: GITZOURITE_REVUE },
     stopped: CHANTIER,
   }
 })

@@ -44,6 +44,9 @@ pub enum GitErrorKind {
     /// worktree, or the branch to merge is the one checked out, which cannot
     /// be merged into itself.
     CurrentBranch,
+    /// The branch to delete is checked out in another work tree of the
+    /// repository; `worktree` names that work tree when the app knows it.
+    CheckedOutElsewhere,
     /// A branch with no upstream cannot be pushed: there is no `origin`
     /// remote to push it to.
     NoRemote,
@@ -103,7 +106,9 @@ pub enum GitErrorKind {
 /// says what was attempted, `details` carries git's own stderr when there is
 /// one, for the collapsible details area. An `operation-in-progress` also
 /// carries `operation`, the one stopped, when the app knows it, so the
-/// refusal can name it; the field is left out otherwise.
+/// refusal can name it; the field is left out otherwise. A
+/// `checked-out-elsewhere` likewise carries `worktree`, the root of the work
+/// tree holding the branch, when the app knows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct GitError {
     pub kind: GitErrorKind,
@@ -111,6 +116,8 @@ pub struct GitError {
     pub details: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub operation: Option<Operation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worktree: Option<String>,
 }
 
 impl GitError {
@@ -120,7 +127,14 @@ impl GitError {
             message: message.into(),
             details: None,
             operation: None,
+            worktree: None,
         }
+    }
+
+    /// Names the work tree that holds the branch refused.
+    pub fn with_worktree(mut self, worktree: impl Into<String>) -> Self {
+        self.worktree = Some(worktree.into());
+        self
     }
 
     /// Names the operation stopped in progress; `Operation::None` names none.
@@ -249,6 +263,27 @@ mod tests {
     }
 
     #[test]
+    fn serializes_the_worktree_holding_the_branch_when_it_is_named() {
+        let error = GitError::new(GitErrorKind::CheckedOutElsewhere, "delete refused")
+            .with_worktree("/repos/canopee-feat");
+        let unnamed = GitError::new(GitErrorKind::CheckedOutElsewhere, "delete refused");
+
+        assert_eq!(
+            serde_json::to_value(&error).unwrap(),
+            serde_json::json!({
+                "kind": "checked-out-elsewhere",
+                "message": "delete refused",
+                "details": null,
+                "worktree": "/repos/canopee-feat",
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(&unnamed).unwrap().get("worktree"),
+            None
+        );
+    }
+
+    #[test]
     fn serializes_a_missing_commit_as_not_found() {
         let json = serde_json::to_value(GitErrorKind::NotFound).unwrap();
 
@@ -264,6 +299,7 @@ mod tests {
             GitErrorKind::InvalidBranchName,
             GitErrorKind::NotFullyMerged,
             GitErrorKind::CurrentBranch,
+            GitErrorKind::CheckedOutElsewhere,
             GitErrorKind::NoRemote,
             GitErrorKind::ProtectedBranch,
         ];
@@ -279,6 +315,7 @@ mod tests {
                 "invalid-branch-name",
                 "not-fully-merged",
                 "current-branch",
+                "checked-out-elsewhere",
                 "no-remote",
                 "protected-branch",
             ])

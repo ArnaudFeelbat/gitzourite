@@ -6,6 +6,7 @@ use super::commit;
 use super::error::{GitError, GitErrorKind, classify_stderr};
 use super::operation;
 use super::runner::{Git, GitOutput, Reach};
+use super::worktree;
 
 pub const LOCAL_BRANCH_PREFIX: &str = "refs/heads/";
 pub(crate) const REMOTE_BRANCH_PREFIX: &str = "refs/remotes/";
@@ -413,6 +414,18 @@ pub fn delete(git: &Git, dir: &Path, name: &str, force: bool) -> Result<(), GitE
         ));
     }
     require_local_branch(git, dir, name)?;
+    // Git refuses it too, but names the work tree only in prose: listing
+    // them gives its path as git keeps it.
+    if let Some(holder) = worktree::list(git, dir)?
+        .into_iter()
+        .find(|worktree| worktree.branch.as_deref() == Some(name))
+    {
+        return Err(GitError::new(
+            GitErrorKind::CheckedOutElsewhere,
+            format!("{name} is checked out in another work tree"),
+        )
+        .with_worktree(holder.path));
+    }
     let flag = if force { "-D" } else { "-d" };
     let output = git.output(dir, ["branch", flag, "--", name], Reach::Local)?;
     if output.success {
@@ -424,7 +437,8 @@ pub fn delete(git: &Git, dir: &Path, name: &str, force: bool) -> Result<(), GitE
         .iter()
         .any(|phrase| output.stderr.contains(phrase))
     {
-        GitErrorKind::CurrentBranch
+        // Checked out elsewhere since the work trees were listed.
+        GitErrorKind::CheckedOutElsewhere
     } else if output.stderr.contains(BRANCH_NOT_FOUND) {
         GitErrorKind::NotFound
     } else {
@@ -1687,6 +1701,11 @@ mod tests {
 
         let error = delete(&git(), &clone, "elsewhere", true).unwrap_err();
 
-        assert_eq!(error.kind, GitErrorKind::CurrentBranch);
+        assert_eq!(error.kind, GitErrorKind::CheckedOutElsewhere);
+        assert_eq!(
+            error.worktree.map(PathBuf::from),
+            Some(worktree.canonicalize().unwrap())
+        );
+        assert!(!git_in(&clone, &["branch", "--list", "elsewhere"]).is_empty());
     }
 }

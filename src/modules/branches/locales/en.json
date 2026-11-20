@@ -103,7 +103,9 @@
     "keep": "Keep the branch",
     "force": "Delete anyway",
     "done": "Branch {{branch}} deleted.",
-    "current": "The current branch can’t be deleted."
+    "current": "The current branch can’t be deleted.",
+    "checkedOutIn": "{{branch}} can’t be deleted: it’s checked out in the worktree {{worktree}}.",
+    "checkedOutElsewhere": "{{branch}} can’t be deleted: it’s checked out in another worktree."
   },
   "deleteBoth": {
     "title": "Delete {{branch}} and {{remote}}?",
