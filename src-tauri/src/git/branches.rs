@@ -101,12 +101,39 @@ pub enum CheckoutTarget {
     },
 }
 
-/// The local branch now checked out, and whether checking out made it.
+/// The local branch now checked out, whether checking out made it, and what
+/// it did to bring the branch level with the remote branch checked out.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckedOut {
     pub branch: String,
     pub created: bool,
+    pub update: BranchUpdate,
+}
+
+/// How a checkout through a remote branch left the local branch tracking
+/// it, measured against the remote-tracking ref as it is: nothing is
+/// fetched.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum BranchUpdate {
+    /// Not moved: a local branch was checked out, the branch was just made
+    /// from the remote one, or the remote one has nothing it lacks.
+    Unchanged,
+    /// It was behind with no commit of its own, and now stands where the
+    /// remote branch does: `from` and `to` are its tips before and after.
+    FastForwarded {
+        from: String,
+        to: String,
+        commits: u32,
+    },
+    /// Each has commits the other lacks: only a merge or a rebase can bring
+    /// them together, and it is left as it was.
+    Diverged { ahead: u32, behind: u32 },
+    /// It was behind with no commit of its own, but git refused the
+    /// fast-forward once it was checked out, typically for local changes it
+    /// would overwrite. It stays checked out, unmoved.
+    FastForwardRefused { details: String },
 }
 
 /// Where a new branch starts.
@@ -154,6 +181,7 @@ pub fn checkout(git: &Git, dir: &Path, target: &CheckoutTarget) -> Result<Checke
             Ok(CheckedOut {
                 branch: name.clone(),
                 created: false,
+                update: BranchUpdate::Unchanged,
             })
         }
         CheckoutTarget::Remote { remote, name } => checkout_remote(git, dir, remote, name),
@@ -179,11 +207,7 @@ fn checkout_remote(
         Reach::Local,
     )?;
     if let Some(local) = tracking_branch(&parse_tracking(&stdout)?, &tracking, name) {
-        switch_to(git, dir, &local)?;
-        return Ok(CheckedOut {
-            branch: local,
-            created: false,
-        });
+        return checkout_tracking(git, dir, local, &tracking);
     }
     validate_name(git, dir, name)?;
     if local_branch_exists(git, dir, name)? {
@@ -205,7 +229,121 @@ fn checkout_remote(
     Ok(CheckedOut {
         branch: name.to_owned(),
         created: true,
+        update: BranchUpdate::Unchanged,
     })
+}
+
+/// Checks out `local`, the branch tracking the remote-tracking ref
+/// `tracking`, then fast-forwards it to that ref when it is behind with no
+/// commit of its own. Everything the update needs is read before the
+/// switch: once the branch is checked out, nothing but the fast-forward
+/// itself runs, and its refusal is an answer, not an error that would hide
+/// the checkout.
+fn checkout_tracking(
+    git: &Git,
+    dir: &Path,
+    local: String,
+    tracking: &str,
+) -> Result<CheckedOut, GitError> {
+    let local_ref = format!("{LOCAL_BRANCH_PREFIX}{local}");
+    let (ahead, behind) = distance(git, dir, &local_ref, tracking)?;
+    let tips = if ahead == 0 && behind > 0 {
+        Some((tip_of(git, dir, &local_ref)?, tip_of(git, dir, tracking)?))
+    } else {
+        None
+    };
+    switch_to(git, dir, &local)?;
+    let update = match tips {
+        Some((from, to)) => fast_forward(git, dir, tracking, from, to, behind),
+        None if behind > 0 => BranchUpdate::Diverged { ahead, behind },
+        None => BranchUpdate::Unchanged,
+    };
+    Ok(CheckedOut {
+        branch: local,
+        created: false,
+        update,
+    })
+}
+
+/// `git merge --ff-only` of the remote-tracking ref into the branch checked
+/// out, which `from` and `to` were read to be the tips of. `--no-autostash`:
+/// local changes the update would overwrite are refused, never stashed.
+/// Even git failing to run is a refusal here: the checkout it follows
+/// happened, and must still be reported.
+fn fast_forward(
+    git: &Git,
+    dir: &Path,
+    tracking: &str,
+    from: String,
+    to: String,
+    commits: u32,
+) -> BranchUpdate {
+    let output = git.output(
+        dir,
+        [
+            "merge",
+            "--ff-only",
+            "--no-autostash",
+            "--end-of-options",
+            tracking,
+        ],
+        Reach::Local,
+    );
+    match output {
+        Ok(output) if output.success => BranchUpdate::FastForwarded { from, to, commits },
+        Ok(output) => BranchUpdate::FastForwardRefused {
+            details: [output.stderr.trim(), output.stdout.trim()]
+                .into_iter()
+                .filter(|text| !text.is_empty())
+                .collect::<Vec<_>>()
+                .join("\n"),
+        },
+        Err(error) => BranchUpdate::FastForwardRefused {
+            details: error.details.unwrap_or(error.message),
+        },
+    }
+}
+
+/// How many commits `local` has that `upstream` lacks, and the other way
+/// round. Both are full refs.
+fn distance(git: &Git, dir: &Path, local: &str, upstream: &str) -> Result<(u32, u32), GitError> {
+    let range = format!("{local}...{upstream}");
+    let stdout = git.run(
+        dir,
+        [
+            "rev-list",
+            "--left-right",
+            "--count",
+            "--end-of-options",
+            range.as_str(),
+        ],
+        Reach::Local,
+    )?;
+    parse_distance(&stdout)
+}
+
+/// The full sha the full ref `reference` points at.
+fn tip_of(git: &Git, dir: &Path, reference: &str) -> Result<String, GitError> {
+    commit::verify(git, dir, &format!("{reference}^{{commit}}"))?.ok_or_else(|| {
+        GitError::new(
+            GitErrorKind::NotFound,
+            format!("{reference} names no commit"),
+        )
+    })
+}
+
+/// `(left, right)` from `rev-list --left-right --count`: two counts
+/// separated by a tab.
+fn parse_distance(stdout: &str) -> Result<(u32, u32), GitError> {
+    let unreadable = || {
+        GitError::new(
+            GitErrorKind::Failed,
+            format!("git rev-list printed {stdout:?} for two counts"),
+        )
+    };
+    let (left, right) = stdout.trim().split_once('\t').ok_or_else(unreadable)?;
+    let count = |text: &str| text.parse::<u32>().map_err(|_| unreadable());
+    Ok((count(left)?, count(right)?))
 }
 
 /// Checks out the commit `sha` (a full id or a unique prefix) as a detached
@@ -814,11 +952,51 @@ mod tests {
         assert_eq!(
             serde_json::to_value(CheckedOut {
                 branch: "feat/x".to_owned(),
-                created: true
+                created: true,
+                update: BranchUpdate::Unchanged,
             })
             .unwrap(),
-            serde_json::json!({ "branch": "feat/x", "created": true })
+            serde_json::json!({ "branch": "feat/x", "created": true, "update": { "kind": "unchanged" } })
         );
+    }
+
+    #[test]
+    fn serializes_each_branch_update_with_its_kind() {
+        assert_eq!(
+            serde_json::to_value([
+                BranchUpdate::FastForwarded {
+                    from: ONE.to_owned(),
+                    to: TWO.to_owned(),
+                    commits: 2,
+                },
+                BranchUpdate::Diverged {
+                    ahead: 1,
+                    behind: 3,
+                },
+                BranchUpdate::FastForwardRefused {
+                    details: "error: untracked files".to_owned(),
+                },
+            ])
+            .unwrap(),
+            serde_json::json!([
+                { "kind": "fast-forwarded", "from": ONE, "to": TWO, "commits": 2 },
+                { "kind": "diverged", "ahead": 1, "behind": 3 },
+                { "kind": "fast-forward-refused", "details": "error: untracked files" },
+            ])
+        );
+    }
+
+    #[test]
+    fn reads_the_two_counts_of_a_left_right_rev_list() {
+        assert_eq!(parse_distance("1\t2\n").unwrap(), (1, 2));
+        assert_eq!(parse_distance("0\t0\n").unwrap(), (0, 0));
+        for unreadable in ["", "3\n", "a\t1\n", "1 2\n"] {
+            assert_eq!(
+                parse_distance(unreadable).unwrap_err().kind,
+                GitErrorKind::Failed,
+                "{unreadable:?}"
+            );
+        }
     }
 
     #[test]
@@ -982,7 +1160,8 @@ mod tests {
             checked_out,
             CheckedOut {
                 branch: "other".to_owned(),
-                created: false
+                created: false,
+                update: BranchUpdate::Unchanged,
             }
         );
         assert_eq!(head_name(&clone), "other");
@@ -1021,7 +1200,8 @@ mod tests {
             checked_out,
             CheckedOut {
                 branch: "feat/x".to_owned(),
-                created: true
+                created: true,
+                update: BranchUpdate::Unchanged,
             }
         );
         assert_eq!(head_name(&clone), "feat/x");
@@ -1046,10 +1226,123 @@ mod tests {
             checked_out,
             CheckedOut {
                 branch: "mine".to_owned(),
-                created: false
+                created: false,
+                update: BranchUpdate::Unchanged,
             }
         );
         assert_eq!(head_name(&clone), "mine");
+    }
+
+    /// `clone_with_remote_feature`, with a local `feat/x` tracking
+    /// `origin/feat/x` but left at `main`, one commit behind it.
+    fn clone_with_feature_behind(dir: &Path) -> PathBuf {
+        let clone = clone_with_remote_feature(dir);
+        git_in(&clone, &["branch", "-q", "feat/x", "main"]);
+        git_in(
+            &clone,
+            &["branch", "-q", "--set-upstream-to=origin/feat/x", "feat/x"],
+        );
+        clone
+    }
+
+    #[test]
+    fn fast_forwards_the_branch_tracking_a_remote_branch_it_is_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_feature_behind(dir.path());
+        let from = rev(&clone, "feat/x");
+        let to = rev(&clone, "origin/feat/x");
+
+        let checked_out = checkout(&git(), &clone, &remote_target("feat/x")).unwrap();
+
+        assert_eq!(
+            checked_out,
+            CheckedOut {
+                branch: "feat/x".to_owned(),
+                created: false,
+                update: BranchUpdate::FastForwarded {
+                    from,
+                    to: to.clone(),
+                    commits: 1
+                },
+            }
+        );
+        assert_eq!(head_name(&clone), "feat/x");
+        assert_eq!(rev(&clone, "HEAD"), to);
+        assert!(clone.join("x.txt").exists());
+    }
+
+    #[test]
+    fn checks_out_a_diverged_tracking_branch_without_moving_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_feature_behind(dir.path());
+        git_in(&clone, &["switch", "-q", "feat/x"]);
+        commit_file(&clone, "mine.txt", "mine\n", "mine");
+        git_in(&clone, &["switch", "-q", "main"]);
+        let before = rev(&clone, "feat/x");
+
+        let checked_out = checkout(&git(), &clone, &remote_target("feat/x")).unwrap();
+
+        assert_eq!(
+            checked_out.update,
+            BranchUpdate::Diverged {
+                ahead: 1,
+                behind: 1
+            }
+        );
+        assert_eq!(head_name(&clone), "feat/x");
+        assert_eq!(rev(&clone, "HEAD"), before);
+    }
+
+    #[test]
+    fn leaves_a_tracking_branch_level_with_or_ahead_of_its_remote_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_remote_feature(dir.path());
+        git_in(
+            &clone,
+            &["branch", "-q", "--track", "feat/x", "origin/feat/x"],
+        );
+
+        let level = checkout(&git(), &clone, &remote_target("feat/x")).unwrap();
+        commit_file(&clone, "mine.txt", "mine\n", "mine");
+        let tip = rev(&clone, "HEAD");
+        git_in(&clone, &["switch", "-q", "main"]);
+        let ahead = checkout(&git(), &clone, &remote_target("feat/x")).unwrap();
+
+        assert_eq!(level.update, BranchUpdate::Unchanged);
+        assert_eq!(ahead.update, BranchUpdate::Unchanged);
+        assert_eq!(rev(&clone, "HEAD"), tip);
+    }
+
+    #[test]
+    fn keeps_the_checkout_when_the_fast_forward_would_overwrite_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_feature_behind(dir.path());
+        // Untracked where the remote branch adds the file: the switch keeps
+        // it, the fast-forward would overwrite it.
+        fs::write(clone.join("x.txt"), "mine\n").unwrap();
+        let before = rev(&clone, "feat/x");
+
+        let checked_out = checkout(&git(), &clone, &remote_target("feat/x")).unwrap();
+
+        let BranchUpdate::FastForwardRefused { details } = checked_out.update else {
+            panic!("not refused: {:?}", checked_out.update);
+        };
+        assert!(details.contains("x.txt"), "{details}");
+        assert_eq!(head_name(&clone), "feat/x");
+        assert_eq!(rev(&clone, "HEAD"), before);
+        assert_eq!(fs::read_to_string(clone.join("x.txt")).unwrap(), "mine\n");
+    }
+
+    #[test]
+    fn checks_out_a_local_branch_behind_its_upstream_without_moving_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let clone = clone_with_feature_behind(dir.path());
+        let before = rev(&clone, "feat/x");
+
+        let checked_out = checkout(&git(), &clone, &local_target("feat/x")).unwrap();
+
+        assert_eq!(checked_out.update, BranchUpdate::Unchanged);
+        assert_eq!(rev(&clone, "HEAD"), before);
     }
 
     #[test]
