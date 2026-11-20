@@ -61,7 +61,10 @@ export function ScreenDetailPanel({
       <ResizablePanel id="detail" {...DETAIL}>
         <aside
           aria-label={t("shell.detail")}
-          className="flex h-full flex-col text-sm"
+          // Focusable by a click only: a click on its text, which nothing
+          // inside takes, leaves the focus in the panel, so Escape closes it.
+          tabIndex={-1}
+          className="flex h-full flex-col text-sm outline-none"
           onKeyDown={(event) => {
             if (closesPanel(event)) {
               // The window-wide Escape of a diff shown beside the panel

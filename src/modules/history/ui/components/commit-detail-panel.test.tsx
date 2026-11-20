@@ -177,6 +177,24 @@ describe("CommitDetailPanel", () => {
     expect(await graph()).toHaveFocus()
   })
 
+  it("takes the focus itself, so Escape closes it after a click on its text", async () => {
+    renderSelected(commitTitled("Remove the legacy theme").sha)
+    const panel = await detailPanel()
+    // What a browser does on a click on text nothing inside takes: focus
+    // the nearest focusable ancestor. jsdom hit-tests the resize handle
+    // instead, every box being empty, so the click is not played here.
+    panel.focus()
+    expect(panel).toHaveFocus()
+
+    await userEvent.keyboard("{Escape}")
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("complementary", { name: "Détail" })
+      ).not.toBeInTheDocument()
+    })
+  })
+
   it("keeps Escape for the graph while the focus is out of the panel", async () => {
     renderSelected(commitTitled("Remove the legacy theme").sha)
     await detailPanel()
