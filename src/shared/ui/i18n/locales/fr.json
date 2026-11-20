@@ -15,7 +15,9 @@
     "mockDataHint": "Hors de Tauri : dépôts fictifs.",
     "sidebar": "Barre latérale",
     "sidebarEmpty": "Aucun dépôt ouvert.",
-    "detail": "Détail"
+    "detail": "Détail",
+    "closeDetail": "Fermer le détail",
+    "closeDetailKey": "Échap"
   },
   "toolbar": {
     "label": "Actions du dépôt",

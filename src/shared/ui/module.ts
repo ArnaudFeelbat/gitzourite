@@ -31,6 +31,11 @@ export interface PaletteSection {
 /** What the shell's detail panel shows while something is selected. */
 export interface DetailPanel {
   readonly content: ReactElement
+  /**
+   * Clears the selection the panel shows, so it goes, and hands the graph
+   * the keyboard: the panel's close button and Escape inside it.
+   */
+  readonly close: () => void
 }
 
 /**
@@ -54,13 +59,13 @@ function isScreenHandle(handle: unknown): handle is ScreenHandle {
 }
 
 /** A matched route, as the router lists it from the root down. */
-export interface RouteMatch {
+interface RouteMatch {
   readonly id: string
   readonly handle: unknown
 }
 
 /** The screen route that declares the detail panel, and its route's id. */
-export interface MatchedScreen {
+interface MatchedScreen {
   readonly id: string
   readonly handle: ScreenHandle
 }

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
@@ -133,5 +133,92 @@ describe("CommitDetailPanel", () => {
     expect(
       await within(await detailPanel()).findByText("Commit introuvable.")
     ).toBeInTheDocument()
+  })
+
+  it("closes with its button, the selection cleared and the graph focused", async () => {
+    renderSelected(commitTitled("Remove the legacy theme").sha)
+
+    await userEvent.click(
+      within(await detailPanel()).getByRole("button", {
+        name: "Fermer le détail",
+      })
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("complementary", { name: "Détail" })
+      ).not.toBeInTheDocument()
+    })
+    const list = await graph()
+    expect(
+      within(list)
+        .getAllByRole("option")
+        .filter((row) => row.getAttribute("aria-selected") === "true")
+    ).toHaveLength(0)
+    expect(list).toHaveFocus()
+  })
+
+  it("closes with Escape from inside it", async () => {
+    renderSelected(commitTitled("Remove the legacy theme").sha)
+    // Not the close button: its tooltip, open while it has the focus,
+    // takes the first Escape, as a tooltip does.
+    const file = await within(await detailPanel()).findByRole("button", {
+      name: "Voir le diff de src/index.css",
+    })
+    file.focus()
+
+    await userEvent.keyboard("{Escape}")
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("complementary", { name: "Détail" })
+      ).not.toBeInTheDocument()
+    })
+    expect(await graph()).toHaveFocus()
+  })
+
+  it("keeps Escape for the graph while the focus is out of the panel", async () => {
+    renderSelected(commitTitled("Remove the legacy theme").sha)
+    await detailPanel()
+    const list = await graph()
+    list.focus()
+
+    await userEvent.keyboard("{Escape}")
+
+    expect(
+      screen.getByRole("complementary", { name: "Détail" })
+    ).toBeInTheDocument()
+  })
+
+  it("forgets every commit of a multiple selection once closed", async () => {
+    renderSelected("")
+    const [first, , third] = within(await graph()).getAllByRole("option")
+    if (first === undefined || third === undefined) throw new Error("fixture")
+    await userEvent.click(first)
+    await detailPanel()
+    const user = userEvent.setup()
+    await user.keyboard("{Meta>}")
+    await user.click(third)
+    await user.keyboard("{/Meta}")
+    await waitFor(() => {
+      expect(third).toHaveAttribute("aria-selected", "true")
+    })
+
+    await userEvent.click(
+      within(await detailPanel()).getByRole("button", {
+        name: "Fermer le détail",
+      })
+    )
+
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole("listbox", { name: "Historique des commits" }))
+          .getAllByRole("option")
+          .filter((row) => row.getAttribute("aria-selected") === "true")
+      ).toHaveLength(0)
+    })
+    expect(
+      screen.queryByRole("complementary", { name: "Détail" })
+    ).not.toBeInTheDocument()
   })
 })

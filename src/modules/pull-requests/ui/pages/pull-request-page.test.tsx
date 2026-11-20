@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -227,5 +227,29 @@ describe("PullRequestPage", () => {
     expect(
       await screen.findByRole("listbox", { name: "Historique des commits" })
     ).toBeInTheDocument()
+  })
+
+  it("closes with its detail panel, back to a graph with nothing selected", async () => {
+    renderWithPullRequests(gitzourite, {
+      path: `${pullRequestAddress(gitzourite.path, 48)}&repo=${encodeURIComponent(gitzourite.path)}&commit=${"0".repeat(40)}`,
+    })
+    await part("Merge")
+
+    await userEvent.click(
+      within(screen.getByRole("complementary", { name: "Détail" })).getByRole(
+        "button",
+        { name: "Fermer le détail" }
+      )
+    )
+
+    const graph = await screen.findByRole("listbox", {
+      name: "Historique des commits",
+    })
+    expect(
+      screen.queryByRole("complementary", { name: "Détail" })
+    ).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(graph).toHaveFocus()
+    })
   })
 })

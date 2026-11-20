@@ -14,6 +14,7 @@ import {
   withFile,
   withPinned,
   withSelection,
+  withoutSelection,
 } from "./history-search"
 
 function path(text: string): RepositoryPath {
@@ -125,5 +126,24 @@ describe("the history's address", () => {
 
     expect(pinnedFromSearch(search, CANOPEE)).toBeNull()
     expect(selectionFromSearch(search, CANOPEE)).toBe(SHA)
+  })
+
+  it("clears the commit, the pinned row and the file, the filter kept", () => {
+    if (SHA === null) throw new Error("fixture")
+    const query = { ...DEFAULT_HISTORY_QUERY, text: "theme" }
+    const onFile = withFile(
+      withSelection(withQuery(new URLSearchParams(), query), CANOPEE, SHA),
+      { path: "b.ts", oldPath: "a.ts" }
+    )
+
+    for (const search of [onFile, withPinned(onFile, CANOPEE, "wip")]) {
+      const cleared = withoutSelection(search)
+
+      expect(selectionFromSearch(cleared, CANOPEE)).toBeNull()
+      expect(pinnedFromSearch(cleared, CANOPEE)).toBeNull()
+      expect(fileFromSearch(cleared, CANOPEE)).toBeNull()
+      expect(queryFromSearch(cleared)).toEqual(query)
+      expect(cleared.toString()).toBe("q=theme")
+    }
   })
 })

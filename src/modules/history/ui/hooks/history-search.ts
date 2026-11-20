@@ -77,6 +77,21 @@ export function withSelection(
   return next
 }
 
+/** Nothing selected in the graph: no commit, no pinned row, no file. */
+export function withoutSelection(search: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(search)
+  for (const name of [
+    PARAM.repository,
+    PARAM.commit,
+    PARAM.pinned,
+    PARAM.file,
+    PARAM.oldPath,
+  ]) {
+    next.delete(name)
+  }
+  return next
+}
+
 /** The pinned row selected, if it belongs to `repository`. */
 export function pinnedFromSearch(
   search: URLSearchParams,

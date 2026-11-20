@@ -302,4 +302,36 @@ describe("StagingPanel", () => {
     ).toBeInTheDocument()
     expect(group(panel, /^Conflits/)).toBeInTheDocument()
   })
+
+  it("closes with its panel, the work in progress no longer selected", async () => {
+    renderWith(canopee)
+    await openStaging()
+
+    await userEvent.click(
+      within(screen.getByRole("complementary", { name: "Détail" })).getByRole(
+        "button",
+        { name: "Fermer le détail" }
+      )
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("complementary", { name: "Détail" })
+      ).not.toBeInTheDocument()
+    })
+    expect(await wipRow()).toHaveAttribute("aria-selected", "false")
+    expect(await graph()).toHaveFocus()
+  })
+
+  it("keeps the panel open on Escape in the commit message", async () => {
+    renderWith(canopee)
+    const panel = await openStaging()
+    within(panel).getByRole("textbox", { name: "Résumé" }).focus()
+
+    await userEvent.keyboard("{Escape}")
+
+    expect(
+      screen.getByRole("region", { name: "Modifications en cours" })
+    ).toBeInTheDocument()
+  })
 })
