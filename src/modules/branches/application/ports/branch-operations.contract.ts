@@ -20,6 +20,29 @@ export interface BranchOperationsFixture {
   readonly untracked: RemoteRef
   /** A remote branch a local branch tracks, and that local branch. */
   readonly tracked: RemoteRef & { readonly local: BranchName }
+  /**
+   * A remote branch a local branch tracks while behind it with no commit
+   * of its own: that branch, its tip, the remote branch's, and how many
+   * commits apart they are.
+   */
+  readonly behind: RemoteRef & {
+    readonly local: BranchName
+    readonly from: CommitSha
+    readonly to: CommitSha
+    readonly commits: number
+  }
+  /** A remote branch a local branch tracks while each has commits of its own. */
+  readonly diverged: RemoteRef & {
+    readonly local: BranchName
+    readonly ahead: number
+    readonly behind: number
+  }
+  /**
+   * A remote branch a local branch tracks while behind it, whose commits
+   * would overwrite local changes: switching keeps them, fast-forwarding
+   * would not.
+   */
+  readonly overwritingUpdate: RemoteRef & { readonly local: BranchName }
   /** A remote branch whose name a local branch tracking nothing has. */
   readonly shadowed: RemoteRef
   /** A local branch switching to which would overwrite local changes. */
@@ -45,6 +68,8 @@ export interface BranchOperationsFixture {
   readonly stopped: RepositoryPath
 }
 
+const UNCHANGED = { kind: "unchanged" } as const
+
 /** What every BranchOperations must do, whatever runs git behind it. */
 export function describeBranchOperationsContract(
   createFixture: () => BranchOperationsFixture
@@ -55,7 +80,10 @@ export function describeBranchOperationsContract(
 
       expect(
         await operations.checkout(repository, { kind: "local", name: local })
-      ).toEqual({ ok: true, value: { branch: local, created: false } })
+      ).toEqual({
+        ok: true,
+        value: { branch: local, created: false, update: UNCHANGED },
+      })
     })
 
     it("checks out a remote branch through a new branch tracking it", async () => {
@@ -66,7 +94,10 @@ export function describeBranchOperationsContract(
           kind: "remote",
           ...untracked,
         })
-      ).toEqual({ ok: true, value: { branch: untracked.name, created: true } })
+      ).toEqual({
+        ok: true,
+        value: { branch: untracked.name, created: true, update: UNCHANGED },
+      })
     })
 
     it("checks out a remote branch through the branch already tracking it", async () => {
@@ -78,7 +109,61 @@ export function describeBranchOperationsContract(
           remote: tracked.remote,
           name: tracked.name,
         })
-      ).toEqual({ ok: true, value: { branch: tracked.local, created: false } })
+      ).toEqual({
+        ok: true,
+        value: { branch: tracked.local, created: false, update: UNCHANGED },
+      })
+    })
+
+    it("fast-forwards the branch tracking a remote branch it is behind", async () => {
+      const { operations, repository, behind } = createFixture()
+      const { local, from, to, commits, ...target } = behind
+
+      expect(
+        await operations.checkout(repository, { kind: "remote", ...target })
+      ).toEqual({
+        ok: true,
+        value: {
+          branch: local,
+          created: false,
+          update: { kind: "fast-forwarded", from, to, commits },
+        },
+      })
+    })
+
+    it("checks out a diverged tracking branch, saying how far apart", async () => {
+      const { operations, repository, diverged } = createFixture()
+      const { local, ahead, behind, ...target } = diverged
+
+      expect(
+        await operations.checkout(repository, { kind: "remote", ...target })
+      ).toEqual({
+        ok: true,
+        value: {
+          branch: local,
+          created: false,
+          update: { kind: "diverged", ahead, behind },
+        },
+      })
+    })
+
+    it("keeps the checkout when the fast-forward would overwrite local changes", async () => {
+      const { operations, repository, overwritingUpdate } = createFixture()
+      const { local, ...target } = overwritingUpdate
+
+      expect(
+        await operations.checkout(repository, { kind: "remote", ...target })
+      ).toMatchObject({
+        ok: true,
+        value: {
+          branch: local,
+          created: false,
+          update: {
+            kind: "fast-forward-refused",
+            details: expect.stringContaining("would be overwritten") as unknown,
+          },
+        },
+      })
     })
 
     it("refuses a remote branch whose name a branch tracking elsewhere has", async () => {

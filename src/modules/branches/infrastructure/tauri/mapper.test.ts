@@ -64,9 +64,16 @@ describe("branchListFromDto", () => {
 
 describe("checkedOutFromDto and pushedFromDto", () => {
   it("brand the branch names", () => {
-    expect(checkedOutFromDto({ branch: "feat/x", created: true })).toEqual({
+    expect(
+      checkedOutFromDto({
+        branch: "feat/x",
+        created: true,
+        update: { kind: "unchanged" },
+      })
+    ).toEqual({
       branch: "feat/x",
       created: true,
+      update: { kind: "unchanged" },
     })
     expect(
       pushedFromDto({ remote: "origin", branch: "feat/x", upstreamSet: true })
@@ -74,9 +81,44 @@ describe("checkedOutFromDto and pushedFromDto", () => {
   })
 
   it("refuse a name git would refuse", () => {
-    expect(() => checkedOutFromDto({ branch: "-x", created: false })).toThrow(
-      MalformedAnswer
-    )
+    expect(() =>
+      checkedOutFromDto({
+        branch: "-x",
+        created: false,
+        update: { kind: "unchanged" },
+      })
+    ).toThrow(MalformedAnswer)
+  })
+})
+
+describe("checkedOutFromDto's update", () => {
+  const checkedOut = (
+    update: Parameters<typeof checkedOutFromDto>[0]["update"]
+  ) => checkedOutFromDto({ branch: "feat/x", created: false, update }).update
+
+  it("brands the tips of a fast-forward", () => {
+    const to = "b".repeat(40)
+
+    expect(
+      checkedOut({ kind: "fast-forwarded", from: TIP, to, commits: 3 })
+    ).toEqual({ kind: "fast-forwarded", from: TIP, to, commits: 3 })
+  })
+
+  it("keeps how far apart a diverged branch is, and git's refusal", () => {
+    expect(checkedOut({ kind: "diverged", ahead: 1, behind: 2 })).toEqual({
+      kind: "diverged",
+      ahead: 1,
+      behind: 2,
+    })
+    expect(
+      checkedOut({ kind: "fast-forward-refused", details: "error: no" })
+    ).toEqual({ kind: "fast-forward-refused", details: "error: no" })
+  })
+
+  it("refuses a fast-forward whose tips are no full commit ids", () => {
+    expect(() =>
+      checkedOut({ kind: "fast-forwarded", from: "abc", to: TIP, commits: 1 })
+    ).toThrow(MalformedAnswer)
   })
 })
 

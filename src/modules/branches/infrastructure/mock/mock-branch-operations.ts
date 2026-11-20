@@ -8,6 +8,7 @@ import type {
 } from "@/shared/infrastructure/mock/mock-git-world"
 import type {
   MockChange,
+  MockCommit,
   MockUpstream,
 } from "@/shared/infrastructure/mock/mock-git-types"
 
@@ -17,6 +18,7 @@ import type { BranchOperations } from "../../application/ports/branch-operations
 import type { BranchName } from "../../domain/branch-name"
 import type {
   BranchStart,
+  BranchUpdate,
   CheckedOut,
   CheckoutFailure,
   CheckoutTarget,
@@ -36,6 +38,7 @@ import {
   existingLocalBranch,
   MOCK_OVERWRITE_WORD,
   mockBranchName,
+  mockSha,
 } from "./mock-branches"
 
 /** Long enough for the running state of a checkout to be seen. */
@@ -52,17 +55,28 @@ function overwriteDetails(
   ].join("\n")
 }
 
+/** What `git merge --ff-only` says when it refuses for local changes. */
+function mergeOverwriteDetails(paths: readonly string[]): string {
+  return [
+    "error: Your local changes to the following files would be overwritten by merge:",
+    ...paths.map((path) => `\t${path}`),
+    "Please commit your changes or stash them before you merge.",
+    "Aborting",
+  ].join("\n")
+}
+
 /**
- * The files with local changes, staged or not, that checking `sha` out
- * would overwrite: in the mock, those the commit itself changed. Git
- * compares whole trees; the commit's own files are enough to try it.
+ * The files with local changes, staged or not, that bringing `commits` into
+ * the work tree would overwrite: in the mock, those the commits themselves
+ * changed. Git compares whole trees; the commits' own files are enough to
+ * try it.
  */
 function overwrittenBy(
   repository: MockGitRepository,
-  sha: string
+  commits: readonly MockCommit[]
 ): readonly string[] {
   const changed = new Set(
-    repository.commit(sha)?.files.map(({ path }) => path) ?? []
+    commits.flatMap(({ files }) => files.map(({ path }) => path))
   )
   const { staged, unstaged } = repository.workTree
   return [
@@ -142,7 +156,18 @@ export class MockBranchOperations implements BranchOperations {
     const { name, create } = local.value
     create?.()
     repository.setHead({ kind: "branch", name })
-    return succeed({ branch: name, created: create !== undefined })
+    const tracked =
+      target.kind === "remote" && create === undefined
+        ? repository.remoteBranch(target.remote, target.name)
+        : undefined
+    return succeed({
+      branch: name,
+      created: create !== undefined,
+      update:
+        tracked === undefined
+          ? { kind: "unchanged" }
+          : updateTracking(repository, name, tracked.tip),
+    })
   }
 
   async checkoutCommit(
@@ -160,7 +185,11 @@ export class MockBranchOperations implements BranchOperations {
         details: `fatal: no commit is named ${sha}`,
       })
     }
-    const overwritten = overwrittenBy(repository, sha)
+    const commit = repository.commit(sha)
+    const overwritten = overwrittenBy(
+      repository,
+      commit === undefined ? [] : [commit]
+    )
     if (overwritten.length > 0) {
       return fail({
         kind: "would-overwrite",
@@ -396,6 +425,44 @@ function localBranchFor(
       })
     },
   })
+}
+
+/**
+ * Brings the local branch `name`, just checked out, level with the remote
+ * tip `remoteTip` it tracks, as src-tauri does: a fast-forward when it is
+ * behind with no commit of its own, refused when the commits it would
+ * bring overwrite local changes; never a merge.
+ */
+function updateTracking(
+  repository: MockGitRepository,
+  name: BranchName,
+  remoteTip: string
+): BranchUpdate {
+  const { tip } = existingLocalBranch(repository, name)
+  const { ahead, behind } = repository.divergence(tip, remoteTip)
+  if (behind === 0) {
+    return { kind: "unchanged" }
+  }
+  if (ahead > 0) {
+    return { kind: "diverged", ahead, behind }
+  }
+  const overwritten = overwrittenBy(
+    repository,
+    repository.onlyIn(remoteTip, tip)
+  )
+  if (overwritten.length > 0) {
+    return {
+      kind: "fast-forward-refused",
+      details: mergeOverwriteDetails(overwritten),
+    }
+  }
+  repository.setBranchTip(name, remoteTip)
+  return {
+    kind: "fast-forwarded",
+    from: mockSha(tip),
+    to: mockSha(remoteTip),
+    commits: behind,
+  }
 }
 
 /** The commit a new branch starts at, or null when there is none. */

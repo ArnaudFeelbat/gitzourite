@@ -13,15 +13,46 @@ export type CheckoutTarget =
       readonly name: BranchName
     }
 
+/** Git's words, for the collapsible details. */
+type Details = string | null
+
+/**
+ * How checking out a remote branch left the local branch tracking it,
+ * measured against the remote-tracking ref as it was: nothing is fetched.
+ */
+export type BranchUpdate =
+  /**
+   * Not moved: a local branch was checked out, the branch was just made
+   * from the remote one, or the remote one has nothing it lacks.
+   */
+  | { readonly kind: "unchanged" }
+  /** It was behind with no commit of its own: it now is where the remote is. */
+  | {
+      readonly kind: "fast-forwarded"
+      readonly from: CommitSha
+      readonly to: CommitSha
+      /** The commits it gained. */
+      readonly commits: number
+    }
+  /** Each has commits the other lacks: only a pull can join them. */
+  | {
+      readonly kind: "diverged"
+      readonly ahead: number
+      readonly behind: number
+    }
+  /**
+   * It was behind, but git refused the fast-forward once it was checked
+   * out, typically for local changes it would overwrite.
+   */
+  | { readonly kind: "fast-forward-refused"; readonly details: Details }
+
 export interface CheckedOut {
   /** The local branch now checked out. */
   readonly branch: BranchName
   /** Whether the checkout made it, to track a remote branch. */
   readonly created: boolean
+  readonly update: BranchUpdate
 }
-
-/** Git's words, for the collapsible details. */
-type Details = string | null
 
 /** An operation stopped in progress, as developers name it. */
 export type StoppedOperation =

@@ -26,9 +26,26 @@ export const branchListDto = z.object({
 export type BranchListDto = z.infer<typeof branchListDto>
 
 /** `CheckedOut` in src-tauri/src/git/branches.rs. */
+const countDto = z.number().int().nonnegative()
+
 export const checkedOutDto = z.object({
   branch: z.string(),
   created: z.boolean(),
+  update: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("unchanged") }),
+    z.object({
+      kind: z.literal("fast-forwarded"),
+      from: z.string(),
+      to: z.string(),
+      commits: countDto,
+    }),
+    z.object({
+      kind: z.literal("diverged"),
+      ahead: countDto,
+      behind: countDto,
+    }),
+    z.object({ kind: z.literal("fast-forward-refused"), details: z.string() }),
+  ]),
 })
 
 export type CheckedOutDto = z.infer<typeof checkedOutDto>

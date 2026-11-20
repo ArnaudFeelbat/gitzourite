@@ -1,4 +1,5 @@
 import { parseCommitSha, type CommitSha } from "@/modules/history"
+import { assertNever } from "@/shared/domain"
 
 import type {
   BranchList,
@@ -7,7 +8,7 @@ import type {
   Upstream,
 } from "../../domain/branch"
 import { parseBranchName, type BranchName } from "../../domain/branch-name"
-import type { CheckedOut, Pushed } from "../../domain/operations"
+import type { BranchUpdate, CheckedOut, Pushed } from "../../domain/operations"
 import type { BranchListDto, CheckedOutDto, PushedDto } from "./dto"
 
 /** Rust described something the domain cannot hold. */
@@ -60,8 +61,25 @@ export function branchListFromDto(dto: BranchListDto): BranchList {
   }
 }
 
+function branchUpdateFromDto(dto: CheckedOutDto["update"]): BranchUpdate {
+  switch (dto.kind) {
+    case "unchanged":
+    case "diverged":
+    case "fast-forward-refused":
+      return dto
+    case "fast-forwarded":
+      return { ...dto, from: sha(dto.from), to: sha(dto.to) }
+    default:
+      return assertNever(dto)
+  }
+}
+
 export function checkedOutFromDto(dto: CheckedOutDto): CheckedOut {
-  return { branch: branchName(dto.branch), created: dto.created }
+  return {
+    branch: branchName(dto.branch),
+    created: dto.created,
+    update: branchUpdateFromDto(dto.update),
+  }
 }
 
 /** Throws MalformedAnswer for what is not a full commit id. */

@@ -13,6 +13,9 @@ const CANOPEE = fictionalRepository("canopee")
 const STOPPED = fictionalRepository("chantier")
 const COMMIT = parseCommitSha("c".repeat(40))
 const OVERWRITING_COMMIT = parseCommitSha("d".repeat(40))
+const FROM = "e".repeat(40)
+const TO = "f".repeat(40)
+const UNCHANGED = { kind: "unchanged" }
 
 function refusal(kind: string, details: string | null = `fatal: ${kind}`) {
   return tauriRejection({ kind, message: "git failed", details })
@@ -42,12 +45,37 @@ function checkout(target: unknown) {
     return refusal("branch-exists")
   }
   if (kind === "remote" && name === "feat/remote") {
-    return { branch: "feat/remote", created: true }
+    return { branch: "feat/remote", created: true, update: UNCHANGED }
   }
   if (kind === "remote" && name === "feat/tracked") {
-    return { branch: "feat/mine", created: false }
+    return { branch: "feat/mine", created: false, update: UNCHANGED }
   }
-  return { branch: name, created: false }
+  if (kind === "remote" && name === "feat/behind") {
+    return {
+      branch: "feat/behind",
+      created: false,
+      update: { kind: "fast-forwarded", from: FROM, to: TO, commits: 2 },
+    }
+  }
+  if (kind === "remote" && name === "feat/diverged") {
+    return {
+      branch: "feat/diverged",
+      created: false,
+      update: { kind: "diverged", ahead: 1, behind: 3 },
+    }
+  }
+  if (kind === "remote" && name === "feat/touched") {
+    return {
+      branch: "feat/touched",
+      created: false,
+      update: {
+        kind: "fast-forward-refused",
+        details:
+          "error: Your local changes to the following files would be overwritten by merge:",
+      },
+    }
+  }
+  return { branch: name, created: false, update: UNCHANGED }
 }
 
 function create(args: unknown) {
@@ -136,7 +164,15 @@ afterEach(() => {
 
 describeBranchOperationsContract(() => {
   fakeRust()
-  if (COMMIT === null || OVERWRITING_COMMIT === null) throw new Error("fixture")
+  const from = parseCommitSha(FROM)
+  const to = parseCommitSha(TO)
+  if (
+    COMMIT === null ||
+    OVERWRITING_COMMIT === null ||
+    from === null ||
+    to === null
+  )
+    throw new Error("fixture")
   return {
     operations: new TauriBranchOperations(),
     repository: CANOPEE,
@@ -146,6 +182,26 @@ describeBranchOperationsContract(() => {
       remote: "origin",
       name: branch("feat/tracked"),
       local: branch("feat/mine"),
+    },
+    behind: {
+      remote: "origin",
+      name: branch("feat/behind"),
+      local: branch("feat/behind"),
+      from,
+      to,
+      commits: 2,
+    },
+    diverged: {
+      remote: "origin",
+      name: branch("feat/diverged"),
+      local: branch("feat/diverged"),
+      ahead: 1,
+      behind: 3,
+    },
+    overwritingUpdate: {
+      remote: "origin",
+      name: branch("feat/touched"),
+      local: branch("feat/touched"),
     },
     shadowed: { remote: "origin", name: branch("develop") },
     overwriting: branch("feat/conflit"),
@@ -166,7 +222,7 @@ describe("TauriBranchOperations", () => {
     mockIPC((command, args) => {
       calls.push({ command, args })
       return command === "checkout_branch"
-        ? { branch: "feat/x", created: true }
+        ? { branch: "feat/x", created: true, update: UNCHANGED }
         : null
     })
     const operations = new TauriBranchOperations()
@@ -258,14 +314,31 @@ describe("TauriBranchOperations", () => {
   })
 
   it("throws invalid-response for a malformed payload", async () => {
-    mockIPC(() => ({ branch: 3 }))
+    const operations = new TauriBranchOperations()
+    const main = { kind: "local", name: branch("main") } as const
 
-    await expect(
-      new TauriBranchOperations().checkout(CANOPEE, {
-        kind: "local",
-        name: branch("main"),
+    for (const malformed of [
+      { branch: 3 },
+      // An answer from before the update was reported.
+      { branch: "main", created: false },
+      { branch: "main", created: false, update: { kind: "merged" } },
+      {
+        branch: "main",
+        created: false,
+        update: { kind: "fast-forwarded", from: "abc", to: TO, commits: 1 },
+      },
+      {
+        branch: "main",
+        created: false,
+        update: { kind: "diverged", ahead: -1, behind: 2 },
+      },
+    ]) {
+      mockIPC(() => malformed)
+      await expect(operations.checkout(CANOPEE, main)).rejects.toMatchObject({
+        name: "GatewayError",
+        kind: "invalid-response",
       })
-    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
+    }
   })
 
   it("sends the commit of a detached checkout as Rust reads it", async () => {

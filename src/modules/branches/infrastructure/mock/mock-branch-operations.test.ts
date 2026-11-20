@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { instantClock } from "@/shared/infrastructure/mock/mock-clock"
 import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
 import { branch, fictionalRepository } from "@/test/branches"
+import { openBranches } from "@/test/integration"
 
 import { describeBranchOperationsContract } from "../../application/ports/branch-operations.contract"
 import { MockBranchCatalog } from "./mock-branch-catalog"
@@ -27,10 +28,42 @@ describeBranchOperationsContract(() => {
   })
   // A file of some commit edited in the work tree: checking that commit
   // out would overwrite it.
-  const touching = repository.commits.find(({ files }) => files.length > 0)
+  const touching = repository.commits.find(
+    ({ files, parents }) => files.length > 0 && parents.length === 1
+  )
   const touched = touching?.files[0]
-  if (touching === undefined || touched === undefined)
+  const beforeTouching = touching?.parents[0]
+  if (
+    touching === undefined ||
+    touched === undefined ||
+    beforeTouching === undefined
+  )
     throw new Error("fixture")
+  // A branch one commit behind its remote branch, that commit being the
+  // one whose file is edited: fast-forwarding it would overwrite the edit.
+  repository.setRemoteBranch({
+    remote: "origin",
+    name: "feat/touche",
+    tip: touching.sha,
+  })
+  repository.setLocalBranch({
+    name: "feat/touche",
+    tip: beforeTouching,
+    upstream: { remote: "origin", name: "feat/touche" },
+  })
+  // The seed's open branches: one behind its remote branch; the other,
+  // once its remote branch holds what others pushed, diverged from it.
+  const open = openBranches(repository)
+  const behind = repository.localBranch(open.behind)
+  const behindRemote = repository.remoteBranch("origin", open.behind)
+  const pushed = repository.remoteServerBranch("origin", open.ahead)
+  if (
+    behind === undefined ||
+    behindRemote === undefined ||
+    pushed === undefined
+  )
+    throw new Error("fixture")
+  repository.setRemoteBranch(pushed)
   repository.workTree.write({
     status: "modified",
     path: touched.path,
@@ -51,8 +84,28 @@ describeBranchOperationsContract(() => {
     untracked: { remote: "origin", name: branch("feat/export-pdf") },
     tracked: {
       remote: "origin",
-      name: branch("feat/cherry-pick"),
-      local: branch("feat/cherry-pick"),
+      name: branch("main"),
+      local: branch("main"),
+    },
+    behind: {
+      remote: "origin",
+      name: branch(open.behind),
+      local: branch(open.behind),
+      from: mockSha(behind.tip),
+      to: mockSha(behindRemote.tip),
+      commits: repository.divergence(behind.tip, behindRemote.tip).behind,
+    },
+    diverged: {
+      remote: "origin",
+      name: branch(open.ahead),
+      local: branch(open.ahead),
+      ahead: 1,
+      behind: 1,
+    },
+    overwritingUpdate: {
+      remote: "origin",
+      name: branch("feat/touche"),
+      local: branch("feat/touche"),
     },
     shadowed: { remote: "origin", name: branch("develop") },
     overwriting: branch("feat/conflit-css"),
@@ -94,6 +147,23 @@ describe("MockBranchOperations", () => {
         name: "feat/export-pdf",
         state: { kind: "tracking", ahead: 0, behind: 0 },
       },
+    })
+  })
+
+  it("moves the branch it fast-forwards in the shared world", async () => {
+    const { world, operations, catalog } = setUp()
+    const { behind } = openBranches(world.repository(GITZOURITE))
+
+    await operations.checkout(GITZOURITE, {
+      kind: "remote",
+      remote: "origin",
+      name: branch(behind),
+    })
+
+    const list = await catalog.list(GITZOURITE)
+    expect(list.local.find(({ isHead }) => isHead)).toMatchObject({
+      name: behind,
+      upstream: { state: { kind: "tracking", ahead: 0, behind: 0 } },
     })
   })
 
