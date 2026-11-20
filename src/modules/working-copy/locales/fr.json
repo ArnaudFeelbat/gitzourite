@@ -23,7 +23,8 @@
     "stage": "Stager {{path}}",
     "unstage": "Unstager {{path}}",
     "openDiff": "Voir le diff de {{path}}",
-    "renamedFrom": "depuis {{path}}"
+    "renamedFrom": "depuis {{path}}",
+    "discardAll": "Jeter toutes les modifications"
   },
   "status": {
     "added": "Ajouté",
@@ -94,9 +95,25 @@
     "show": "Afficher les modifications en cours",
     "stageAll": "Tout stager",
     "unstageAll": "Tout unstager",
-    "commit": "Commit…"
+    "commit": "Commit…",
+    "discardAll": "Jeter toutes les modifications…"
   },
   "watch": {
     "failed": "Les changements faits hors de GitZourite dans {{name}} ne seront vus qu’au retour dans la fenêtre, ou avec Actualiser."
+  },
+  "discard": {
+    "title": "Jeter toutes les modifications ?",
+    "description_one": "{{formattedCount}} fichier modifié revient à son état du dernier commit, qu’il soit stagé ou non.",
+    "description_other": "{{formattedCount}} fichiers modifiés reviennent à leur état du dernier commit, qu’ils soient stagés ou non.",
+    "untracked_one": "{{formattedCount}} fichier non suivi est supprimé.",
+    "untracked_other": "{{formattedCount}} fichiers non suivis sont supprimés.",
+    "irreversible": "Les fichiers ignorés restent. Cela ne peut pas être annulé.",
+    "cancel": "Annuler",
+    "confirm": "Tout jeter",
+    "done": "Toutes les modifications ont été jetées.",
+    "failed": {
+      "operation-in-progress": "Un merge, un cherry-pick, un rebase ou un revert est en cours : continuez-le ou annulez-le avant de jeter les modifications.",
+      "unmerged-files": "Des fichiers ne sont pas fusionnés : résolvez-les avant de jeter les modifications."
+    }
   }
 }

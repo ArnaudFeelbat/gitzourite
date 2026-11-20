@@ -23,7 +23,8 @@
     "stage": "Stage {{path}}",
     "unstage": "Unstage {{path}}",
     "openDiff": "Show the diff of {{path}}",
-    "renamedFrom": "from {{path}}"
+    "renamedFrom": "from {{path}}",
+    "discardAll": "Discard all changes"
   },
   "status": {
     "added": "Added",
@@ -94,9 +95,25 @@
     "show": "Show the work in progress",
     "stageAll": "Stage all",
     "unstageAll": "Unstage all",
-    "commit": "Commit…"
+    "commit": "Commit…",
+    "discardAll": "Discard all changes…"
   },
   "watch": {
     "failed": "Changes made outside GitZourite in {{name}} will only show when the window regains focus, or on Refresh."
+  },
+  "discard": {
+    "title": "Discard all changes?",
+    "description_one": "{{formattedCount}} changed file goes back to how the last commit has it, staged or not.",
+    "description_other": "{{formattedCount}} changed files go back to how the last commit has them, staged or not.",
+    "untracked_one": "{{formattedCount}} untracked file is deleted.",
+    "untracked_other": "{{formattedCount}} untracked files are deleted.",
+    "irreversible": "Ignored files stay. This cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Discard all",
+    "done": "All changes were discarded.",
+    "failed": {
+      "operation-in-progress": "A merge, a cherry-pick, a rebase or a revert is in progress: continue or abort it before discarding changes.",
+      "unmerged-files": "Some files are unmerged: resolve them before discarding changes."
+    }
   }
 }

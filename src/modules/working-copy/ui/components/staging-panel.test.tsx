@@ -240,4 +240,72 @@ describe("StagingPanel", () => {
       expect(await wipRow()).toHaveAttribute("aria-selected", "true")
     })
   })
+  it("discards every change once confirmed, untracked files included", async () => {
+    renderWith(canopee)
+    const panel = await openStaging()
+
+    await userEvent.click(
+      within(panel).getByRole("button", {
+        name: "Jeter toutes les modifications",
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Jeter toutes les modifications ?",
+    })
+    expect(dialog).toHaveTextContent(
+      "6 fichiers modifiés reviennent à leur état du dernier commit"
+    )
+    expect(dialog).toHaveTextContent("2 fichiers non suivis sont supprimés.")
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Tout jeter" })
+    )
+
+    expect(
+      await screen.findByRole("heading", { name: "Rien à commit" })
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText("Toutes les modifications ont été jetées.")
+    ).toBeInTheDocument()
+  })
+
+  it("keeps every change when the discard is cancelled", async () => {
+    renderWith(canopee)
+    const panel = await openStaging()
+
+    await userEvent.click(
+      within(panel).getByRole("button", {
+        name: "Jeter toutes les modifications",
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Annuler" })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    })
+    expect(group(panel, /^Unstaged/)).toBeInTheDocument()
+  })
+
+  it("refuses to discard while a cherry-pick is stopped on conflicts", async () => {
+    renderWith(lanterne)
+    const panel = await openStaging()
+
+    await userEvent.click(
+      within(panel).getByRole("button", {
+        name: "Jeter toutes les modifications",
+      })
+    )
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Tout jeter",
+      })
+    )
+
+    expect(
+      await screen.findByText(/continuez-le ou annulez-le avant de jeter/)
+    ).toBeInTheDocument()
+    expect(group(panel, /^Conflits/)).toBeInTheDocument()
+  })
 })

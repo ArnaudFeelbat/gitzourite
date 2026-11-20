@@ -57,6 +57,11 @@ export function changedFileCount(status: WorkingCopyStatus): number {
   ]).size
 }
 
+/** How many files git does not track yet: discarding deletes them. */
+export function untrackedFileCount(status: WorkingCopyStatus): number {
+  return status.unstaged.filter(({ status }) => status === "untracked").length
+}
+
 export function isClean(status: WorkingCopyStatus): boolean {
   return changedFileCount(status) === 0
 }

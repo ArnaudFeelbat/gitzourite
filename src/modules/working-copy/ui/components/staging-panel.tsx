@@ -1,4 +1,10 @@
-import { CheckCheckIcon, MinusIcon, PlusIcon, UndoDotIcon } from "lucide-react"
+import {
+  CheckCheckIcon,
+  MinusIcon,
+  PlusIcon,
+  Trash2Icon,
+  UndoDotIcon,
+} from "lucide-react"
 import { useId, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -20,10 +26,16 @@ import {
 } from "@/shared/ui/components/ui/empty"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/ui/components/ui/tooltip"
 import { useWorkInProgressSections } from "@/shared/ui/hooks/use-work-in-progress-sections"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import {
+  changedFileCount,
   isClean,
   type ConflictedFile,
   type FileChange,
@@ -98,6 +110,7 @@ function WorkingCopyPanel({
       aria-label={t("panel.label")}
       className="flex h-full flex-col overflow-hidden"
     >
+      {!isClean(status.data) && <PanelHeader status={status.data} />}
       <div className="min-h-0 flex-1 overflow-auto">
         {sections.map((Section, index) => (
           // The modules' list never changes, so its order is a stable key.
@@ -108,6 +121,46 @@ function WorkingCopyPanel({
       {/* Even with nothing to commit, the last commit can be amended. */}
       <CommitForm repository={repository} status={status.data} />
     </section>
+  )
+}
+
+/** How many files changed, and the button that throws them all away. */
+function PanelHeader({ status }: { readonly status: WorkingCopyStatus }) {
+  const { t, i18n } = useTranslation("workingCopy")
+  const actions = useStagingActions()
+  const count = changedFileCount(status)
+  const label = t("panel.discardAll")
+  return (
+    <div className="flex min-h-9 items-center gap-2 border-b px-2">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={label}
+              disabled={actions.running !== null}
+              focusableWhenDisabled
+              onClick={actions.requestDiscardAll}
+              className="text-destructive hover:text-destructive"
+            >
+              {actions.running?.kind === "discard-all" ? (
+                <Spinner aria-hidden />
+              ) : (
+                <Trash2Icon />
+              )}
+            </Button>
+          }
+        />
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <p className="text-xs text-muted-foreground">
+        {t("wip.summary", {
+          count,
+          formattedCount: new Intl.NumberFormat(i18n.language).format(count),
+        })}
+      </p>
+    </div>
   )
 }
 
@@ -344,6 +397,8 @@ function isMoving(
       return area === "unstaged"
     case "unstage-all":
       return area === "staged"
+    case "discard-all":
+      return false
     default:
       return assertNever(running)
   }

@@ -237,6 +237,16 @@ export class MockWorkTree {
     }
   }
 
+  /**
+   * What discarding every change leaves: nothing staged, nothing changed,
+   * no untracked file, as `reset --hard` then `clean -fd` do.
+   */
+  discardAll(): void {
+    this.#staged.clear()
+    this.#unstaged.clear()
+    this.#conflicted.clear()
+  }
+
   /** The change of `path` with what the work tree already had of it. */
   #putUnstaged(change: MockChange): void {
     const existing = this.#unstaged.get(change.path)

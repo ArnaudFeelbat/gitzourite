@@ -14,6 +14,7 @@ use crate::git::cherry_picking;
 use crate::git::commit::{self, CommitDetail};
 use crate::git::committing::{self, CommitMessage, Committed, LastCommit};
 use crate::git::diff::{self, DiffTarget, FileDiff, WorkingDiffTarget};
+use crate::git::discarding;
 use crate::git::error::{GitError, GitErrorKind};
 use crate::git::history::{self, HistoryFilter, HistoryPage};
 use crate::git::integration::Outcome;
@@ -276,6 +277,12 @@ pub async fn stage_all(path: String) -> Result<(), GitError> {
 #[tauri::command]
 pub async fn unstage_all(path: String) -> Result<(), GitError> {
     off_main_thread(move || staging::unstage_all(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Discards every uncommitted change, untracked files included.
+#[tauri::command]
+pub async fn discard_all_changes(path: String) -> Result<(), GitError> {
+    off_main_thread(move || discarding::discard_all(&Git::locate()?, &PathBuf::from(path))).await
 }
 
 /// The diff of one file of the working copy, staged, unstaged or untracked.

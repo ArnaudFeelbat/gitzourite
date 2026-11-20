@@ -5,6 +5,7 @@ import {
   changeIn,
   diffRequestOf,
   isClean,
+  untrackedFileCount,
   type FileChange,
   type WorkingCopyStatus,
 } from "./working-copy-status"
@@ -38,6 +39,12 @@ describe("changedFileCount", () => {
     expect(changedFileCount(clean)).toBe(0)
     expect(isClean(clean)).toBe(true)
     expect(isClean(STATUS)).toBe(false)
+  })
+})
+
+describe("untrackedFileCount", () => {
+  it("counts only the files git does not track", () => {
+    expect(untrackedFileCount(STATUS)).toBe(1)
   })
 })
 

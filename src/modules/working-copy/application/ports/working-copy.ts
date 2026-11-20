@@ -1,6 +1,8 @@
 import type { FileDiff } from "@/modules/history"
 import type { RepositoryPath } from "@/modules/repositories"
+import type { Result } from "@/shared/domain"
 
+import type { DiscardFailure } from "../../domain/discard"
 import type {
   FileChange,
   WorkingDiffRequest,
@@ -21,6 +23,12 @@ export interface WorkingCopy {
   /** Stages every change but the unmerged files. */
   stageAll(repository: RepositoryPath): Promise<void>
   unstageAll(repository: RepositoryPath): Promise<void>
+  /**
+   * Puts the index and the work tree back to HEAD and deletes the untracked
+   * files; ignored files stay. Refused while an operation is in progress or
+   * files are unmerged.
+   */
+  discardAll(repository: RepositoryPath): Promise<Result<void, DiscardFailure>>
   diff(
     repository: RepositoryPath,
     request: WorkingDiffRequest

@@ -1,11 +1,13 @@
 import type { FileDiff } from "@/modules/history"
 import type { RepositoryPath } from "@/modules/repositories"
 import { GatewayError } from "@/shared/application"
+import { fail, succeed, type Result } from "@/shared/domain"
 import type { MockClock } from "@/shared/infrastructure/mock/mock-clock"
 import type { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
 import type { MockWorkTree } from "@/shared/infrastructure/mock/mock-work-tree"
 
 import type { WorkingCopy } from "../../application/ports/working-copy"
+import type { DiscardFailure } from "../../domain/discard"
 import type {
   FileChange,
   WorkingCopyStatus,
@@ -57,6 +59,21 @@ export class MockWorkingCopy implements WorkingCopy {
   async unstageAll(repository: RepositoryPath): Promise<void> {
     await this.#clock.sleep(MOCK_LATENCY.write)
     this.#workTree(repository).unstageAll()
+  }
+
+  async discardAll(
+    repository: RepositoryPath
+  ): Promise<Result<void, DiscardFailure>> {
+    await this.#clock.sleep(MOCK_LATENCY.write)
+    const fictional = this.#world.repository(repository)
+    if (fictional.operation !== null) {
+      return fail({ kind: "operation-in-progress" })
+    }
+    if (fictional.workTree.conflicted.length > 0) {
+      return fail({ kind: "unmerged-files" })
+    }
+    fictional.workTree.discardAll()
+    return succeed(undefined)
   }
 
   /** A path with no change on that side has an empty diff, as with git. */

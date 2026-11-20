@@ -3,6 +3,7 @@ import {
   ListPlusIcon,
   ListMinusIcon,
   PencilLineIcon,
+  Trash2Icon,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -10,6 +11,7 @@ import { useSelectPinnedRow } from "@/modules/history"
 import { useActiveRepository } from "@/modules/repositories"
 import type { PaletteCommand, PaletteSection } from "@/shared/ui/module"
 
+import { isClean } from "../../domain/working-copy-status"
 import { useCommitActions } from "./use-commit-actions"
 import { useStagingActions } from "./use-staging-actions"
 import { WIP_ROW } from "./use-wip-row"
@@ -17,8 +19,8 @@ import { useWorkingCopyStatus } from "./use-working-copy"
 
 /**
  * The palette's working-copy entries, while a repository is open: show the
- * work in progress, write the commit's message, and stage or unstage
- * everything when there is something to move.
+ * work in progress, write the commit's message, stage or unstage
+ * everything when there is something to move, and discard every change.
  */
 export function useWorkingCopyPalette(): PaletteSection {
   const { t } = useTranslation("workingCopy")
@@ -65,6 +67,14 @@ export function useWorkingCopyPalette(): PaletteSection {
       label: t("palette.unstageAll"),
       icon: ListMinusIcon,
       run: staging.unstageAll,
+    })
+  }
+  if (status !== undefined && !isClean(status)) {
+    commands.push({
+      id: "working-copy:discard-all",
+      label: t("palette.discardAll"),
+      icon: Trash2Icon,
+      run: staging.requestDiscardAll,
     })
   }
   return { heading, commands }

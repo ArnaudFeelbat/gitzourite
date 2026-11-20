@@ -78,7 +78,7 @@ function diffDto(diff: MockFileDiff) {
 }
 
 /** Stands for src-tauri: an index in memory, as git would keep it. */
-function fakeRust(): void {
+function fakeRust(): MockWorkTree {
   const tree = new MockWorkTree({
     staged: [pending(ADDED), pending(RENAMED)],
     unstaged: [pending(MODIFIED), pending(UNTRACKED)],
@@ -115,6 +115,16 @@ function fakeRust(): void {
       case "unstage_all":
         tree.unstageAll()
         return null
+      case "discard_all_changes":
+        if (tree.conflicted.length > 0) {
+          return tauriRejection({
+            kind: "unmerged-files",
+            message: "unmerged files must be resolved first",
+            details: null,
+          })
+        }
+        tree.discardAll()
+        return null
       case "working_file_diff": {
         const side = commandArgument(commandArgument(args, "file"), "side")
         const change = tree.change(
@@ -129,6 +139,7 @@ function fakeRust(): void {
         return tauriRejection(`unknown command ${command}`)
     }
   })
+  return tree
 }
 
 afterEach(() => {
@@ -136,7 +147,7 @@ afterEach(() => {
 })
 
 describeWorkingCopyContract(() => {
-  fakeRust()
+  const tree = fakeRust()
   return {
     workingCopy: new TauriWorkingCopy(),
     repository: CANOPEE,
@@ -145,6 +156,9 @@ describeWorkingCopyContract(() => {
     added: ADDED,
     renamed: RENAMED,
     conflicted: CONFLICTED,
+    endConflicts: () => {
+      tree.clearConflicts()
+    },
   }
 })
 
@@ -185,6 +199,31 @@ describe("TauriWorkingCopy", () => {
         },
       },
     ])
+  })
+
+  it("names an operation in progress as a refusal, and throws other failures", async () => {
+    mockIPC(() =>
+      tauriRejection({
+        kind: "operation-in-progress",
+        message: "Merge is in progress",
+        details: null,
+        operation: "merge",
+      })
+    )
+    const workingCopy = new TauriWorkingCopy()
+
+    expect(await workingCopy.discardAll(CANOPEE)).toEqual({
+      ok: false,
+      error: { kind: "operation-in-progress" },
+    })
+
+    mockIPC(() =>
+      tauriRejection({ kind: "failed", message: "boom", details: "fatal: x" })
+    )
+    await expect(workingCopy.discardAll(CANOPEE)).rejects.toMatchObject({
+      name: "GatewayError",
+      kind: "failed",
+    })
   })
 
   it("throws invalid-response for a malformed payload", async () => {

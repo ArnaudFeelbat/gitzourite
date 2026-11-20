@@ -22,6 +22,8 @@ export interface WorkingCopyFixture {
   readonly renamed: FileChange
   /** An unmerged file's path. */
   readonly conflicted: string
+  /** Ends the operation in progress and its conflicts, as an abort does. */
+  readonly endConflicts: () => void
 }
 
 function paths(changes: readonly FileChange[]): readonly string[] {
@@ -129,6 +131,36 @@ export function describeWorkingCopyContract(
           oldPath: null,
         })
       ).rejects.toMatchObject({ name: "GatewayError", kind: "conflict" })
+    })
+
+    it("refuses to discard while files are unmerged", async () => {
+      const { workingCopy, repository, modified } = createFixture()
+
+      const outcome = await workingCopy.discardAll(repository)
+
+      expect(outcome.ok).toBe(false)
+      if (!outcome.ok) {
+        expect(["operation-in-progress", "unmerged-files"]).toContain(
+          outcome.error.kind
+        )
+      }
+      expect(paths((await workingCopy.status(repository)).unstaged)).toContain(
+        modified.path
+      )
+    })
+
+    it("discards every change, untracked files included", async () => {
+      const { workingCopy, repository, endConflicts } = createFixture()
+      endConflicts()
+
+      const outcome = await workingCopy.discardAll(repository)
+
+      expect(outcome.ok).toBe(true)
+      expect(await workingCopy.status(repository)).toEqual({
+        staged: [],
+        unstaged: [],
+        conflicted: [],
+      })
     })
 
     it("diffs a change on the side it is listed", async () => {

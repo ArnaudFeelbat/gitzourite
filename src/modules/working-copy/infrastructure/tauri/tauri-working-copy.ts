@@ -1,7 +1,14 @@
 import { fileDiffDto, fileDiffFromDto, type FileDiff } from "@/modules/history"
 import type { RepositoryPath } from "@/modules/repositories"
+import { fail, succeed, type Result } from "@/shared/domain"
+import {
+  gatewayErrorOf,
+  invokeCommand,
+  type CommandFailure,
+} from "@/shared/infrastructure/tauri-invoke"
 
 import type { WorkingCopy } from "../../application/ports/working-copy"
+import type { DiscardFailure } from "../../domain/discard"
 import type {
   FileChange,
   WorkingCopyStatus,
@@ -54,6 +61,19 @@ export class TauriWorkingCopy implements WorkingCopy {
     return askRust("unstage_all", { path: repository }, nothingDto, nothing)
   }
 
+  async discardAll(
+    repository: RepositoryPath
+  ): Promise<Result<void, DiscardFailure>> {
+    const outcome = await invokeCommand(
+      "discard_all_changes",
+      { path: repository },
+      nothingDto
+    )
+    return outcome.ok
+      ? succeed(undefined)
+      : fail(discardFailureOf(outcome.error))
+  }
+
   diff(
     repository: RepositoryPath,
     { path, oldPath, side }: WorkingDiffRequest
@@ -64,5 +84,16 @@ export class TauriWorkingCopy implements WorkingCopy {
       fileDiffDto,
       fileDiffFromDto
     )
+  }
+}
+
+/** The refusals a discard expects; any other failure is a GatewayError. */
+function discardFailureOf(failure: CommandFailure): DiscardFailure {
+  switch (failure.kind) {
+    case "operation-in-progress":
+    case "unmerged-files":
+      return { kind: failure.kind }
+    default:
+      throw gatewayErrorOf(failure)
   }
 }

@@ -7,6 +7,7 @@ pub mod cherry_picking;
 pub mod commit;
 pub mod committing;
 pub mod diff;
+pub mod discarding;
 pub mod error;
 pub mod history;
 pub mod integration;

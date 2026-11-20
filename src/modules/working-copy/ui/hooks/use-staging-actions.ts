@@ -8,6 +8,7 @@ export type StagingOperation =
   | { readonly kind: "unstage"; readonly path: string }
   | { readonly kind: "stage-all" }
   | { readonly kind: "unstage-all" }
+  | { readonly kind: "discard-all" }
 
 /**
  * The staging operations the panel and the palette share. One at a time
@@ -18,6 +19,8 @@ export interface StagingActions {
   readonly unstage: (change: FileChange) => void
   readonly stageAll: () => void
   readonly unstageAll: () => void
+  /** Asks to confirm discarding every change, which then runs. */
+  readonly requestDiscardAll: () => void
   readonly running: StagingOperation | null
 }
 

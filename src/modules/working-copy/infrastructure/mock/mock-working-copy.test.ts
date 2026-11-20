@@ -61,6 +61,10 @@ describeWorkingCopyContract(() => {
     added: { status: "added", path: "src/new.ts", oldPath: null },
     renamed: { status: "renamed", path: "src/b.ts", oldPath: "src/a.ts" },
     conflicted: "package.json",
+    endConflicts: () => {
+      world.repository(LANTERNE).setOperation(null)
+      workTree.clearConflicts()
+    },
   }
 })
 
