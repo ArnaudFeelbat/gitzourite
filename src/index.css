@@ -173,6 +173,16 @@
   html {
     @apply font-sans;
   }
+  /*
+   * The window is the app, not a page: it never scrolls, and a scroll that
+   * reaches the end of a panel does not carry on to bounce the whole window
+   * (macOS's elastic overscroll in the webview).
+   */
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
 }
 
 /*
