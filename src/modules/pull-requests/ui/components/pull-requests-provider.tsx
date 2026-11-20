@@ -10,7 +10,11 @@ import {
   AccountActionsContext,
   type AccountActions,
 } from "../hooks/use-account-actions"
-import { ListSectionContext } from "../hooks/use-list-focus"
+import {
+  ListExpansionContext,
+  ListSectionContext,
+  type ListExpansion,
+} from "../hooks/use-list-focus"
 import {
   MergeActionsContext,
   type MergeActions,
@@ -47,6 +51,12 @@ export function PullRequestsProvider({
 }) {
   const { t } = useTranslation("pullRequests")
   const section = useRef<HTMLElement>(null)
+  // Here rather than in the section, so the palette can open it.
+  const [listExpanded, setListExpanded] = useState(true)
+  const listExpansion: ListExpansion = {
+    expanded: listExpanded,
+    setExpanded: setListExpanded,
+  }
   const merge = useMergePullRequest()
   const reload = useReloadPullRequest()
   const [dialog, setDialog] = useState<{
@@ -84,62 +94,64 @@ export function PullRequestsProvider({
   const outcome = merge.data
   return (
     <ListSectionContext value={section}>
-      <AccountActionsContext value={account}>
-        <MergeActionsContext value={actions}>
-          {children}
-          <MergePullRequestDialog
-            open={dialog.open}
-            start={dialog.start}
-            opener={dialog.opener}
-            running={merge.isPending}
-            refusal={
-              outcome !== undefined && !outcome.ok ? outcome.error : null
-            }
-            failure={merge.error}
-            onClose={close}
-            onMerge={(request) => {
-              const { start } = dialog
-              // One merge at a time: a second would be refused as merged.
-              if (start === null || merge.isPending) {
-                return
+      <ListExpansionContext value={listExpansion}>
+        <AccountActionsContext value={account}>
+          <MergeActionsContext value={actions}>
+            {children}
+            <MergePullRequestDialog
+              open={dialog.open}
+              start={dialog.start}
+              opener={dialog.opener}
+              running={merge.isPending}
+              refusal={
+                outcome !== undefined && !outcome.ok ? outcome.error : null
               }
-              merge.mutate(
-                { target: start.target, request },
-                {
-                  onSuccess: (result, order) => {
-                    if (result.ok) {
-                      close()
-                      showMerged(result.value, order, t)
-                    }
-                  },
+              failure={merge.error}
+              onClose={close}
+              onMerge={(request) => {
+                const { start } = dialog
+                // One merge at a time: a second would be refused as merged.
+                if (start === null || merge.isPending) {
+                  return
                 }
-              )
-            }}
-            onReload={() => {
-              if (dialog.start !== null) {
-                void reload(dialog.start.target)
-              }
-              close()
-            }}
-          />
-          <ConnectGitHubDialog
-            open={connecting.open}
-            opener={connecting.opener}
-            fallback={section}
-            onClose={() => {
-              setConnecting((current) => ({ ...current, open: false }))
-            }}
-          />
-          <ForgetTokenDialog
-            open={forgetting.open}
-            opener={forgetting.opener}
-            fallback={section}
-            onClose={() => {
-              setForgetting((current) => ({ ...current, open: false }))
-            }}
-          />
-        </MergeActionsContext>
-      </AccountActionsContext>
+                merge.mutate(
+                  { target: start.target, request },
+                  {
+                    onSuccess: (result, order) => {
+                      if (result.ok) {
+                        close()
+                        showMerged(result.value, order, t)
+                      }
+                    },
+                  }
+                )
+              }}
+              onReload={() => {
+                if (dialog.start !== null) {
+                  void reload(dialog.start.target)
+                }
+                close()
+              }}
+            />
+            <ConnectGitHubDialog
+              open={connecting.open}
+              opener={connecting.opener}
+              fallback={section}
+              onClose={() => {
+                setConnecting((current) => ({ ...current, open: false }))
+              }}
+            />
+            <ForgetTokenDialog
+              open={forgetting.open}
+              opener={forgetting.opener}
+              fallback={section}
+              onClose={() => {
+                setForgetting((current) => ({ ...current, open: false }))
+              }}
+            />
+          </MergeActionsContext>
+        </AccountActionsContext>
+      </ListExpansionContext>
     </ListSectionContext>
   )
 }

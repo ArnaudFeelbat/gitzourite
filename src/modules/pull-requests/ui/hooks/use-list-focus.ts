@@ -16,6 +16,27 @@ export function useListSection(): RefObject<HTMLElement | null> {
 }
 
 /**
+ * Whether the section shows its body or only its heading. Held by the
+ * provider, so the palette can open a folded section before focusing it.
+ */
+export interface ListExpansion {
+  readonly expanded: boolean
+  readonly setExpanded: (expanded: boolean) => void
+}
+
+export const ListExpansionContext = createContext<ListExpansion | null>(null)
+
+export function useListExpansion(): ListExpansion {
+  const expansion = useContext(ListExpansionContext)
+  if (expansion === null) {
+    throw new Error(
+      "useListExpansion must be used inside <PullRequestsProvider>"
+    )
+  }
+  return expansion
+}
+
+/**
  * Hands the section the keyboard: the pull request the list's Tab stops
  * on, or the section itself when it lists none.
  */

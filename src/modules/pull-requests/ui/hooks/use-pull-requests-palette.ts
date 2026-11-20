@@ -15,7 +15,11 @@ import type { PaletteCommand, PaletteSection } from "@/shared/ui/module"
 import { canMerge } from "../../domain/pull-request"
 import { useAccountActions } from "./use-account-actions"
 import { useGitHubAccountOf } from "./use-github-account"
-import { focusListSection, useListSection } from "./use-list-focus"
+import {
+  focusListSection,
+  useListExpansion,
+  useListSection,
+} from "./use-list-focus"
 import { useMergeActions } from "./use-merge-actions"
 import { useOpenPullRequest } from "./use-open-pull-request"
 import { usePullRequestListing } from "./use-pull-request-listing"
@@ -37,6 +41,7 @@ export function usePullRequestsPalette(): PaletteSection {
   const { listing } = usePullRequestListing(repository?.path ?? null)
   const invalidate = useInvalidatePullRequests()
   const section = useListSection()
+  const { setExpanded } = useListExpansion()
   const { openPullRequest } = useOpenPullRequest()
   const shown = usePullRequestShown(repository)
   const target = shown.kind === "shown" ? shown.target : null
@@ -55,6 +60,8 @@ export function usePullRequestsPalette(): PaletteSection {
       label: t("palette.focus"),
       icon: ListIcon,
       run: () => {
+        // A collapsed section opens, so the list is there to take focus.
+        setExpanded(true)
         // The palette gives focus back to where it was as it closes; the
         // section takes it once the dialog is gone.
         requestAnimationFrame(() => {

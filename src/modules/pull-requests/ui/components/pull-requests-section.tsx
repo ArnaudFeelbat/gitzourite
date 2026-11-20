@@ -1,3 +1,4 @@
+import { ChevronRightIcon, GitPullRequestIcon } from "lucide-react"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -5,14 +6,20 @@ import { useActiveRepository, type Repository } from "@/modules/repositories"
 import type { GatewayError } from "@/shared/application"
 import { assertNever } from "@/shared/domain"
 import { Button } from "@/shared/ui/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/ui/components/ui/collapsible"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
+import { cn } from "@/shared/ui/lib/utils"
 
 import type { TokenSource } from "../../domain/credentials"
 import { useGitHubErrorText } from "../hooks/github-error-text"
 import { useAccountActions } from "../hooks/use-account-actions"
 import { useGitHubAccountOf } from "../hooks/use-github-account"
-import { useListSection } from "../hooks/use-list-focus"
+import { useListExpansion, useListSection } from "../hooks/use-list-focus"
 import { useOpenPullRequest } from "../hooks/use-open-pull-request"
 import { usePullRequestListing } from "../hooks/use-pull-request-listing"
 import { CommandLine, GH_LOGOUT } from "./command-line"
@@ -24,33 +31,84 @@ const SKELETON_ROWS = 3
 /**
  * The sidebar's open pull requests, below the branches, or why there are
  * none to show: no `origin`, one not on GitHub, no token, or GitHub
- * failing; and, once signed in, through what.
+ * failing; and, once signed in, through what. Its heading folds it away,
+ * as the branches' LOCAL and REMOTE rows do.
  */
 export function PullRequestsSection() {
-  const { t } = useTranslation("pullRequests")
   const repository = useActiveRepository()
   const section = useListSection()
+  const { expanded, setExpanded } = useListExpansion()
   const headingId = useId()
   const account = useGitHubAccountOf(repository?.path ?? null)
 
   return (
-    <section
-      ref={section}
-      aria-labelledby={headingId}
-      // Focusable, so the palette can bring the keyboard here even when
-      // nothing is listed.
-      tabIndex={-1}
-      className="flex flex-col gap-2 outline-none"
+    <Collapsible
+      open={expanded}
+      onOpenChange={setExpanded}
+      render={
+        <section
+          ref={section}
+          aria-labelledby={headingId}
+          // Focusable, so the palette can bring the keyboard here even when
+          // nothing is listed.
+          tabIndex={-1}
+          className="flex flex-col gap-2 outline-none"
+        />
+      }
     >
-      <h2
-        id={headingId}
-        className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-      >
-        {t("section.label")}
+      <h2 id={headingId} className="px-1">
+        <SectionTrigger expanded={expanded} repository={repository} />
       </h2>
-      {repository !== null && <SectionBody repository={repository} />}
-      {account?.kind === "signed-in" && <AccountLine source={account.source} />}
-    </section>
+      <CollapsibleContent className="flex flex-col gap-2">
+        {repository !== null && <SectionBody repository={repository} />}
+        {account?.kind === "signed-in" && (
+          <AccountLine source={account.source} />
+        )}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+interface SectionTriggerProps {
+  readonly expanded: boolean
+  readonly repository: Repository | null
+}
+
+/**
+ * The heading's row, styled as the branches' section rows, with how many
+ * pull requests are open once they are listed.
+ */
+function SectionTrigger({ expanded, repository }: SectionTriggerProps) {
+  const { t, i18n } = useTranslation("pullRequests")
+  const { listing } = usePullRequestListing(repository?.path ?? null)
+  return (
+    <CollapsibleTrigger className="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-md pr-2 pl-3 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50">
+      <ChevronRightIcon
+        aria-hidden
+        className={cn(
+          "size-3.5 shrink-0 text-muted-foreground transition-transform",
+          expanded && "rotate-90"
+        )}
+      />
+      <GitPullRequestIcon
+        aria-hidden
+        className="size-3.5 shrink-0 text-muted-foreground"
+      />
+      <span className="truncate text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {t("section.label")}
+      </span>
+      {listing.kind === "listed" && listing.pullRequests.length > 0 && (
+        // The list says how many it holds to a screen reader.
+        <span
+          aria-hidden
+          className="ml-auto text-xs text-muted-foreground tabular-nums"
+        >
+          {new Intl.NumberFormat(i18n.language).format(
+            listing.pullRequests.length
+          )}
+        </span>
+      )}
+    </CollapsibleTrigger>
   )
 }
 

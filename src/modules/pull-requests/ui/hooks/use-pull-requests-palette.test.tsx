@@ -67,6 +67,28 @@ describe("usePullRequestsPalette", () => {
     })
   })
 
+  it("opens the folded list before bringing the keyboard to it", async () => {
+    renderWithPullRequests(gitzourite)
+    await screen.findByRole("list", { name: "Pull requests ouvertes" })
+    const heading = screen.getByRole("button", { name: "Pull requests" })
+    await userEvent.click(heading)
+    expect(heading).toHaveAttribute("aria-expanded", "false")
+    const palette = await openPalette()
+
+    await userEvent.click(
+      within(palette).getByRole("option", { name: "Aller aux pull requests" })
+    )
+
+    expect(heading).toHaveAttribute("aria-expanded", "true")
+    const list = await screen.findByRole("list", {
+      name: "Pull requests ouvertes",
+    })
+    const [first] = within(list).getAllByRole("button")
+    await vi.waitFor(() => {
+      expect(first).toHaveFocus()
+    })
+  })
+
   it("brings the keyboard to the section when nothing is listed", async () => {
     renderWithPullRequests(brouillon)
     await screen.findByText(/Pas de remote origin/)

@@ -195,4 +195,56 @@ describe("PullRequestsSection", () => {
     ).toBeInTheDocument()
     expect(rows[1]).toHaveAttribute("aria-current", "true")
   })
+
+  it("folds the list away from its heading, and opens it again", async () => {
+    renderWithPullRequests(gitzourite)
+    await list()
+    const heading = within(await section()).getByRole("button", {
+      name: "Pull requests",
+    })
+    expect(heading).toHaveAttribute("aria-expanded", "true")
+
+    await userEvent.click(heading)
+
+    expect(heading).toHaveAttribute("aria-expanded", "false")
+    expect(
+      screen.queryByRole("list", { name: "Pull requests ouvertes" })
+    ).not.toBeInTheDocument()
+    expect(await section()).toBeInTheDocument()
+
+    await userEvent.click(heading)
+
+    expect(heading).toHaveAttribute("aria-expanded", "true")
+    expect(await list()).toBeInTheDocument()
+  })
+
+  it("folds and opens from the keyboard", async () => {
+    renderWithPullRequests(gitzourite)
+    await list()
+    const heading = within(await section()).getByRole("button", {
+      name: "Pull requests",
+    })
+    heading.focus()
+
+    await userEvent.keyboard("{Enter}")
+    expect(heading).toHaveAttribute("aria-expanded", "false")
+    expect(
+      screen.queryByRole("list", { name: "Pull requests ouvertes" })
+    ).not.toBeInTheDocument()
+
+    await userEvent.keyboard(" ")
+    expect(heading).toHaveAttribute("aria-expanded", "true")
+    expect(await list()).toBeInTheDocument()
+  })
+
+  it("hides why nothing is listed too while folded", async () => {
+    renderWithPullRequests(brouillon)
+    await screen.findByText("Pas de remote origin.")
+
+    await userEvent.click(
+      within(await section()).getByRole("button", { name: "Pull requests" })
+    )
+
+    expect(screen.queryByText("Pas de remote origin.")).not.toBeInTheDocument()
+  })
 })
