@@ -7,14 +7,18 @@ import {
 
 import type { CommitHistory } from "./application/ports/commit-history"
 import type { CommitInspector } from "./application/ports/commit-inspector"
+import type { GraphPreferences } from "./application/ports/graph-preferences"
 import { MockCommitHistory } from "./infrastructure/mock/mock-commit-history"
 import { MockCommitInspector } from "./infrastructure/mock/mock-commit-inspector"
+import { MockGraphPreferences } from "./infrastructure/mock/mock-graph-preferences"
 import { TauriCommitHistory } from "./infrastructure/tauri/tauri-commit-history"
 import { TauriCommitInspector } from "./infrastructure/tauri/tauri-commit-inspector"
+import { TauriGraphPreferences } from "./infrastructure/tauri/tauri-graph-preferences"
 
 export interface HistoryServices {
   readonly history: CommitHistory
   readonly inspector: CommitInspector
+  readonly preferences: GraphPreferences
 }
 
 export type HistoryOverrides = Partial<HistoryServices>
@@ -38,11 +42,13 @@ function createAdapters(
       return {
         history: new TauriCommitHistory(),
         inspector: new TauriCommitInspector(),
+        preferences: new TauriGraphPreferences(),
       }
     case "mock":
       return {
         history: new MockCommitHistory(world, clock),
         inspector: new MockCommitInspector(world, clock),
+        preferences: new MockGraphPreferences(),
       }
     default:
       return assertNever(dataSource)

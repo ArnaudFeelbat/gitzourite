@@ -116,3 +116,17 @@ export const fileDiffDto = z.discriminatedUnion("kind", [
 ])
 
 export type FileDiffDto = z.infer<typeof fileDiffDto>
+
+/**
+ * The graph's width as the preferences file keeps it. Versioned, so a later
+ * shape can tell an old file from a corrupt one. Zod numbers are finite.
+ */
+export const graphWidthDto = z.object({
+  version: z.literal(1),
+  width: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("auto") }),
+    z.object({ kind: z.literal("set"), pixels: z.number().positive() }),
+  ]),
+})
+
+export type GraphWidthDto = z.infer<typeof graphWidthDto>

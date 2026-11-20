@@ -1,6 +1,7 @@
 import type { HistoryOverrides } from "@/modules/history/composition"
 import { MockCommitHistory } from "@/modules/history/infrastructure/mock/mock-commit-history"
 import { MockCommitInspector } from "@/modules/history/infrastructure/mock/mock-commit-inspector"
+import { MockGraphPreferences } from "@/modules/history/infrastructure/mock/mock-graph-preferences"
 import {
   historyOf,
   type MockHistory,
@@ -20,6 +21,7 @@ export function instantHistory({
   return {
     history: new MockCommitHistory(world, clock),
     inspector: new MockCommitInspector(world, clock),
+    preferences: new MockGraphPreferences(),
   }
 }
 

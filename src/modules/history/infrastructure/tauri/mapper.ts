@@ -8,12 +8,14 @@ import {
 } from "../../domain/commit"
 import type { CommitDetail } from "../../domain/commit-detail"
 import type { FileDiff } from "../../domain/file-diff"
+import type { GraphWidth } from "../../domain/graph-width"
 import type { HistoryPage } from "../../domain/history-query"
 import type { HistoryHead, RepositoryRefs } from "../../domain/refs"
 import type {
   CommitDetailDto,
   CommitSummaryDto,
   FileDiffDto,
+  GraphWidthDto,
   HistoryPageDto,
   RepositoryRefsDto,
   SignatureDto,
@@ -95,5 +97,28 @@ export function fileDiffFromDto(dto: FileDiffDto): FileDiff {
     kind: "text",
     truncated: dto.truncated,
     hunks: dto.hunks.map(({ header, lines }) => ({ header, lines })),
+  }
+}
+
+/** The kept width of the graph's column. */
+export function graphWidthFromDto({ width }: GraphWidthDto): GraphWidth {
+  switch (width.kind) {
+    case "auto":
+      return { kind: "auto" }
+    case "set":
+      return { kind: "set", pixels: width.pixels }
+    default:
+      return assertNever(width)
+  }
+}
+
+export function graphWidthToDto(width: GraphWidth): GraphWidthDto {
+  switch (width.kind) {
+    case "auto":
+      return { version: 1, width: { kind: "auto" } }
+    case "set":
+      return { version: 1, width: { kind: "set", pixels: width.pixels } }
+    default:
+      return assertNever(width)
   }
 }
