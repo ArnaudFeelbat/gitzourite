@@ -46,6 +46,7 @@ import {
   type OnRepository,
 } from "../hooks/use-dialog-request"
 import { checkoutFailureText } from "./checkout-failure-text"
+import { showCheckedOut } from "./checkout-outcome"
 import { CreateBranchDialog } from "./create-branch-dialog"
 import { DeleteBranchDialogs } from "./delete-branch-dialogs"
 import { DeleteRemoteBranchDialog } from "./delete-remote-branch-dialog"
@@ -98,15 +99,7 @@ export function BranchesProvider({
         )
         return
       }
-      const { branch, created } = outcome.value
-      toast.success(
-        created && target.kind === "remote"
-          ? t("checkout.created", {
-              branch,
-              upstream: remoteBranchLabel(target),
-            })
-          : t("checkout.done", { branch })
-      )
+      showCheckedOut(outcome.value, target, t)
       await reload()
     },
     onError: toastGatewayError,

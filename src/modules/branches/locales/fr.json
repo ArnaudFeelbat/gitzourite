@@ -44,6 +44,11 @@
   "checkout": {
     "done": "{{branch}} checkoutée.",
     "created": "{{branch}} créée depuis {{upstream}} et checkoutée.",
+    "fastForwarded_one": "{{branch}} mise à jour depuis {{upstream}} : {{count}} commit récupéré.",
+    "fastForwarded_other": "{{branch}} mise à jour depuis {{upstream}} : {{count}} commits récupérés.",
+    "diverged": "{{branch}} checkoutée, mais elle a divergé de {{upstream}} ({{ahead}} en avance, {{behind}} en retard) : seul un pull peut les réunir.",
+    "fastForwardRefused": "{{branch}} checkoutée, mais le fast-forward depuis {{upstream}} a été refusé : commitez d’abord vos modifications locales.",
+    "pull": "Pull",
     "wouldOverwrite": "Vos modifications locales seraient écrasées : commitez-les d’abord.",
     "branchExists": "{{name}} existe déjà et suit autre chose.",
     "detached": "HEAD détachée sur {{sha}}.",

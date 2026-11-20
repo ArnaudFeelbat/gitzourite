@@ -6,6 +6,7 @@ import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mo
 import { GatewayError } from "@/shared/application"
 import type { MockEnvironment } from "@/shared/infrastructure/mock/mock-environment"
 import { giveElementsASize } from "@/test/history"
+import { openBranches } from "@/test/integration"
 import { instantMocks, renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
 
@@ -104,6 +105,99 @@ describe("BranchesSection", () => {
     ).toBeInTheDocument()
   })
 
+  it("fast-forwards the branch tracking a remote branch it is behind, on double click", async () => {
+    const mocks = instantMocks()
+    const { behind } = openBranches(mocks.world.repository(gitzourite.path))
+    renderGitzourite(mocks)
+    expect(
+      await branchItem(new RegExp(`^${behind}, 2 commits à tirer$`))
+    ).toBeInTheDocument()
+
+    await userEvent.dblClick(await branchItem(new RegExp(`^origin/${behind}$`)))
+
+    expect(
+      await screen.findByText(
+        `${behind} mise à jour depuis origin/${behind} : 2 commits récupérés.`
+      )
+    ).toBeInTheDocument()
+    expect(
+      await branchItem(new RegExp(`^${behind}, branche courante$`))
+    ).toBeInTheDocument()
+  })
+
+  it("checks out a diverged branch as it is, and pulls it from the toast", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(gitzourite.path)
+    const { ahead } = openBranches(repository)
+    // What others pushed is fetched: the two now diverge.
+    const pushed = repository.remoteServerBranch("origin", ahead)
+    if (pushed === undefined) throw new Error("fixture")
+    repository.setRemoteBranch(pushed)
+    renderGitzourite(mocks)
+
+    await userEvent.dblClick(await branchItem(new RegExp(`^origin/${ahead}$`)))
+
+    const message = await screen.findByText(
+      `${ahead} checkoutée, mais elle a divergé de origin/${ahead} (1 en avance, 1 en retard) : seul un pull peut les réunir.`
+    )
+    expect(
+      await branchItem(new RegExp(`^${ahead}, branche courante`))
+    ).toBeInTheDocument()
+    const toast = message.closest("li")
+    if (!(toast instanceof HTMLElement)) throw new Error("no toast")
+    const pull = within(toast).getByRole("button", { name: "Pull" })
+    await waitFor(() => {
+      expect(pull).toBeEnabled()
+    })
+    await userEvent.click(pull)
+
+    expect(
+      await screen.findByText(`${ahead} mise à jour depuis origin/${ahead}.`)
+    ).toBeInTheDocument()
+    expect(
+      await branchItem(
+        new RegExp(`^${ahead}, branche courante, 2 commits à pousser$`)
+      )
+    ).toBeInTheDocument()
+  })
+
+  it("keeps the checkout when the fast-forward would overwrite local changes", async () => {
+    const mocks = instantMocks()
+    const repository = mocks.world.repository(gitzourite.path)
+    const { behind } = openBranches(repository)
+    const local = repository.localBranch(behind)
+    const remote = repository.remoteBranch("origin", behind)
+    const [incoming] = repository.onlyIn(remote?.tip ?? "", local?.tip ?? null)
+    const file = incoming?.files[0]
+    if (file === undefined) throw new Error("fixture")
+    repository.workTree.write({
+      status: "modified",
+      path: file.path,
+      oldPath: null,
+      diff: { kind: "binary" },
+    })
+    renderGitzourite(mocks)
+
+    await userEvent.dblClick(await branchItem(new RegExp(`^origin/${behind}$`)))
+
+    const message = await screen.findByText(
+      `${behind} checkoutée, mais le fast-forward depuis origin/${behind} a été refusé : commitez d’abord vos modifications locales.`
+    )
+    const toast = message.closest("li")
+    if (!(toast instanceof HTMLElement)) throw new Error("no toast")
+    await userEvent.click(
+      within(toast).getByRole("button", { name: "Détails" })
+    )
+    expect(
+      await within(toast).findByText(/would be overwritten by merge/)
+    ).toBeInTheDocument()
+    expect(
+      await branchItem(
+        new RegExp(`^${behind}, branche courante, 2 commits à tirer$`)
+      )
+    ).toBeInTheDocument()
+  })
+
   it("says why a checkout would lose local changes, with git's words", async () => {
     const mocks = instantMocks()
     const repository = mocks.world.repository(gitzourite.path)
@@ -113,12 +207,17 @@ describe("BranchesSection", () => {
 
     await userEvent.dblClick(await branchItem(/^feat\/conflit$/))
 
+    const message = await screen.findByText(
+      /vos modifications locales seraient écrasées/i
+    )
+    // Toasts of earlier tests may still be listed: this one's details.
+    const toast = message.closest("li")
+    if (!(toast instanceof HTMLElement)) throw new Error("no toast")
+    await userEvent.click(
+      within(toast).getByRole("button", { name: "Détails" })
+    )
     expect(
-      await screen.findByText(/vos modifications locales seraient écrasées/i)
-    ).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Détails" }))
-    expect(
-      await screen.findByText(/would be overwritten by checkout/)
+      await within(toast).findByText(/would be overwritten by checkout/)
     ).toBeInTheDocument()
   })
 

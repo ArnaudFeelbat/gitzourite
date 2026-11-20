@@ -11,6 +11,10 @@ import {
 } from "@/modules/repositories"
 import { WIP_ROW } from "@/modules/working-copy"
 import { assertNever } from "@/shared/domain"
+import {
+  CurrentBranchPullContext,
+  type CurrentBranchPull,
+} from "@/shared/ui/hooks/use-current-branch-pull"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 
 import {
@@ -258,9 +262,23 @@ export function IntegrationProvider({
     resolving: resolution.resolving,
   }
 
+  // The toolbar's Pull, for other modules' views.
+  const currentBranchPull: CurrentBranchPull | null =
+    current.kind === "ready"
+      ? {
+          branch: current.target.into,
+          pull: () => {
+            actions.pull(pullMode)
+          },
+          running: pull.isPending,
+        }
+      : null
+
   return (
     <IntegrationActionsContext value={actions}>
-      {children}
+      <CurrentBranchPullContext value={currentBranchPull}>
+        {children}
+      </CurrentBranchPullContext>
       <MergeDialog dialog={merging} />
       <PullIntoDialog
         dialog={pullingInto}

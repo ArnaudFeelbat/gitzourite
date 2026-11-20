@@ -4,7 +4,6 @@ import type { ReactNode } from "react"
 import type { Container } from "@/composition/container"
 import { ContainerProvider } from "@/composition/container-provider"
 import { ThemeProvider } from "@/shared/ui/components/theme-provider"
-import { Toaster } from "@/shared/ui/components/ui/sonner"
 import { TooltipProvider } from "@/shared/ui/components/ui/tooltip"
 
 interface AppProvidersProps {
@@ -23,10 +22,7 @@ export function AppProviders({
     <ThemeProvider>
       <ContainerProvider container={container}>
         <QueryClientProvider client={queryClient}>
-          <TooltipProvider>
-            {children}
-            <Toaster />
-          </TooltipProvider>
+          <TooltipProvider>{children}</TooltipProvider>
         </QueryClientProvider>
       </ContainerProvider>
     </ThemeProvider>

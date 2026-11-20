@@ -4,6 +4,7 @@ import {
   RouteNotFound,
   StandaloneRouteError,
 } from "@/shared/ui/components/route-error"
+import { Toaster } from "@/shared/ui/components/ui/sonner"
 
 import { AppLayout } from "./app-layout"
 import { BranchMenuActionsProvider } from "./branch-menu-actions-provider"
@@ -31,6 +32,10 @@ export function createAppRoutes(): RouteObject[] {
                 <CommitMenuActionsProvider>
                   <WorkInProgressSectionsProvider>
                     <AppLayout />
+                    {/* Inside every module's provider: a toast's action
+                        is rendered here, and may reach any module's
+                        context through shared/. */}
+                    <Toaster />
                   </WorkInProgressSectionsProvider>
                 </CommitMenuActionsProvider>
               </BranchMenuActionsProvider>
