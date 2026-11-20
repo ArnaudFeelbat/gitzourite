@@ -9,6 +9,7 @@ The folder layout and the coding rules follow Feelbat's `canopee-client`, adapte
 - History: graph of every ref (local branches, remote branches, tags), paged, filterable; commit detail (message, author, parents, changed files) and a unified diff per file.
 - Repositories: open a local folder, clone from a URL, recent repositories, several repositories open as tabs.
 - Branches: checkout, create, delete (confirmed), fetch, push. A branch with no upstream is pushed with `--set-upstream origin <branch>`. A rejected push may be retried with `--force-with-lease` only after an explicit confirmation naming the branch, and never on `main` or `master`.
+- Automatic fetch: every 60 s, the repository of the active tab is fetched silently (all remotes, with prune), only while the window is visible, never while another fetch runs nor without a remote. A failure says nothing and is not retried sooner; a success reads the branches and the graph again. The toolbar's Fetch shows it running.
 - Working copy: status, stage/unstage per file, stage all, commit (summary + description), amend the last commit. The state is re-read after each operation, when the window regains focus, on Refresh, and by a debounced file-system watcher on the working tree and `.git/`.
 - Integration:
   - Merge a branch into the current one through one dialog: merge commit (`--no-ff`), squash (message editable), or fast-forward (offered only when possible).
@@ -17,7 +18,7 @@ The folder layout and the coding rules follow Feelbat's `canopee-client`, adapte
   - Conflicts: detect the conflicted state, list the conflicted files, open them in the external editor, mark resolved, Continue or Abort. No built-in merge editor in V1.
 - Pull requests (GitHub only in V1): the repository is derived from the `origin` remote. List open PRs in the sidebar; a PR's detail shows title, author, source and target branches, description (markdown), CI checks, review status, mergeability, commits and changed files (with the same diff viewer). Read only: comments and reviews are V2. Merge a PR as a merge commit or a squash (methods the GitHub repository disables are greyed out), with an editable message pre-filled from the title and number, and an opt-in "delete the remote branch" checkbox, unchecked by default.
 
-Out of V1: GitLab, stash, tags management, undo/redo, hunk or line staging, PR comments and reviews, automatic periodic fetch, Windows and Linux builds (nothing macOS-only is written, but only macOS is built and checked).
+Out of V1: GitLab, stash, tags management, undo/redo, hunk or line staging, PR comments and reviews, Windows and Linux builds (nothing macOS-only is written, but only macOS is built and checked).
 
 ## Workflow
 
