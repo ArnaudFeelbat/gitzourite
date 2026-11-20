@@ -23,7 +23,7 @@ Out of V1: GitLab, stash, tags management, undo/redo, hunk or line staging, PR c
 ## Workflow
 
 - No tickets for this project. Work is split into one branch per feature (`chore/scaffold`, `feat/history`, …), merged locally into `main`. Each step that stands alone lands as its own commit.
-- There is no remote yet. Never push unless the user asks.
+- The remote is `origin` (GitHub, `TrigoPI/gitzourite`); `main` tracks `origin/main`. Feature branches stay local and are merged into `main`. Never push unless the user asks.
 - Large steps are written by sub-agents, one step at a time, and verified by the main session with the Completion Gate below.
 
 ## Toolchain
