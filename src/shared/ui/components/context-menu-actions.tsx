@@ -9,6 +9,11 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/shared/ui/components/ui/context-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/ui/components/ui/tooltip"
 import { assertNever } from "@/shared/domain"
 
 import type {
@@ -21,8 +26,8 @@ import type {
 /**
  * Other modules' entries at the end of a context menu, after a separator
  * unless they are the whole menu; nothing when there are none. A disabled
- * entry shows why beneath its label, and a screen reader hears it as the
- * entry's description. A submenu opens with the right arrow, Enter or a
+ * entry shows why in a tooltip, and a screen reader hears it as the entry's
+ * description. A submenu opens with the right arrow, Enter or a
  * hover, and closes with the left arrow or Escape. A group is set apart by
  * separators, under its heading if it has one.
  */
@@ -103,16 +108,17 @@ function ContextMenuAction({ action }: { readonly action: MenuAction }) {
   const reasonId = useId()
   const { label, icon: Icon, disabledReason, run } = action
   return (
-    <ContextMenuItem
-      disabled={disabledReason !== null}
-      aria-label={label}
-      aria-describedby={disabledReason === null ? undefined : reasonId}
-      className="items-start"
-      onClick={run}
-    >
-      <Icon className="mt-0.5" />
-      <EntryText label={label} reason={disabledReason} reasonId={reasonId} />
-    </ContextMenuItem>
+    <ReasonTooltip reason={disabledReason}>
+      <ContextMenuItem
+        disabled={disabledReason !== null}
+        aria-label={label}
+        aria-describedby={disabledReason === null ? undefined : reasonId}
+        onClick={run}
+      >
+        <Icon />
+        <EntryText label={label} reason={disabledReason} reasonId={reasonId} />
+      </ContextMenuItem>
+    </ReasonTooltip>
   )
 }
 
@@ -122,15 +128,21 @@ function ContextMenuSubmenu({ submenu }: { readonly submenu: MenuSubmenu }) {
   const disabled = disabledReason !== null
   return (
     <ContextMenuSub disabled={disabled}>
-      <ContextMenuSubTrigger
-        disabled={disabled}
-        aria-label={label}
-        aria-describedby={disabled ? reasonId : undefined}
-        className="items-start data-disabled:pointer-events-none data-disabled:opacity-50"
-      >
-        <Icon className="mt-0.5" />
-        <EntryText label={label} reason={disabledReason} reasonId={reasonId} />
-      </ContextMenuSubTrigger>
+      <ReasonTooltip reason={disabledReason}>
+        <ContextMenuSubTrigger
+          disabled={disabled}
+          aria-label={label}
+          aria-describedby={disabled ? reasonId : undefined}
+          className="data-disabled:pointer-events-none data-disabled:opacity-50"
+        >
+          <Icon />
+          <EntryText
+            label={label}
+            reason={disabledReason}
+            reasonId={reasonId}
+          />
+        </ContextMenuSubTrigger>
+      </ReasonTooltip>
       <ContextMenuSubContent aria-label={label} className="min-w-52">
         <ContextMenuEntries entries={entries} />
       </ContextMenuSubContent>
@@ -138,7 +150,29 @@ function ContextMenuSubmenu({ submenu }: { readonly submenu: MenuSubmenu }) {
   )
 }
 
-/** An entry's label, and beneath it why it is disabled, if it is. */
+/**
+ * Why an entry is disabled, in a tooltip on hover. A disabled entry ignores
+ * the pointer, so the tooltip hangs on a wrapper the pointer still reaches.
+ */
+function ReasonTooltip({
+  reason,
+  children,
+}: {
+  readonly reason: string | null
+  readonly children: ReactNode
+}): ReactNode {
+  if (reason === null) {
+    return children
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<div />}>{children}</TooltipTrigger>
+      <TooltipContent side="right">{reason}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** An entry's label, and why it is disabled for a screen reader, if it is. */
 function EntryText({
   label,
   reason,
@@ -149,13 +183,10 @@ function EntryText({
   readonly reasonId: string
 }): ReactNode {
   return (
-    <span className="flex min-w-0 flex-col">
-      <span>{label}</span>
+    <span className="min-w-0">
+      {label}
       {reason !== null && (
-        <span
-          id={reasonId}
-          className="max-w-72 text-xs whitespace-normal text-muted-foreground"
-        >
+        <span id={reasonId} className="sr-only">
           {reason}
         </span>
       )}
