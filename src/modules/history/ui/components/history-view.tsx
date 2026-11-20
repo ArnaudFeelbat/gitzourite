@@ -145,9 +145,6 @@ function HistoryBody({
           <EmptyTitle>
             <h2>{t("graph.noMatchesTitle")}</h2>
           </EmptyTitle>
-          <EmptyDescription>
-            {t("graph.noMatchesDescription", { text: query.text.trim() })}
-          </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button
@@ -169,7 +166,6 @@ function HistoryBody({
           <EmptyTitle>
             <h2>{t("graph.noCommitsTitle")}</h2>
           </EmptyTitle>
-          <EmptyDescription>{t("graph.noCommitsDescription")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button

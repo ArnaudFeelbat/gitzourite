@@ -97,10 +97,8 @@ describe("ConflictsSection", () => {
       section.compareDocumentPosition(unmerged) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
-    // The working copy's own list points to it.
-    expect(unmerged).toHaveTextContent(
-      "Résolvez-les dans votre éditeur, puis marquez-les résolus dans la section Résoudre les conflits ci-dessus."
-    )
+    // The working copy's own list sends them to the editor.
+    expect(unmerged).toHaveTextContent("À résoudre dans votre éditeur.")
   })
 
   it("marks each file resolved, then continues the cherry-pick into a commit", async () => {
@@ -117,9 +115,7 @@ describe("ConflictsSection", () => {
     await waitFor(() => {
       expect(resume).not.toHaveAttribute("aria-disabled", "true")
     })
-    expect(section).toHaveTextContent(
-      "Aucun fichier en conflit : continuez le cherry-pick."
-    )
+    expect(section).toHaveTextContent("Plus de conflit : continuez.")
     await userEvent.click(resume)
 
     expect(
@@ -227,9 +223,7 @@ describe("ConflictsSection", () => {
     )
 
     expect(
-      await screen.findByText(
-        "package.json n’a pas pu être ouvert dans l’éditeur."
-      )
+      await screen.findByText("Impossible d’ouvrir package.json.")
     ).toBeInTheDocument()
   })
 
@@ -295,7 +289,7 @@ describe("ConflictsSection", () => {
     }
     renderWithRepository(lanterne, mocks)
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Aucun fichier en conflit"
+      "Plus de conflit"
     )
 
     await userEvent.keyboard("{Control>}k{/Control}")

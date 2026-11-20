@@ -1,35 +1,35 @@
 {
   "gatewayError": {
-    "unavailable": "GitZourite is not answering right now. Try again in a moment.",
-    "notFound": "What you are looking for no longer exists.",
-    "conflict": "The repository's state prevents this operation for now.",
-    "rejected": "The operation was refused.",
-    "unauthorized": "Your credentials are missing or were refused.",
-    "rateLimited": "GitHub is limiting requests. Try again in a few minutes.",
-    "invalidResponse": "An unreadable answer arrived. Report it if this happens again.",
-    "gitMissing": "Git cannot be found. Install it, then restart GitZourite.",
-    "failed": "Git failed. The details say why."
+    "unavailable": "GitZourite isn’t responding. Try again.",
+    "notFound": "Not found.",
+    "conflict": "The repository’s state blocks this.",
+    "rejected": "Operation refused.",
+    "unauthorized": "Credentials missing or refused.",
+    "rateLimited": "GitHub rate limit reached. Try again later.",
+    "invalidResponse": "Unreadable response.",
+    "gitMissing": "Git not found.",
+    "failed": "Git failed."
   },
   "shell": {
     "mockData": "Fictional data",
-    "mockDataHint": "GitZourite runs outside Tauri: the repositories shown are fictional.",
+    "mockDataHint": "Outside Tauri: fictional repositories.",
     "sidebar": "Sidebar",
-    "sidebarEmpty": "Open a repository to see its branches.",
+    "sidebarEmpty": "No repository open.",
     "detail": "Detail",
-    "detailEmpty": "The detail of what you select will show here."
+    "detailEmpty": "Nothing selected."
   },
   "toolbar": {
     "label": "Repository actions",
     "needsRepository": "Open a repository first.",
     "pull": "Pull",
-    "pullHint": "Fetch and integrate the current branch's remote commits.",
+    "pullHint": "Integrate remote commits",
     "push": "Push",
-    "pushHint": "Send the current branch's commits to its remote.",
-    "branchHint": "Create a branch from the current commit.",
+    "pushHint": "Send commits",
+    "branchHint": "New branch here",
     "fetch": "Fetch",
-    "fetchHint": "Download remote branches and commits without integrating anything.",
+    "fetchHint": "Download without integrating",
     "refresh": "Refresh",
-    "refreshHint": "Read the repository's state again.",
+    "refreshHint": "Reread the repository",
     "commands": "Commands",
     "branchAction": "Branch"
   },
@@ -50,23 +50,23 @@
   },
   "routeError": {
     "notFoundTitle": "Page not found",
-    "notFoundDescription": "This address matches no GitZourite screen.",
-    "unexpectedTitle": "This screen ran into a problem",
-    "unexpectedDescription": "Reload it; if the problem comes back, report it.",
+    "notFoundDescription": "No screen at this address.",
+    "unexpectedTitle": "Unexpected error",
+    "unexpectedDescription": "Reload the screen.",
     "reload": "Reload"
   },
   "branchName": {
     "problem": {
       "empty": "Enter a name.",
-      "startsWithDash": "The name cannot start with “-”.",
-      "whitespace": "The name cannot hold spaces or control characters.",
-      "forbiddenCharacter": "The name cannot hold “{{character}}”.",
-      "doubleDot": "The name cannot hold “..”.",
-      "misplacedSlash": "A “/” can neither start nor end the name, nor be doubled.",
-      "misplacedDot": "No part of the name can start with “.”, and the name cannot end with “.”.",
-      "lockSuffix": "No part of the name can end with “.lock”.",
-      "atBrace": "The name cannot hold “@{”.",
-      "reserved": "Git reserves this name."
+      "startsWithDash": "No “-” at the start.",
+      "whitespace": "No spaces or control characters.",
+      "forbiddenCharacter": "“{{character}}” not allowed.",
+      "doubleDot": "“..” not allowed.",
+      "misplacedSlash": "No “/” at either end, nor doubled.",
+      "misplacedDot": "No “.” starting a part or ending the name.",
+      "lockSuffix": "No part may end with “.lock”.",
+      "atBrace": "“@{” not allowed.",
+      "reserved": "Name reserved by Git."
     }
   }
 }

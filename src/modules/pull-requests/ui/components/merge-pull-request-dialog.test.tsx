@@ -74,11 +74,11 @@ describe("Merge button", () => {
   )
 
   it.each([
-    [45, "C’est un brouillon"],
-    [44, "Bloquée par la protection de branche"],
-    [42, "La branche cible a avancé"],
+    [45, "Brouillon : pas mergeable"],
+    [44, "Bloquée : review ou check obligatoire manquant"],
+    [42, "Branche cible en avance"],
     [40, "En conflit avec la branche cible"],
-    [39, "GitHub calcule encore"],
+    [39, "Calcul en cours"],
   ])("is greyed on #%i, the section saying why", async (number, why) => {
     openAt(gitzourite, number)
 
@@ -153,9 +153,7 @@ describe("MergePullRequestDialog", () => {
 
     const merge = await radio(dialog, "Merge commit")
     expect(merge).toHaveAttribute("aria-disabled", "true")
-    expect(merge).toHaveAccessibleDescription(
-      "Désactivé dans les réglages du dépôt sur GitHub."
-    )
+    expect(merge).toHaveAccessibleDescription("Désactivé sur GitHub.")
     expect(within(dialog).getByRole("radio", { name: "Squash" })).toBeChecked()
     expect(titleField(dialog)).toHaveValue(
       "Keep the open tabs on restart (#11)"
@@ -179,9 +177,7 @@ describe("MergePullRequestDialog", () => {
       name: "Supprimer la branche distante i18n/settings-de",
     })
     expect(remove).toHaveAttribute("aria-disabled", "true")
-    expect(remove).toHaveAccessibleDescription(
-      "Elle vient d’un fork : elle n’appartient pas à ce dépôt."
-    )
+    expect(remove).toHaveAccessibleDescription("Vient d’un fork.")
   })
 
   it("refuses an empty title, on the field", async () => {
@@ -194,9 +190,7 @@ describe("MergePullRequestDialog", () => {
     await userEvent.clear(titleField(dialog))
     await userEvent.type(titleField(dialog), "   {Enter}")
 
-    expect(
-      within(dialog).getByText("Le commit a besoin d’un titre.")
-    ).toBeInTheDocument()
+    expect(within(dialog).getByText("Titre requis.")).toBeInTheDocument()
     expect(titleField(dialog)).toHaveAttribute("aria-invalid", "true")
     expect(
       within(dialog).getByRole("button", { name: "Merger #48" })
@@ -229,7 +223,7 @@ describe("MergePullRequestDialog", () => {
       await screen.findByText("Pull request #48 squashée et mergée.")
     ).toBeInTheDocument()
     expect(
-      screen.getByText("Faites un fetch pour voir le merge dans l’historique.")
+      screen.getByText("Faites un fetch pour le voir.")
     ).toBeInTheDocument()
     await vi.waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -240,7 +234,7 @@ describe("MergePullRequestDialog", () => {
       ).not.toBeInTheDocument()
     })
     expect(screen.getByRole("region", { name: "Merge" })).toHaveTextContent(
-      "Elle est déjà mergée."
+      "Déjà mergée."
     )
     // Greyed now, it still takes the keyboard back.
     expect(button).toHaveAttribute("aria-disabled", "true")
@@ -282,7 +276,7 @@ describe("MergePullRequestDialog", () => {
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        "La branche distante feat/pull-requests n’a pas pu être supprimée : supprimez-la sur GitHub."
+        "feat/pull-requests n’a pas pu être supprimée sur GitHub."
       )
     ).toBeInTheDocument()
   })
@@ -332,7 +326,7 @@ describe("MergePullRequestDialog", () => {
 
     expect(
       await within(dialog).findByText(
-        "Sa branche a reçu des commits depuis que vous l’avez ouverte : rechargez-la et relisez-les avant de merger."
+        "Nouveaux commits depuis l’ouverture : rechargez."
       )
     ).toBeInTheDocument()
     await userEvent.click(
@@ -394,7 +388,7 @@ describe("MergePullRequestDialog", () => {
 
     expect(
       await within(dialog).findByText(
-        "GitHub refuse de la merger : elle est en conflit, en brouillon, ou n’est pas encore mergeable."
+        "GitHub refuse : conflit, brouillon ou pas encore mergeable."
       )
     ).toBeInTheDocument()
     await userEvent.click(
@@ -423,9 +417,7 @@ describe("MergePullRequestDialog", () => {
     )
 
     expect(
-      await within(dialog).findByText(
-        "Le dépôt n’autorise plus cette méthode sur GitHub : choisissez-en une autre."
-      )
+      await within(dialog).findByText("Méthode refusée par le dépôt.")
     ).toBeInTheDocument()
     await vi.waitFor(() => {
       expect(
@@ -452,9 +444,7 @@ describe("MergePullRequestDialog", () => {
 
     const alert = await within(dialog).findByRole("alert")
     expect(alert).toHaveTextContent("La pull request n’a pas pu être mergée.")
-    expect(alert).toHaveTextContent(
-      "GitHub ne répond pas. Vérifiez la connexion, puis réessayez."
-    )
+    expect(alert).toHaveTextContent("GitHub ne répond pas.")
     await userEvent.click(
       within(alert).getByRole("button", { name: "Détails" })
     )

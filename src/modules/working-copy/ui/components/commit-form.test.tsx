@@ -65,9 +65,7 @@ describe("CommitForm", () => {
 
     expect(submit(form)).toHaveAccessibleName("Commit 3 fichiers")
     expect(submit(form)).toHaveAttribute("aria-disabled", "true")
-    expect(submit(form)).toHaveAccessibleDescription(
-      "Écrivez un résumé pour commit."
-    )
+    expect(submit(form)).toHaveAccessibleDescription("Résumé requis.")
   })
 
   it("commits the staged files, empties the form and shows the commit", async () => {
@@ -104,9 +102,7 @@ describe("CommitForm", () => {
   it("asks for staged files, and amends the last commit's message instead", async () => {
     const form = await renderStaging(gitzourite)
 
-    expect(submit(form)).toHaveAccessibleDescription(
-      /^Rien n’est stagé : stagez des fichiers/
-    )
+    expect(submit(form)).toHaveAccessibleDescription(/^Rien de stagé\.$/)
     await userEvent.click(
       within(form).getByRole("checkbox", { name: "Amend le dernier commit" })
     )
@@ -116,7 +112,7 @@ describe("CommitForm", () => {
     await userEvent.click(submit(form))
 
     expect(
-      await screen.findByText(/^Dernier commit remplacé par [0-9a-f]{7}\.$/)
+      await screen.findByText(/^Commit amendé : [0-9a-f]{7}\.$/)
     ).toBeVisible()
   })
 
@@ -130,11 +126,11 @@ describe("CommitForm", () => {
     )
 
     expect(
-      within(form).getByText(/déjà sur une branche distante/)
+      within(form).getByText(/^Déjà poussé : il faudra un force push\.$/)
     ).toBeVisible()
     // Lanterne's conflicts come first.
     expect(submit(form)).toHaveAccessibleDescription(
-      "Résolvez d’abord les fichiers en conflit."
+      "Conflits à résoudre d’abord."
     )
   })
 
@@ -144,7 +140,7 @@ describe("CommitForm", () => {
     await typeInto(summary(form), "WIP onglets")
     await userEvent.click(submit(form))
 
-    expect(await screen.findByText("Un hook a refusé le commit.")).toBeVisible()
+    expect(await screen.findByText("Refusé par un hook.")).toBeVisible()
     expect(summary(form)).toHaveValue("WIP onglets")
   })
 
@@ -198,8 +194,6 @@ describe("the working copy's palette entries", () => {
       ).getByRole("option", { name: "Tout stager" })
     )
 
-    expect(
-      await screen.findByText("Aucune modification à stager.")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Aucune modification.")).toBeInTheDocument()
   })
 })

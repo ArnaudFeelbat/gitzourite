@@ -53,9 +53,7 @@ describe("MergeDialog", () => {
     expect(
       await within(dialog).findByRole("radio", { name: "Merge commit" })
     ).toBeChecked()
-    expect(dialog).toHaveTextContent(
-      "Un commit de merge sur develop apportera les 2 commits de feat/cherry-pick."
-    )
+    expect(dialog).toHaveTextContent("Apporte 2 commits de feat/cherry-pick.")
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Merger" })
     )
@@ -82,9 +80,7 @@ describe("MergeDialog", () => {
       name: "Fast-forward",
     })
     expect(fastForward).toHaveAttribute("aria-disabled", "true")
-    expect(fastForward).toHaveAccessibleDescription(
-      "Impossible : develop a des commits que feat/cherry-pick n’a pas."
-    )
+    expect(fastForward).toHaveAccessibleDescription("develop a divergé.")
   })
 
   it("fast-forwards the branch behind its remote, which then has nothing left to pull", async () => {
@@ -101,16 +97,14 @@ describe("MergeDialog", () => {
     await userEvent.click(
       await within(dialog).findByRole("radio", { name: "Fast-forward" })
     )
-    expect(dialog).toHaveTextContent(
-      "feat/cherry-pick avancera de 2 commits, jusqu’à origin/feat/cherry-pick, sans nouveau commit."
-    )
+    expect(dialog).toHaveTextContent("feat/cherry-pick avance de 2 commits.")
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Merger" })
     )
 
     expect(
       await screen.findByText(
-        "feat/cherry-pick avancée en fast-forward jusqu’à origin/feat/cherry-pick."
+        "feat/cherry-pick avancée jusqu’à origin/feat/cherry-pick."
       )
     ).toBeInTheDocument()
     expect(
@@ -152,9 +146,7 @@ describe("MergeDialog", () => {
     )
 
     expect(
-      await screen.findByText(
-        "origin/feat/export-pdf squashée dans develop en un commit."
-      )
+      await screen.findByText("origin/feat/export-pdf squashée dans develop.")
     ).toBeInTheDocument()
     const head = repository.commit(repository.headSha ?? "")
     expect(head).toMatchObject({
@@ -182,9 +174,7 @@ describe("MergeDialog", () => {
     )
 
     expect(
-      await screen.findByText(
-        "Le merge de feat/conflit-css s’est arrêté sur 2 conflits : résolvez-les, puis continuez."
-      )
+      await screen.findByText("Merge arrêté : 2 conflits.")
     ).toBeInTheDocument()
     await waitFor(async () => {
       const menu = await openMenu(/^main$/)
@@ -192,9 +182,7 @@ describe("MergeDialog", () => {
         within(menu).getByRole("menuitem", {
           name: "Merger main dans develop…",
         })
-      ).toHaveAccessibleDescription(
-        "Un merge est en cours : continuez-le ou annulez-le d’abord."
-      )
+      ).toHaveAccessibleDescription("Un merge est en cours.")
     })
   })
 
@@ -212,7 +200,7 @@ describe("MergeDialog", () => {
 
     expect(
       await screen.findByText(
-        "Merge impossible : vos modifications locales seraient écrasées. Commitez-les d’abord."
+        "Vos modifications locales seraient écrasées : commitez-les d’abord."
       )
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Détails" }))
@@ -230,9 +218,7 @@ describe("MergeDialog", () => {
       name: "Merger develop dans HEAD…",
     })
     await waitFor(() => {
-      expect(merge).toHaveAccessibleDescription(
-        "Un cherry-pick est en cours : continuez-le ou annulez-le d’abord."
-      )
+      expect(merge).toHaveAccessibleDescription("Un cherry-pick est en cours.")
     })
     expect(merge).toHaveAttribute("aria-disabled", "true")
   })
@@ -246,9 +232,7 @@ describe("MergeDialog", () => {
       name: "Merger develop dans develop…",
     })
     expect(merge).toHaveAttribute("aria-disabled", "true")
-    expect(merge).toHaveAccessibleDescription(
-      "develop est la branche courante : on ne merge pas une branche dans elle-même."
-    )
+    expect(merge).toHaveAccessibleDescription("Déjà la branche courante.")
   })
 
   it("says when there is nothing to merge", async () => {
@@ -260,9 +244,7 @@ describe("MergeDialog", () => {
     )
 
     expect(
-      await within(dialog).findByText(
-        "develop contient déjà tous les commits de fix/onglets : rien à merger."
-      )
+      await within(dialog).findByText("develop contient déjà fix/onglets.")
     ).toBeInTheDocument()
     expect(
       within(dialog).getByRole("radio", { name: "Merge commit" })
@@ -309,9 +291,7 @@ describe("MergeDialog", () => {
       "Merger feat/cherry-pick dans develop…"
     )
     expect(
-      await within(dialog).findByText(
-        "Ce que le merge apporterait n’a pas pu être calculé."
-      )
+      await within(dialog).findByText("Aperçu indisponible.")
     ).toBeInTheDocument()
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Réessayer" })

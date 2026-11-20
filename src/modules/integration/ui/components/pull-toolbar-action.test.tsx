@@ -130,7 +130,7 @@ describe("PullToolbarAction", () => {
   })
 
   it("refuses a fast-forward only when the branches diverged, and says to merge or rebase", async () => {
-    const { mocks, branch } = checkedOut("ahead")
+    const { mocks } = checkedOut("ahead")
     renderWithRepository(gitzourite, mocks)
     await within(await tree()).findAllByRole("treeitem")
 
@@ -138,7 +138,7 @@ describe("PullToolbarAction", () => {
 
     expect(
       await screen.findByText(
-        `${branch} et origin/${branch} ont divergé : faites un pull avec merge ou rebase.`
+        "Branches divergentes : choisissez merge ou rebase."
       )
     ).toBeInTheDocument()
   })
@@ -163,9 +163,7 @@ describe("PullToolbarAction", () => {
 
     await pull()
 
-    const message = await screen.findByText(
-      "Le dépôt distant est injoignable. Vérifiez votre connexion."
-    )
+    const message = await screen.findByText("Dépôt distant injoignable.")
     // Toasts of earlier tests may still be listed: this one's details.
     const toast = message.closest("li")
     if (!(toast instanceof HTMLElement)) throw new Error("no toast")
@@ -184,9 +182,7 @@ describe("PullToolbarAction", () => {
     await userEvent.hover(button)
 
     expect(
-      await screen.findByText(
-        "Un cherry-pick est en cours : continuez-le ou annulez-le d’abord."
-      )
+      await screen.findByText("Un cherry-pick est en cours.")
     ).toBeInTheDocument()
     expect(button).toHaveAttribute("aria-disabled", "true")
     expect(
@@ -206,9 +202,7 @@ describe("PullToolbarAction", () => {
     await userEvent.hover(await pullButton())
 
     expect(
-      await screen.findByText(
-        "feat/solo ne suit aucune branche distante : rien à puller."
-      )
+      await screen.findByText("feat/solo n’a pas d’upstream.")
     ).toBeInTheDocument()
     expect(await pullButton()).toHaveAttribute("aria-disabled", "true")
   })
@@ -223,7 +217,7 @@ describe("PullToolbarAction", () => {
     await userEvent.hover(await pullButton())
 
     expect(
-      await screen.findByText(/^HEAD est détachée : aucune branche/)
+      await screen.findByText("HEAD détachée : rien à puller.")
     ).toBeInTheDocument()
   })
 

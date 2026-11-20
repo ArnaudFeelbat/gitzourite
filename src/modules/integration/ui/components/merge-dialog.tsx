@@ -15,7 +15,6 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -227,7 +226,6 @@ function MergeForm({
                 into: target,
               })}
         </DialogTitle>
-        <DialogDescription>{t("merge.description")}</DialogDescription>
       </DialogHeader>
       {request.source === null && (
         <SourcePicker

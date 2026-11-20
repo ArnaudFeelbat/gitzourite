@@ -7,7 +7,6 @@ import { assertNever } from "@/shared/domain"
 import { Alert, AlertDescription } from "@/shared/ui/components/ui/alert"
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -41,20 +40,10 @@ export function DiffViewer({ diff, path }: DiffViewerProps) {
   const { t } = useTranslation("history")
   switch (diff.kind) {
     case "binary":
-      return (
-        <DiffNotice
-          icon={<FileX2Icon />}
-          title={t("diff.binaryTitle")}
-          description={t("diff.binaryDescription")}
-        />
-      )
+      return <DiffNotice icon={<FileX2Icon />} title={t("diff.binaryTitle")} />
     case "text":
       return diff.hunks.length === 0 ? (
-        <DiffNotice
-          icon={<FileWarningIcon />}
-          title={t("diff.emptyTitle")}
-          description={t("diff.emptyDescription")}
-        />
+        <DiffNotice icon={<FileWarningIcon />} title={t("diff.emptyTitle")} />
       ) : (
         <DiffLines diff={diff} path={path} />
       )
@@ -66,10 +55,9 @@ export function DiffViewer({ diff, path }: DiffViewerProps) {
 interface DiffNoticeProps {
   readonly icon: ReactNode
   readonly title: string
-  readonly description: string
 }
 
-function DiffNotice({ icon, title, description }: DiffNoticeProps) {
+function DiffNotice({ icon, title }: DiffNoticeProps) {
   return (
     <Empty className="h-full">
       <EmptyHeader>
@@ -77,7 +65,6 @@ function DiffNotice({ icon, title, description }: DiffNoticeProps) {
         <EmptyTitle>
           <h2>{title}</h2>
         </EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   )

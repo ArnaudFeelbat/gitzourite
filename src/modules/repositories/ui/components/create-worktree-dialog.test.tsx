@@ -129,9 +129,7 @@ describe("CreateWorktreeDialog", () => {
       `gitzourite-${short}`
     )
     expect(
-      within(dialog).getByText(
-        `Le worktree sera créé dans /Users/vous/Projets/gitzourite-${short}`
-      )
+      within(dialog).getByText(`→ /Users/vous/Projets/gitzourite-${short}`)
     ).toBeInTheDocument()
   })
 
@@ -175,7 +173,7 @@ describe("CreateWorktreeDialog", () => {
     await userEvent.type(name, "feat/a..b")
 
     expect(
-      await within(dialog).findByText("Le nom ne peut pas contenir « .. ».")
+      await within(dialog).findByText("« .. » interdit.")
     ).toBeInTheDocument()
 
     await userEvent.clear(name)
@@ -248,9 +246,6 @@ describe("CreateWorktreeDialog", () => {
       name: "Création…",
     })
     expect(running).toBeDisabled()
-    expect(within(dialog).getByRole("status")).toHaveTextContent(
-      "Création du worktree"
-    )
     await userEvent.keyboard("{Escape}")
     expect(dialog).toBeInTheDocument()
     expect(worktrees.requests).toEqual([

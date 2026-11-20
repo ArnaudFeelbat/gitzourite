@@ -321,11 +321,6 @@ function CreateWorktreeForm({
           </Field>
         </FieldGroup>
       </FieldSet>
-      {running && (
-        <p role="status" className="text-shimmer text-sm">
-          {t("worktree.running")}
-        </p>
-      )}
       {failure !== null && (
         <GitProblem
           title={failureText(failure, create.variables?.start, t, {

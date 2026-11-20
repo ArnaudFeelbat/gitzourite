@@ -53,7 +53,7 @@ describe("DeleteBranchDialogs", () => {
     )
 
     const unmerged = await screen.findByRole("alertdialog", {
-      name: "fix/cherry-pick n’est pas fusionnée",
+      name: "fix/cherry-pick n’est pas mergée",
     })
     await userEvent.click(
       within(unmerged).getByRole("button", { name: "Supprimer quand même" })
@@ -75,7 +75,7 @@ describe("DeleteBranchDialogs", () => {
     await userEvent.click(
       within(
         await screen.findByRole("alertdialog", {
-          name: "fix/cherry-pick n’est pas fusionnée",
+          name: "fix/cherry-pick n’est pas mergée",
         })
       ).getByRole("button", { name: "Garder la branche" })
     )
@@ -123,7 +123,7 @@ describe("DeleteBranchDialogs", () => {
     await userEvent.click(
       within(
         await screen.findByRole("alertdialog", {
-          name: "fix/cherry-pick n’est pas fusionnée",
+          name: "fix/cherry-pick n’est pas mergée",
         })
       ).getByRole("button", { name: "Supprimer quand même" })
     )
@@ -169,7 +169,7 @@ describe("DeleteBranchDialogs", () => {
 
     expect(
       await screen.findByText(
-        "feat/export a été supprimée, mais pas origin/feat/export-pdf : Le dépôt distant est injoignable. Vérifiez votre connexion."
+        "feat/export supprimée, pas origin/feat/export-pdf : Dépôt distant injoignable."
       )
     ).toBeInTheDocument()
     expect(repository.localBranch("feat/export")).toBeUndefined()

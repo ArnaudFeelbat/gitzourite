@@ -9,7 +9,6 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -132,7 +131,6 @@ export function SetUpstreamDialog({
           <DialogTitle>
             {t("upstream.title", { branch: request?.subject ?? "" })}
           </DialogTitle>
-          <DialogDescription>{t("upstream.description")}</DialogDescription>
         </DialogHeader>
         {request !== null && (
           <UpstreamPicker

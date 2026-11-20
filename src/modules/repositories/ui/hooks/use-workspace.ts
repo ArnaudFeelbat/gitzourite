@@ -68,9 +68,7 @@ export function useWorkspace(): UseQueryResult<RepositoryWorkspace> {
         )
       }
       for (const { name } of restored.dropped) {
-        toast.warning(t("restore.dropped", { name }), {
-          description: t("restore.droppedHint"),
-        })
+        toast.warning(t("restore.dropped", { name }))
       }
       return restored.workspace
     },

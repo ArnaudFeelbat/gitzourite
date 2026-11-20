@@ -46,9 +46,7 @@ describe("ConflictsBanner", () => {
 
     expect(resume).toHaveAttribute("aria-disabled", "true")
     expect(
-      await screen.findByText(
-        "Marquez d’abord les 3 fichiers en conflit comme résolus."
-      )
+      await screen.findByText("Marquez d’abord les 3 conflits résolus.")
     ).toBeInTheDocument()
   })
 
@@ -100,7 +98,7 @@ describe("ConflictsBanner", () => {
       name: "Abandonner le cherry-pick ?",
     })
     expect(dialog).toHaveAccessibleDescription(
-      "Les changements qu’il a apportés et vos résolutions de conflits sont perdus ; HEAD revient à son état d’avant le cherry-pick."
+      "Ses changements et vos résolutions sont perdus ; HEAD revient à son état d’avant."
     )
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Abandonner le cherry-pick" })

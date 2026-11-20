@@ -96,9 +96,7 @@ describe("Revert in a commit's menu", () => {
     await userEvent.click(await entryOf(commit, "Revert ce commit"))
 
     expect(
-      await screen.findByText(
-        `Le revert de ${commit.sha.slice(0, 7)} est commité sur develop.`
-      )
+      await screen.findByText(`${commit.sha.slice(0, 7)} reverté sur develop.`)
     ).toBeInTheDocument()
     expect(
       await within(await graph()).findAllByRole("option", {
@@ -116,10 +114,7 @@ describe("Revert in a commit's menu", () => {
     )
     if (merge === undefined) throw new Error("fixture")
 
-    const entry = await entryOf(
-      merge,
-      "Revert ce merge (contre son premier parent)"
-    )
+    const entry = await entryOf(merge, "Revert ce merge")
 
     expect(entry).not.toHaveAttribute("aria-disabled", "true")
   })
@@ -179,9 +174,7 @@ describe("Revert in a commit's menu", () => {
     await userEvent.click(await entryOf(bump, "Revert ce commit"))
 
     expect(
-      await screen.findByText(
-        `Le revert de ${bump.sha.slice(0, 7)} s’est arrêté sur 1 conflit : résolvez-le dans le travail en cours.`
-      )
+      await screen.findByText("Revert arrêté : 1 conflit.")
     ).toBeInTheDocument()
     expect(await screen.findByText("Revert en cours")).toBeInTheDocument()
   })
@@ -195,11 +188,7 @@ describe("Revert in a commit's menu", () => {
 
     await userEvent.click(await entryOf(lacked, "Revert ce commit"))
 
-    expect(
-      await screen.findByText(
-        `develop ne contient plus aucun changement de ${lacked.sha.slice(0, 7)} : rien à reverter.`
-      )
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Rien à reverter.")).toBeInTheDocument()
   })
 
   it("reverts once, and says it runs, however often it is chosen while git runs", async () => {
@@ -222,14 +211,12 @@ describe("Revert in a commit's menu", () => {
     const again = await entryOf(commit, "Revert ce commit")
 
     expect(again).toHaveAttribute("aria-disabled", "true")
-    expect(again).toHaveAccessibleDescription("Un revert est déjà en cours.")
+    expect(again).toHaveAccessibleDescription("Revert en cours.")
     await userEvent.click(again)
     await userEvent.keyboard("{Escape}")
     finish()
     expect(
-      await screen.findByText(
-        `Le revert de ${commit.sha.slice(0, 7)} est commité sur develop.`
-      )
+      await screen.findByText(`${commit.sha.slice(0, 7)} reverté sur develop.`)
     ).toBeInTheDocument()
     expect(revert).toHaveBeenCalledOnce()
     expect(revert).toHaveBeenCalledWith(gitzourite.path, commit.sha)
@@ -247,8 +234,6 @@ describe("Revert in a commit's menu", () => {
     const entry = await entryOf(commit, "Revert ce commit")
 
     expect(entry).toHaveAttribute("aria-disabled", "true")
-    expect(entry).toHaveAccessibleDescription(
-      "Un cherry-pick est en cours : continuez-le ou annulez-le d’abord."
-    )
+    expect(entry).toHaveAccessibleDescription("Un cherry-pick est en cours.")
   })
 })

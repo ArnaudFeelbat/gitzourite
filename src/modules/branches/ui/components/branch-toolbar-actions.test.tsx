@@ -51,11 +51,7 @@ describe("BranchToolbarActions", () => {
       within(await toolbar()).getByRole("button", { name: "Fetch" })
     )
 
-    expect(
-      await screen.findByText(
-        "Fetch terminé : les branches distantes sont à jour."
-      )
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Fetch terminé.")).toBeInTheDocument()
     expect(
       await within(await tree()).findByRole("treeitem", {
         name: "fix/cherry-pick, 1 commit à pousser, 1 commit à tirer",
@@ -68,9 +64,7 @@ describe("BranchToolbarActions", () => {
     await userEvent.click(
       within(await toolbar()).getByRole("button", { name: "Fetch" })
     )
-    await screen.findByText(
-      "Fetch terminé : les branches distantes sont à jour."
-    )
+    await screen.findByText("Fetch terminé.")
 
     await pushFromMenu(/^fix\/cherry-pick/)
     const offer = await screen.findByRole("alertdialog", {
@@ -100,9 +94,7 @@ describe("BranchToolbarActions", () => {
     )
 
     expect(
-      await screen.findByText(
-        /la branche distante a bougé depuis le dernier fetch/
-      )
+      await screen.findByText(/La branche distante a bougé : faites un fetch/)
     ).toBeInTheDocument()
   })
 
@@ -122,7 +114,7 @@ describe("BranchToolbarActions", () => {
     await pushFromMenu(/^main$/)
 
     expect(
-      await screen.findByText(/Faites un pull, puis poussez à nouveau/)
+      await screen.findByText(/Push refusé : faites un pull d’abord/)
     ).toBeInTheDocument()
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   })
@@ -137,7 +129,7 @@ describe("BranchToolbarActions", () => {
     expect(push).toHaveAttribute("aria-disabled", "true")
     await userEvent.hover(push)
     expect(
-      await screen.findByText(/HEAD est détachée : aucune branche à pousser/)
+      await screen.findByText(/HEAD détachée : rien à pousser/)
     ).toBeInTheDocument()
   })
 
@@ -152,9 +144,7 @@ describe("BranchToolbarActions", () => {
     )
 
     expect(
-      await screen.findByText(
-        "Le dépôt distant est injoignable. Vérifiez votre connexion."
-      )
+      await screen.findByText("Dépôt distant injoignable.")
     ).toBeInTheDocument()
     await waitFor(() => {
       expect(

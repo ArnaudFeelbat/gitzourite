@@ -22,11 +22,7 @@ describe("RouteError", () => {
   it("gives a GatewayError its translated sentence, never its message", async () => {
     renderThrowing(new GatewayError("git-missing"))
 
-    expect(
-      await screen.findByText(
-        "Git est introuvable. Installez-le, puis relancez GitZourite."
-      )
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Git est introuvable.")).toBeInTheDocument()
     expect(screen.queryByText(/Gateway failed/)).not.toBeInTheDocument()
   })
 
@@ -35,7 +31,7 @@ describe("RouteError", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Cet écran a rencontré un problème",
+        name: "Erreur inattendue",
       })
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Recharger" })).toBeEnabled()

@@ -10,14 +10,13 @@
     "failed": "Les modifications n’ont pas pu être lues",
     "retry": "Réessayer",
     "cleanTitle": "Rien à commit",
-    "cleanDescription": "Aucun fichier n’est modifié, ajouté ni supprimé depuis le dernier commit.",
     "unstaged": "Unstaged",
     "staged": "Staged",
     "conflicted": "Conflits",
     "count": "{{formattedCount}}",
-    "noUnstaged": "Aucune modification à stager.",
-    "noStaged": "Rien n’est stagé : stagez les fichiers à commit.",
-    "conflictedHint": "Ces fichiers ne sont pas fusionnés : ils ne se stagent pas ici. Résolvez-les dans votre éditeur, puis marquez-les résolus dans la section Résoudre les conflits ci-dessus.",
+    "noUnstaged": "Aucune modification.",
+    "noStaged": "Rien de stagé.",
+    "conflictedHint": "À résoudre dans votre éditeur.",
     "stageAll": "Tout stager",
     "unstageAll": "Tout unstager",
     "stage": "Stager {{path}}",
@@ -55,8 +54,7 @@
     "reading": "Lecture du diff…",
     "failed": "Le diff n’a pas pu être lu",
     "retry": "Réessayer",
-    "goneTitle": "Plus rien à montrer ici",
-    "goneDescription": "Ce fichier n’a plus de modification de ce côté : il a été stagé, unstagé ou commité depuis."
+    "goneTitle": "Plus de modification ici"
   },
   "details": "Détails",
   "commit": {
@@ -66,28 +64,28 @@
     "description": "Description",
     "descriptionPlaceholder": "Description (facultative)",
     "count": "{{length}}/{{limit}}",
-    "summaryLong": "Au-delà de {{limit}} caractères, le résumé est coupé dans la plupart des outils.",
-    "bodyLineLong": "La ligne {{line}} de la description dépasse {{limit}} caractères : elle sera coupée dans un terminal.",
+    "summaryLong": "Plus de {{limit}} caractères : sera tronqué.",
+    "bodyLineLong": "Ligne {{line}} : plus de {{limit}} caractères.",
     "amend": "Amend le dernier commit",
-    "amendPushed": "Ce commit est déjà sur une branche distante : l’amender le réécrit, et le pousser demandera un force push.",
+    "amendPushed": "Déjà poussé : il faudra un force push.",
     "submit_one": "Commit {{formattedCount}} fichier",
     "submit_other": "Commit {{formattedCount}} fichiers",
     "submitAmend": "Amend",
     "shortcut": "⌘↵",
     "blocked": {
-      "summary-missing": "Écrivez un résumé pour commit.",
-      "nothing-staged": "Rien n’est stagé : stagez des fichiers, ou cochez Amend pour ne changer que le message.",
-      "unmerged-files": "Résolvez d’abord les fichiers en conflit.",
-      "no-commit-to-amend": "Il n’y a pas encore de commit à amender."
+      "summary-missing": "Résumé requis.",
+      "nothing-staged": "Rien de stagé.",
+      "unmerged-files": "Conflits à résoudre d’abord.",
+      "no-commit-to-amend": "Aucun commit à amender."
     },
     "done": "Commit {{sha}} créé.",
-    "amended": "Dernier commit remplacé par {{sha}}.",
+    "amended": "Commit amendé : {{sha}}.",
     "failed": {
-      "nothing-to-commit": "Rien n’est stagé : il n’y a rien à commit.",
-      "nothing-to-amend": "Il n’y a pas encore de commit à amender.",
-      "hook-failed": "Un hook a refusé le commit.",
-      "identity-unknown": "Git ne sait pas qui commit : renseignez user.name et user.email dans sa configuration.",
-      "unmerged-files": "Des fichiers ne sont pas fusionnés : résolvez-les avant de commit."
+      "nothing-to-commit": "Rien à commit.",
+      "nothing-to-amend": "Aucun commit à amender.",
+      "hook-failed": "Refusé par un hook.",
+      "identity-unknown": "Identité Git manquante (user.name, user.email).",
+      "unmerged-files": "Conflits à résoudre d’abord."
     }
   },
   "palette": {
@@ -99,21 +97,21 @@
     "discardAll": "Jeter toutes les modifications…"
   },
   "watch": {
-    "failed": "Les changements faits hors de GitZourite dans {{name}} ne seront vus qu’au retour dans la fenêtre, ou avec Actualiser."
+    "failed": "Surveillance de {{name}} indisponible : utilisez Actualiser."
   },
   "discard": {
     "title": "Jeter toutes les modifications ?",
-    "description_one": "{{formattedCount}} fichier modifié revient à son état du dernier commit, qu’il soit stagé ou non.",
-    "description_other": "{{formattedCount}} fichiers modifiés reviennent à leur état du dernier commit, qu’ils soient stagés ou non.",
-    "untracked_one": "{{formattedCount}} fichier non suivi est supprimé.",
-    "untracked_other": "{{formattedCount}} fichiers non suivis sont supprimés.",
-    "irreversible": "Les fichiers ignorés restent. Cela ne peut pas être annulé.",
+    "description_one": "{{formattedCount}} fichier revient au dernier commit.",
+    "description_other": "{{formattedCount}} fichiers reviennent au dernier commit.",
+    "untracked_one": "{{formattedCount}} fichier non suivi supprimé.",
+    "untracked_other": "{{formattedCount}} fichiers non suivis supprimés.",
+    "irreversible": "Irréversible.",
     "cancel": "Annuler",
     "confirm": "Tout jeter",
-    "done": "Toutes les modifications ont été jetées.",
+    "done": "Modifications jetées.",
     "failed": {
-      "operation-in-progress": "Un merge, un cherry-pick, un rebase ou un revert est en cours : continuez-le ou annulez-le avant de jeter les modifications.",
-      "unmerged-files": "Des fichiers ne sont pas fusionnés : résolvez-les avant de jeter les modifications."
+      "operation-in-progress": "Une opération est en cours : terminez-la d’abord.",
+      "unmerged-files": "Conflits à résoudre d’abord."
     }
   }
 }

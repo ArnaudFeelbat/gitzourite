@@ -7,8 +7,8 @@
     "reading": "Reading the branches…",
     "failed": "The branches could not be read.",
     "retry": "Try again",
-    "none": "No branch: the repository has no commit yet.",
-    "noMatch": "No branch matches the filter."
+    "none": "No branches.",
+    "noMatch": "No matching branch."
   },
   "status": {
     "current": "current branch",
@@ -16,55 +16,55 @@
     "ahead_other": "{{count}} commits to push",
     "behind_one": "{{count}} commit to pull",
     "behind_other": "{{count}} commits to pull",
-    "gone": "its remote branch was deleted"
+    "gone": "remote branch deleted"
   },
   "menu": {
     "label": "Actions on {{name}}",
     "checkout": "Checkout",
-    "checkoutCurrent": "It is already the current branch.",
-    "checkingOut": "A checkout is already running.",
+    "checkoutCurrent": "Already the current branch.",
+    "checkingOut": "Checkout running.",
     "create": "Create branch here…",
     "push": "Push",
-    "pushing": "A push is already running.",
+    "pushing": "Push running.",
     "delete": "Delete…",
     "rename": "Rename…",
     "setUpstream": "Set upstream…",
-    "deleteCurrent": "It is the current branch: check out another one first.",
+    "deleteCurrent": "Current branch.",
     "deleteBoth": "Delete {{branch}} and {{remote}}…",
     "deleteRemote": "Delete {{remote}}…",
-    "deleteRemoteProtected": "{{remote}} is never deleted from GitZourite: it is the branch everyone shares."
+    "deleteRemoteProtected": "{{remote}} is protected."
   },
   "commitMenu": {
     "checkout": "Checkout this commit",
-    "alreadyDetached": "HEAD is already detached at this commit.",
+    "alreadyDetached": "Already on this commit.",
     "reset": "Reset {{branch}} to this commit",
-    "alreadyThere": "{{branch}} is already at this commit.",
-    "resetting": "A reset is already running."
+    "alreadyThere": "{{branch}} is already here.",
+    "resetting": "Reset running."
   },
   "checkout": {
-    "done": "{{branch}} is now the current branch.",
-    "created": "Branch {{branch}} created to track {{upstream}}, and checked out.",
-    "wouldOverwrite": "Cannot check out: your local changes would be overwritten. Commit them first.",
-    "branchExists": "A local branch {{name}} already exists but tracks something else: check it out directly.",
-    "detached": "HEAD is detached at {{sha}}: no branch is checked out. Create a branch to keep the commits you make here.",
-    "operationInProgress": "Cannot check out: a {{operation}} is in progress. Resolve its conflicts, then Continue, or Abort, before switching branches.",
-    "unnamedOperationInProgress": "Cannot check out: an operation is in progress. Finish or abort it before switching branches.",
-    "unmergedFiles": "Cannot check out: some files are still conflicted. Resolve them before switching branches."
+    "done": "{{branch}} checked out.",
+    "created": "{{branch}} created from {{upstream}} and checked out.",
+    "wouldOverwrite": "Your local changes would be overwritten: commit them first.",
+    "branchExists": "{{name}} already exists and tracks something else.",
+    "detached": "HEAD detached at {{sha}}.",
+    "operationInProgress": "A {{operation}} is in progress: finish it first.",
+    "unnamedOperationInProgress": "An operation is in progress: finish it first.",
+    "unmergedFiles": "Resolve conflicts first."
   },
   "reset": {
     "soft": "Soft: keep the changes staged",
     "mixed": "Mixed: keep the changes, unstaged",
     "hard": "Hard: discard all changes…",
-    "done": "{{branch}} is now at {{sha}}.",
-    "doneSoft": "{{branch}} is now at {{sha}}; the changes of the commits taken off are staged.",
-    "doneMixed": "{{branch}} is now at {{sha}}; the changes of the commits taken off are in the working copy.",
+    "done": "{{branch}} at {{sha}}.",
+    "doneSoft": "{{branch}} at {{sha}}, changes staged.",
+    "doneMixed": "{{branch}} at {{sha}}, changes unstaged.",
     "hardTitle": "Hard reset {{branch}} to {{sha}}?",
-    "hardDescription": "{{branch}} will be moved back to commit {{sha}}. The commits of {{branch}} after it will be taken off the branch, and every uncommitted change to tracked files will be lost. Untracked files stay in place.",
+    "hardDescription": "Commits after {{sha}} leave {{branch}}, and uncommitted changes to tracked files are lost.",
     "cancel": "Cancel",
     "confirm": "Hard reset",
-    "headMoved": "Reset cancelled: HEAD is no longer on {{branch}}. Nothing was changed.",
-    "operationInProgress": "Cannot reset: an operation is in progress. Finish or abort it first.",
-    "unmergedFiles": "Cannot reset: some files are still conflicted. Resolve them first."
+    "headMoved": "HEAD is no longer on {{branch}}: nothing changed.",
+    "operationInProgress": "An operation is in progress: finish it first.",
+    "unmergedFiles": "Resolve conflicts first."
   },
   "details": "Details",
   "start": {
@@ -72,55 +72,53 @@
   },
   "create": {
     "title": "Create a branch",
-    "description": "The new branch starts at {{start}}.",
+    "description": "From {{start}}",
     "name": "Branch name",
     "namePlaceholder": "feat/my-feature",
-    "nameHint": "Slashes file the branch in folders, such as feat/ or fix/.",
     "switch": "Switch to the new branch",
     "cancel": "Cancel",
     "submit": "Create",
     "submitting": "Creating…",
     "done": "Branch {{branch}} created.",
-    "doneSwitched": "Branch {{branch}} created, and checked out.",
+    "doneSwitched": "Branch {{branch}} created and checked out.",
     "failure": {
       "invalidName": "Git refuses this branch name.",
       "branchExists": "A branch already has this name.",
-      "wouldOverwrite": "The branch was not created: switching to it would overwrite your local changes. Commit them first, or untick the switch.",
-      "startNotFound": "The start point is gone, or the repository has no commit yet."
+      "wouldOverwrite": "Switching would overwrite your local changes: untick it.",
+      "startNotFound": "Starting point not found."
     }
   },
   "delete": {
     "title": "Delete branch {{branch}}?",
-    "description": "The local branch {{branch}} will be deleted. Its remote branch, if any, stays.",
+    "description": "Its remote branch is kept.",
     "cancel": "Cancel",
     "confirm": "Delete",
-    "unmergedTitle": "{{branch}} is not merged",
-    "unmergedDescription": "Git refuses to delete {{branch}}: its commits are neither in its remote branch nor in HEAD. Deleting it anyway may lose them.",
+    "unmergedTitle": "{{branch}} isn’t merged",
+    "unmergedDescription": "Its commits are neither on its remote branch nor in HEAD: they may be lost.",
     "keep": "Keep the branch",
     "force": "Delete anyway",
     "done": "Branch {{branch}} deleted.",
-    "current": "The current branch cannot be deleted: check out another one first."
+    "current": "The current branch can’t be deleted."
   },
   "deleteBoth": {
     "title": "Delete {{branch}} and {{remote}}?",
-    "description": "The local branch {{branch}} will be deleted, then {{remote}} on the remote, for everyone who shares it.",
-    "unmergedDescription": "Git refuses to delete {{branch}}: its commits are neither in its remote branch nor in HEAD. Deleting it anyway, then {{remote}}, may lose them.",
+    "description": "{{remote}} is deleted for everyone too.",
+    "unmergedDescription": "Its commits are neither on its remote branch nor in HEAD: they may be lost.",
     "done": "Branches {{branch}} and {{remote}} deleted.",
-    "partial": "{{branch}} was deleted, but not {{remote}}: {{reason}}"
+    "partial": "{{branch}} deleted, not {{remote}}: {{reason}}"
   },
   "deleteRemote": {
     "title": "Delete {{remote}}?",
-    "description": "The branch {{name}} will be deleted from the remote {{remoteName}}, for everyone who shares it. Local branches stay.",
+    "description": "Deleted for everyone. Local branches stay.",
     "cancel": "Cancel",
-    "confirm": "Delete from the remote",
-    "done": "{{remote}} deleted from the remote.",
-    "rejected": "The remote refuses to delete {{remote}}: it may be protected, or be its default branch.",
+    "confirm": "Delete",
+    "done": "{{remote}} deleted.",
+    "rejected": "Refused: {{remote}} is protected or the default.",
     "noRemote": "No remote named “{{name}}”.",
-    "protected": "{{remote}} is never deleted from GitZourite."
+    "protected": "{{remote}} is protected."
   },
   "rename": {
     "title": "Rename {{branch}}",
-    "description": "The branch keeps its commits and its upstream; nothing changes on the remote.",
     "name": "New name",
     "cancel": "Cancel",
     "submit": "Rename",
@@ -133,12 +131,11 @@
   },
   "upstream": {
     "title": "Upstream of {{branch}}",
-    "description": "The remote branch it tracks: the one it pushes to and pulls from. Nothing is pushed or fetched.",
     "reading": "Reading the branches…",
     "failed": "The branches could not be read.",
     "remoteBranch": "Remote branch",
     "placeholder": "Choose a remote branch",
-    "noRemoteBranch": "No remote branch: fetch, or push a branch to make one.",
+    "noRemoteBranch": "No remote branch: fetch first.",
     "tracks": "{{branch}} tracks {{upstream}}.",
     "tracksNothing": "{{branch}} tracks no remote branch.",
     "cancel": "Cancel",
@@ -149,29 +146,29 @@
   },
   "push": {
     "done": "{{branch}} pushed to {{destination}}.",
-    "doneUpstreamSet": "{{branch}} pushed to {{destination}}, which it now tracks.",
-    "rejectedProtected": "Push of {{branch}} rejected: the remote branch has commits you do not have. Pull, then push again; {{branch}} is never forced.",
-    "rejectedUnseen": "Push of {{branch}} rejected: the remote branch has commits you do not have. Fetch to see them, then pull.",
-    "noRemote": "No “origin” remote to push to."
+    "doneUpstreamSet": "{{branch}} pushed to {{destination}}, now tracked.",
+    "rejectedProtected": "Push rejected: pull first.",
+    "rejectedUnseen": "Push rejected: the remote branch moved on. Fetch first.",
+    "noRemote": "No “origin” remote."
   },
   "forcePush": {
     "title": "Force push {{branch}}?",
-    "description": "The push was rejected: {{destination}} has commits {{branch}} lacks. Forcing replaces {{destination}} with {{branch}}, and those commits are lost there. With --force-with-lease, git does it only if {{destination}} is still at commit {{sha}}, as last fetched.",
+    "description": "{{destination}} has commits {{branch}} lacks: they will be lost there. With --force-with-lease, only if {{destination}} is still at {{sha}}.",
     "cancel": "Cancel",
     "confirm": "Force push",
     "done": "{{branch}} force-pushed to {{destination}}.",
-    "stale": "Force push rejected: the remote branch moved since the last fetch. Fetch, look at what arrived, then try again."
+    "stale": "The remote branch moved: fetch, then try again."
   },
   "fetch": {
-    "done": "Fetch done: the remote branches are up to date."
+    "done": "Fetch done."
   },
   "remote": {
-    "authFailed": "The remote refused your credentials, or none could be read.",
-    "network": "The remote cannot be reached. Check your connection."
+    "authFailed": "Credentials refused or missing.",
+    "network": "Remote unreachable."
   },
   "toolbar": {
-    "detached": "HEAD is detached: no branch to push. Check out a branch first.",
-    "unborn": "The repository has no commit yet."
+    "detached": "Detached HEAD: nothing to push.",
+    "unborn": "No commit yet."
   },
   "palette": {
     "heading": "Branches",

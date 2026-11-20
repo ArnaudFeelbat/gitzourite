@@ -77,7 +77,7 @@ describe("WorkspacePage, with no repository open", () => {
     )
 
     expect(
-      await screen.findByText("Ce dossier n’est dans aucun dépôt Git.")
+      await screen.findByText("Ce dossier n’est pas un dépôt Git.")
     ).toBeInTheDocument()
     expect(screen.queryByRole("tab")).not.toBeInTheDocument()
   })
@@ -201,9 +201,7 @@ describe("WorkspacePage, restoring the last launch", () => {
     })
 
     expect(
-      await screen.findByText(
-        "Onglet fermé : « archive-2019 » n’est plus un dépôt Git."
-      )
+      await screen.findByText("« archive-2019 » introuvable : onglet fermé.")
     ).toBeInTheDocument()
     expect(
       screen.getByRole("tab", { name: "canopee", selected: true })

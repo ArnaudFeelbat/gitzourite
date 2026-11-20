@@ -63,7 +63,7 @@ describe("ConnectGitHubDialog", () => {
     expect(
       within(dialog).getByRole("region", { name: "Avec la CLI gh" })
     ).toHaveTextContent("gh auth login")
-    expect(dialog).toHaveTextContent("Jeton classic : le scope repo.")
+    expect(dialog).toHaveTextContent("Classic : repo.")
     expect(tokenField(dialog)).toHaveAttribute("type", "password")
   })
 
@@ -76,20 +76,14 @@ describe("ConnectGitHubDialog", () => {
     await userEvent.type(tokenField(dialog), TOKEN)
     await userEvent.click(submitButton(dialog))
 
-    expect(
-      await screen.findByText(
-        "Jeton GitHub enregistré dans le trousseau macOS."
-      )
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Jeton enregistré.")).toBeInTheDocument()
     await dialogGone()
     expect(
       await screen.findByRole("list", { name: "Pull requests ouvertes" })
     ).toBeInTheDocument()
     expect(save).toHaveBeenCalledWith(TOKEN)
     expect(
-      within(await section()).getByText(
-        "Connecté à GitHub avec un jeton enregistré."
-      )
+      within(await section()).getByText("Connecté par jeton.")
     ).toBeInTheDocument()
     // Its opener is gone with the sign-in: the keyboard stays in the
     // section.
@@ -117,9 +111,7 @@ describe("ConnectGitHubDialog", () => {
     // Sent with Enter, the keyboard stays on the field to correct it.
     expect(field).toHaveFocus()
     expect(field).toHaveAccessibleDescription(
-      expect.stringContaining(
-        "Ce jeton n’est pas valide : il est vide ou contient des espaces."
-      )
+      expect.stringContaining("Jeton invalide.")
     )
     expect(dialog).toBeInTheDocument()
     expect(github.signIn).toEqual({ kind: "signed-out" })
@@ -247,7 +239,7 @@ describe("ConnectGitHubDialog", () => {
     )
 
     expect(
-      await screen.findByText(/La CLI gh est connectée : son jeton passe avant/)
+      await screen.findByText(/gh est connecté : son jeton passe en premier/)
     ).toBeInTheDocument()
   })
 })

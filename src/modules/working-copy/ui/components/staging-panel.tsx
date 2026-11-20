@@ -175,7 +175,6 @@ function Clean() {
         <EmptyTitle>
           <h2>{t("panel.cleanTitle")}</h2>
         </EmptyTitle>
-        <EmptyDescription>{t("panel.cleanDescription")}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   )

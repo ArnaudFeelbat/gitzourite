@@ -134,7 +134,7 @@ describe("Dropping a commit from its menu", () => {
       within(dialog).getByRole("button", { name: "Supprimer le commit" })
     )
     expect(
-      await screen.findByText(`${short(head)} est supprimé de develop.`)
+      await screen.findByText(`${short(head)} supprimé.`)
     ).toBeInTheDocument()
     await waitFor(() => {
       expect(
@@ -178,9 +178,7 @@ describe("Dropping a commit from its menu", () => {
     )
 
     expect(
-      await screen.findByText(
-        `La suppression de ${short(first)} s’est arrêtée sur 1 conflit : résolvez-le, puis continuez le rebase.`
-      )
+      await screen.findByText("Rebase arrêté : 1 conflit.")
     ).toBeInTheDocument()
     expect(await screen.findByText("Rebase en cours")).toBeInTheDocument()
   })
@@ -202,9 +200,7 @@ describe("Dropping a commit from its menu", () => {
     await userEvent.click(await entryOf(lacked, DROP))
 
     expect(
-      await screen.findByText(
-        `${short(lacked)} n’est pas sur la lignée de commits de develop : seuls ceux-là se suppriment ou se déplacent.`
-      )
+      await screen.findByText(`${short(lacked)} n’est pas sur develop.`)
     ).toBeInTheDocument()
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   })
@@ -223,9 +219,7 @@ describe("Dropping a commit from its menu", () => {
     const entry = await entryOf(merge, DROP)
 
     expect(entry).toHaveAttribute("aria-disabled", "true")
-    expect(entry).toHaveAccessibleDescription(
-      "Un commit de merge ne se supprime ni ne se déplace ici."
-    )
+    expect(entry).toHaveAccessibleDescription("Pas pour un commit de merge.")
   })
 
   it("is unavailable while HEAD is detached", async () => {
@@ -246,7 +240,7 @@ describe("Dropping a commit from its menu", () => {
 
     expect(entry).toHaveAttribute("aria-disabled", "true")
     expect(entry).toHaveAccessibleDescription(
-      "HEAD est détachée : faites un checkout d’une branche pour modifier ses commits."
+      "HEAD détachée : checkoutez une branche."
     )
   })
 })
@@ -263,7 +257,7 @@ describe("Moving a commit down from its menu", () => {
     await userEvent.click(await entryOf(head, MOVE_DOWN))
 
     expect(
-      await screen.findByText(`${short(head)} est descendu sur develop.`)
+      await screen.findByText(`${short(head)} descendu.`)
     ).toBeInTheDocument()
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     expect(headOf(repository).subject).toBe(parent.subject)
@@ -288,14 +282,14 @@ describe("Moving a commit down from its menu", () => {
 
     expect(
       within(dialog).getByText(
-        "Une branche distante contient ce commit : publier develop réécrite demandera un force push (avec lease), et qui a déjà le commit le garde."
+        "Déjà poussé : il faudra un force push de develop."
       )
     ).toBeInTheDocument()
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Descendre le commit" })
     )
     expect(
-      await screen.findByText(`${short(head)} est descendu sur develop.`)
+      await screen.findByText(`${short(head)} descendu.`)
     ).toBeInTheDocument()
   })
 
@@ -308,16 +302,12 @@ describe("Moving a commit down from its menu", () => {
 
     const rootEntry = await entryOf(root, MOVE_DOWN)
     expect(rootEntry).toHaveAttribute("aria-disabled", "true")
-    expect(rootEntry).toHaveAccessibleDescription(
-      "Le commit racine n’a rien en dessous : il ne se supprime ni ne se déplace."
-    )
+    expect(rootEntry).toHaveAccessibleDescription("Pas pour le commit racine.")
     await userEvent.keyboard("{Escape}")
     await userEvent.click(await entryOf(aboveRoot, MOVE_DOWN))
 
     expect(
-      await screen.findByText(
-        `${short(aboveRoot)} est le commit racine, ou repose dessus : il ne resterait rien en dessous.`
-      )
+      await screen.findByText(`Rien sous ${short(aboveRoot)}.`)
     ).toBeInTheDocument()
   })
 
@@ -352,14 +342,12 @@ describe("Moving a commit down from its menu", () => {
     const again = await entryOf(head, MOVE_DOWN)
 
     expect(again).toHaveAttribute("aria-disabled", "true")
-    expect(again).toHaveAccessibleDescription(
-      "La suppression ou le déplacement d’un commit n’est pas terminé."
-    )
+    expect(again).toHaveAccessibleDescription("Opération en cours.")
     await userEvent.click(again)
     await userEvent.keyboard("{Escape}")
     finish()
     expect(
-      await screen.findByText(`${short(head)} est descendu sur develop.`)
+      await screen.findByText(`${short(head)} descendu.`)
     ).toBeInTheDocument()
     expect(moveDown).toHaveBeenCalledOnce()
     expect(moveDown).toHaveBeenCalledWith(gitzourite.path, {

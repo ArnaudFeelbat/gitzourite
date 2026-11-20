@@ -10,14 +10,13 @@
     "failed": "The changes could not be read",
     "retry": "Try again",
     "cleanTitle": "Nothing to commit",
-    "cleanDescription": "No file was changed, added or deleted since the last commit.",
     "unstaged": "Unstaged",
     "staged": "Staged",
     "conflicted": "Conflicts",
     "count": "{{formattedCount}}",
-    "noUnstaged": "No change to stage.",
-    "noStaged": "Nothing is staged: stage the files to commit.",
-    "conflictedHint": "These files are unmerged: they are not staged here. Resolve them in your editor, then mark them resolved in the Resolve conflicts section above.",
+    "noUnstaged": "No changes.",
+    "noStaged": "Nothing staged.",
+    "conflictedHint": "Resolve them in your editor.",
     "stageAll": "Stage all",
     "unstageAll": "Unstage all",
     "stage": "Stage {{path}}",
@@ -55,8 +54,7 @@
     "reading": "Reading the diff…",
     "failed": "The diff could not be read",
     "retry": "Try again",
-    "goneTitle": "Nothing left to show here",
-    "goneDescription": "This file has no change on this side any more: it was staged, unstaged or committed since."
+    "goneTitle": "No change left here"
   },
   "details": "Details",
   "commit": {
@@ -66,28 +64,28 @@
     "description": "Description",
     "descriptionPlaceholder": "Description (optional)",
     "count": "{{length}}/{{limit}}",
-    "summaryLong": "Beyond {{limit}} characters, most tools cut the summary short.",
-    "bodyLineLong": "Line {{line}} of the description is over {{limit}} characters: a terminal will wrap it.",
+    "summaryLong": "Over {{limit}} characters: will be cut.",
+    "bodyLineLong": "Line {{line}}: over {{limit}} characters.",
     "amend": "Amend the last commit",
-    "amendPushed": "This commit is already on a remote branch: amending rewrites it, and pushing it will need a force push.",
+    "amendPushed": "Already pushed: will need a force push.",
     "submit_one": "Commit {{formattedCount}} file",
     "submit_other": "Commit {{formattedCount}} files",
     "submitAmend": "Amend",
     "shortcut": "⌘↵",
     "blocked": {
-      "summary-missing": "Write a summary to commit.",
-      "nothing-staged": "Nothing is staged: stage files, or tick Amend to change only the message.",
-      "unmerged-files": "Resolve the conflicted files first.",
-      "no-commit-to-amend": "There is no commit to amend yet."
+      "summary-missing": "Summary required.",
+      "nothing-staged": "Nothing staged.",
+      "unmerged-files": "Resolve conflicts first.",
+      "no-commit-to-amend": "No commit to amend."
     },
     "done": "Commit {{sha}} created.",
-    "amended": "Last commit replaced by {{sha}}.",
+    "amended": "Commit amended: {{sha}}.",
     "failed": {
-      "nothing-to-commit": "Nothing is staged: there is nothing to commit.",
-      "nothing-to-amend": "There is no commit to amend yet.",
-      "hook-failed": "A hook refused the commit.",
-      "identity-unknown": "Git does not know who commits: set user.name and user.email in its configuration.",
-      "unmerged-files": "Some files are unmerged: resolve them before committing."
+      "nothing-to-commit": "Nothing to commit.",
+      "nothing-to-amend": "No commit to amend.",
+      "hook-failed": "Refused by a hook.",
+      "identity-unknown": "Git identity missing (user.name, user.email).",
+      "unmerged-files": "Resolve conflicts first."
     }
   },
   "palette": {
@@ -99,21 +97,21 @@
     "discardAll": "Discard all changes…"
   },
   "watch": {
-    "failed": "Changes made outside GitZourite in {{name}} will only show when the window regains focus, or on Refresh."
+    "failed": "Can’t watch {{name}}: use Refresh."
   },
   "discard": {
     "title": "Discard all changes?",
-    "description_one": "{{formattedCount}} changed file goes back to how the last commit has it, staged or not.",
-    "description_other": "{{formattedCount}} changed files go back to how the last commit has them, staged or not.",
-    "untracked_one": "{{formattedCount}} untracked file is deleted.",
-    "untracked_other": "{{formattedCount}} untracked files are deleted.",
-    "irreversible": "Ignored files stay. This cannot be undone.",
+    "description_one": "{{formattedCount}} file goes back to the last commit.",
+    "description_other": "{{formattedCount}} files go back to the last commit.",
+    "untracked_one": "{{formattedCount}} untracked file deleted.",
+    "untracked_other": "{{formattedCount}} untracked files deleted.",
+    "irreversible": "This can’t be undone.",
     "cancel": "Cancel",
     "confirm": "Discard all",
-    "done": "All changes were discarded.",
+    "done": "Changes discarded.",
     "failed": {
-      "operation-in-progress": "A merge, a cherry-pick, a rebase or a revert is in progress: continue or abort it before discarding changes.",
-      "unmerged-files": "Some files are unmerged: resolve them before discarding changes."
+      "operation-in-progress": "An operation is in progress: finish it first.",
+      "unmerged-files": "Resolve conflicts first."
     }
   }
 }

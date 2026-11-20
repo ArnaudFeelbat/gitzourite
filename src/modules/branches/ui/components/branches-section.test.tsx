@@ -67,7 +67,7 @@ describe("BranchesSection", () => {
       await branchItem(/^feat\/cherry-pick, 2 commits à tirer$/)
     ).toBeInTheDocument()
     expect(
-      await branchItem(/^fix\/onglets, sa branche distante a été supprimée$/)
+      await branchItem(/^fix\/onglets, branche distante supprimée$/)
     ).toBeInTheDocument()
     expect(await branchItem(/^origin\/feat\/export-pdf$/)).toBeInTheDocument()
   })
@@ -79,9 +79,7 @@ describe("BranchesSection", () => {
 
     await userEvent.keyboard("{Enter}")
 
-    expect(
-      await screen.findByText("main est maintenant la branche courante.")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("main checkoutée.")).toBeInTheDocument()
     expect(
       await within(await toolbar()).findByRole("button", { name: "main" })
     ).toBeInTheDocument()
@@ -98,7 +96,7 @@ describe("BranchesSection", () => {
 
     expect(
       await screen.findByText(
-        "Branche feat/export-pdf créée pour suivre origin/feat/export-pdf, et checkoutée."
+        "feat/export-pdf créée depuis origin/feat/export-pdf et checkoutée."
       )
     ).toBeInTheDocument()
     expect(
@@ -116,7 +114,7 @@ describe("BranchesSection", () => {
     await userEvent.dblClick(await branchItem(/^feat\/conflit$/))
 
     expect(
-      await screen.findByText(/vos modifications locales seraient écrasées/)
+      await screen.findByText(/vos modifications locales seraient écrasées/i)
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Détails" }))
     expect(
@@ -138,9 +136,7 @@ describe("BranchesSection", () => {
     await userEvent.dblClick(await branchItem(/^main$/))
 
     expect(
-      await screen.findByText(
-        "Checkout impossible : un merge est en cours. Résolvez ses conflits puis Continue, ou Abort, avant de changer de branche."
-      )
+      await screen.findByText("Un merge est en cours : terminez-le d’abord.")
     ).toBeInTheDocument()
     expect(await branchItem(/^develop, branche courante/)).toHaveAttribute(
       "aria-current",
@@ -182,9 +178,7 @@ describe("BranchesSection", () => {
     await userEvent.click(
       within(menu).getByRole("menuitem", { name: "Checkout" })
     )
-    expect(
-      await screen.findByText("main est maintenant la branche courante.")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("main checkoutée.")).toBeInTheDocument()
   })
 
   it("offers no checkout of the branch checked out", async () => {

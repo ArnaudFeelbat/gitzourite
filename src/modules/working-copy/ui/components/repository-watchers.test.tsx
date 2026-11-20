@@ -109,9 +109,7 @@ describe("RepositoryWatchers", () => {
     renderTabs(instantMocks(), { watcher: refusingWatcher })
 
     expect(
-      await screen.findByText(
-        /^Les changements faits hors de GitZourite dans canopee/
-      )
+      await screen.findByText(/^Surveillance de canopee indisponible/)
     ).toBeInTheDocument()
     expect(await graph()).toBeInTheDocument()
   })

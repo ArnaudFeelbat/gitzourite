@@ -81,7 +81,7 @@ describe("CherryPickDialog", () => {
       name: "Cherry-pick de 2 commits sur develop",
     })
     const order = within(dialog).getByRole("list", {
-      name: "Ordre d’application, du plus ancien au plus récent",
+      name: "Du plus ancien au plus récent",
     })
     expect(
       within(order)
@@ -195,7 +195,7 @@ describe("CherryPickDialog", () => {
 
     expect(entry).toHaveAttribute("aria-disabled", "true")
     expect(entry).toHaveAccessibleDescription(
-      "La sélection contient un commit de merge, qui ne se cherry-picke pas : retirez-le de la sélection."
+      "Un commit de merge ne se cherry-picke pas : retirez-le."
     )
   })
 
@@ -243,9 +243,7 @@ describe("CherryPickDialog", () => {
     )
 
     expect(
-      await screen.findByText(
-        "Le cherry-pick s’est arrêté sur 1 conflit : résolvez-le dans le travail en cours."
-      )
+      await screen.findByText("Cherry-pick arrêté : 1 conflit.")
     ).toBeInTheDocument()
   })
 
@@ -287,9 +285,7 @@ describe("CherryPickDialog", () => {
       })
     )
 
-    expect(
-      await screen.findByText("Git a échoué. Les détails disent pourquoi.")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Git a échoué.")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Détails" }))
     expect(await screen.findByText("fatal: bad revision")).toBeInTheDocument()
   })
@@ -311,8 +307,6 @@ describe("CherryPickDialog", () => {
       { name: "Cherry-pick sur HEAD…" }
     )
     expect(entry).toHaveAttribute("aria-disabled", "true")
-    expect(entry).toHaveAccessibleDescription(
-      "Un cherry-pick est en cours : continuez-le ou annulez-le d’abord."
-    )
+    expect(entry).toHaveAccessibleDescription("Un cherry-pick est en cours.")
   })
 })

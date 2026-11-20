@@ -150,9 +150,7 @@ describe("HistoryView", () => {
     await typeInFilter("vendor the")
 
     expect(
-      await screen.findByText(
-        "Résultats de la recherche, sans le graphe des branches."
-      )
+      await screen.findByText("Recherche : graphe masqué.")
     ).toBeInTheDocument()
     const rows = within(await graph()).getAllByRole("option")
     expect(rows).toHaveLength(1)
@@ -164,7 +162,7 @@ describe("HistoryView", () => {
     await graph()
     const field = await typeInFilter("rien de tel")
     const emptyState = await screen.findByRole("heading", {
-      name: "Aucun commit ne correspond",
+      name: "Aucun résultat",
     })
     await userEvent.click(
       within(
@@ -278,9 +276,7 @@ describe("HistoryView's labels", () => {
 
     await userEvent.dblClick(await label("Branche locale main"))
 
-    expect(
-      await screen.findByText("main est maintenant la branche courante.")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("main checkoutée.")).toBeInTheDocument()
     expect(
       await within(await toolbar()).findByRole("button", { name: "main" })
     ).toBeInTheDocument()
@@ -296,7 +292,7 @@ describe("HistoryView's labels", () => {
 
     expect(
       await screen.findByText(
-        "Branche feat/export-pdf créée pour suivre origin/feat/export-pdf, et checkoutée."
+        "feat/export-pdf créée depuis origin/feat/export-pdf et checkoutée."
       )
     ).toBeInTheDocument()
     expect(
@@ -326,7 +322,7 @@ describe("HistoryView's labels", () => {
     await userEvent.dblClick(await label("Branche locale feat/conflit"))
 
     expect(
-      await screen.findByText(/vos modifications locales seraient écrasées/)
+      await screen.findByText(/vos modifications locales seraient écrasées/i)
     ).toBeInTheDocument()
   })
 
@@ -344,9 +340,7 @@ describe("HistoryView's labels", () => {
     await userEvent.dblClick(await label("Branche locale main"))
 
     expect(
-      await screen.findByText(
-        "Checkout impossible : un merge est en cours. Résolvez ses conflits puis Continue, ou Abort, avant de changer de branche."
-      )
+      await screen.findByText("Un merge est en cours : terminez-le d’abord.")
     ).toBeInTheDocument()
     expect(await label("HEAD sur la branche develop")).toBeInTheDocument()
   })

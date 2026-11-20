@@ -179,7 +179,7 @@ describe("The entries of a commit's branches in its menu", () => {
 
     expect(
       await screen.findByText(
-        "Branche hotfix créée pour suivre origin/hotfix, et checkoutée."
+        "hotfix créée depuis origin/hotfix et checkoutée."
       )
     ).toBeVisible()
     expect(repository.localBranch("hotfix")?.tip).toBe(commit.sha)
@@ -232,7 +232,7 @@ describe("The entries of a commit's branches in its menu", () => {
 
     expect(
       await screen.findByText(
-        "feat/x poussée vers origin/feat/x, qu’elle suit désormais."
+        "feat/x poussée vers origin/feat/x, désormais suivie."
       )
     ).toBeVisible()
   })
@@ -264,9 +264,7 @@ describe("The entries of a commit's branches in its menu", () => {
       within(await menuOf(head)).getByRole("group", { name: "develop" })
     ).getByRole("menuitem", { name: "Checkout" })
     expect(current).toHaveAttribute("aria-disabled", "true")
-    expect(current).toHaveAccessibleDescription(
-      "C’est déjà la branche courante."
-    )
+    expect(current).toHaveAccessibleDescription("Déjà la branche courante.")
     await userEvent.keyboard("{Escape}")
 
     await userEvent.click(

@@ -11,14 +11,12 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/components/ui/dialog"
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -109,7 +107,6 @@ export function RenameBranchDialog({
           <DialogTitle>
             {t("rename.title", { branch: request?.subject ?? "" })}
           </DialogTitle>
-          <DialogDescription>{t("rename.description")}</DialogDescription>
         </DialogHeader>
         {request !== null && (
           // Mounted with the dialog, so each opening starts from the name.
@@ -184,9 +181,7 @@ function RenameBranchForm({
                 setName(event.target.value)
               }}
             />
-            {problem === null ? (
-              <FieldDescription>{t("create.nameHint")}</FieldDescription>
-            ) : (
+            {problem !== null && (
               <FieldError>{branchNameProblemText(problem, tCommon)}</FieldError>
             )}
           </Field>

@@ -39,8 +39,6 @@ describe("useBranchesPalette", () => {
       within(palette).getByRole("option", { name: "Checkout main" })
     )
 
-    expect(
-      await screen.findByText("main est maintenant la branche courante.")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("main checkoutée.")).toBeInTheDocument()
   })
 })

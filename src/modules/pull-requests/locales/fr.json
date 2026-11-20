@@ -3,10 +3,10 @@
     "label": "Pull requests",
     "list": "Pull requests ouvertes",
     "reading": "Lecture des pull requests…",
-    "noOrigin": "Ce dépôt n’a pas de remote origin : il n’a pas de pull request à lire.",
-    "otherHost": "Le remote origin n’est pas sur github.com : GitZourite ne lit que les pull requests GitHub.",
-    "signedOut": "GitZourite n’a pas de jeton GitHub pour lire les pull requests.",
-    "empty": "Aucune pull request ouverte sur {{repository}}.",
+    "noOrigin": "Pas de remote origin.",
+    "otherHost": "origin n’est pas sur github.com.",
+    "signedOut": "Aucun jeton GitHub.",
+    "empty": "Aucune pull request ouverte.",
     "originFailed": "Le remote origin n’a pas pu être lu.",
     "failed": "Les pull requests n’ont pas pu être lues.",
     "retry": "Réessayer",
@@ -16,16 +16,16 @@
     "draft": "Brouillon"
   },
   "gitHubError": {
-    "unavailable": "GitHub ne répond pas. Vérifiez la connexion, puis réessayez.",
-    "notFound": "GitHub ne trouve pas ce dépôt, ou le jeton n’y a pas accès.",
-    "unauthorized": "GitHub refuse le jeton : il a expiré ou n’a pas les droits nécessaires.",
-    "rateLimited": "GitHub limite le nombre de requêtes. Réessayez dans quelques minutes.",
-    "invalidResponse": "GitHub a envoyé une réponse illisible. Signalez-le si cela se reproduit."
+    "unavailable": "GitHub ne répond pas.",
+    "notFound": "Dépôt introuvable, ou jeton sans accès.",
+    "unauthorized": "Jeton refusé : expiré ou droits insuffisants.",
+    "rateLimited": "Limite GitHub atteinte. Réessayez plus tard.",
+    "invalidResponse": "Réponse GitHub illisible."
   },
   "openPage": {
     "failed": "Le lien n’a pas pu s’ouvrir.",
-    "refused": "GitZourite n’ouvre que les liens https://.",
-    "noBrowser": "Le système n’a pas pu ouvrir le navigateur."
+    "refused": "Liens https:// uniquement.",
+    "noBrowser": "Navigateur introuvable."
   },
   "author": {
     "deleted": "un compte supprimé"
@@ -46,9 +46,9 @@
     "backHint": "Échap",
     "reading": "Lecture de la pull request…",
     "notOnGitHub": "Ce dépôt n’est plus relié à GitHub",
-    "notOnGitHubDescription": "Son remote origin a changé : la pull request ne peut plus être lue.",
+    "notOnGitHubDescription": "Son remote origin a changé.",
     "failed": "La pull request n’a pas pu être lue",
-    "notFound": "Cette pull request n’existe pas, ou le jeton n’y a pas accès.",
+    "notFound": "Introuvable, ou jeton sans accès.",
     "retry": "Réessayer",
     "details": "Détails",
     "opened": "{{author}} veut merger",
@@ -57,7 +57,7 @@
     "onGitHub": "Voir sur GitHub",
     "updated": "Mise à jour le {{date}}",
     "description": "Description",
-    "noDescription": "L’auteur n’a pas écrit de description.",
+    "noDescription": "Aucune description.",
     "state": {
       "open": "Ouverte",
       "closed": "Fermée",
@@ -74,21 +74,21 @@
   },
   "panel": {
     "label": "Détail de la pull request",
-    "nothingSelected": "Choisissez une pull request dans la barre latérale pour voir son détail.",
+    "nothingSelected": "Sélectionnez une pull request.",
     "reading": "Lecture du détail…",
-    "unreadable": "Le détail s’affichera dès que la pull request pourra être lue."
+    "unreadable": "Détail indisponible."
   },
   "mergeability": {
     "heading": "Merge",
-    "checking": "GitHub calcule encore si elle peut être mergée…",
-    "clean": "Prête à être mergée : rien ne la retient.",
-    "unstable": "Peut être mergée, mais des checks non obligatoires échouent ou tournent encore.",
-    "behind": "La branche cible a avancé : la protection de branche exige de mettre la pull request à jour d’abord.",
-    "blocked": "Bloquée par la protection de branche : une review ou un check obligatoire manque.",
-    "conflicting": "En conflit avec la branche cible : les conflits doivent être résolus avant de merger.",
-    "draft": "C’est un brouillon : elle ne peut pas être mergée tant qu’elle n’est pas prête.",
-    "closed": "Elle est fermée.",
-    "merged": "Elle est déjà mergée."
+    "checking": "Calcul en cours…",
+    "clean": "Prête à merger.",
+    "unstable": "Mergeable, mais des checks facultatifs échouent ou tournent.",
+    "behind": "Branche cible en avance : mise à jour requise.",
+    "blocked": "Bloquée : review ou check obligatoire manquant.",
+    "conflicting": "En conflit avec la branche cible.",
+    "draft": "Brouillon : pas mergeable.",
+    "closed": "Fermée.",
+    "merged": "Déjà mergée."
   },
   "checks": {
     "heading": "Checks",
@@ -96,10 +96,10 @@
     "failed": "Les checks n’ont pas pu être lus.",
     "open": "Ouvrir {{name}}",
     "rollup": {
-      "none": "Aucun check sur ce commit.",
-      "pending": "Des checks tournent encore.",
+      "none": "Aucun check.",
+      "pending": "Checks en cours.",
       "passing": "Tous les checks passent.",
-      "failing": "Des checks échouent."
+      "failing": "Checks en échec."
     },
     "state": {
       "pending": "En cours",
@@ -116,10 +116,10 @@
     "failed": "Les reviews n’ont pas pu être lues.",
     "team": "Équipe {{name}}",
     "rollup": {
-      "none": "Aucune review demandée ni reçue.",
-      "pending": "Des reviews sont attendues.",
+      "none": "Aucune review.",
+      "pending": "Reviews attendues.",
       "approved": "Approuvée.",
-      "changes-requested": "Des changements sont demandés."
+      "changes-requested": "Changements demandés."
     },
     "verdict": {
       "approved": "A approuvé",
@@ -134,7 +134,7 @@
     "heading_other": "{{count}} fichiers modifiés",
     "reading": "Lecture des fichiers…",
     "failed": "Les fichiers modifiés n’ont pas pu être lus.",
-    "none": "Cette pull request ne modifie aucun fichier.",
+    "none": "Aucun fichier modifié.",
     "open": "Voir le diff de {{path}}",
     "renamedFrom": "depuis {{path}}",
     "lines": "{{additions}} lignes ajoutées, {{deletions}} supprimées",
@@ -153,8 +153,7 @@
     "backHint": "Échap",
     "renamed": "{{from}} → {{to}}",
     "reading": "Lecture du diff…",
-    "goneTitle": "Ce fichier n’est plus dans la pull request",
-    "goneDescription": "Un push l’a retiré depuis : revenez à la pull request pour voir ses fichiers."
+    "goneTitle": "Fichier retiré de la pull request"
   },
   "mergeButton": {
     "label": "Merger…"
@@ -165,21 +164,21 @@
     "method": "Méthode",
     "methods": {
       "merge": "Merge commit",
-      "mergeHint": "Un commit de merge joint les deux historiques sur GitHub.",
+      "mergeHint": "Commit de merge sur GitHub",
       "squash": "Squash",
-      "squashHint": "Tous ses commits deviennent un seul commit sur la branche cible."
+      "squashHint": "Un seul commit sur la cible"
     },
-    "methodDisallowed": "Désactivé dans les réglages du dépôt sur GitHub.",
+    "methodDisallowed": "Désactivé sur GitHub.",
     "readingMethods": "Lecture des méthodes autorisées…",
-    "methodsFailed": "Les méthodes de merge autorisées n’ont pas pu être lues.",
-    "noMethod": "Ce dépôt n’autorise ni merge commit ni squash sur GitHub : mergez-la depuis github.com.",
+    "methodsFailed": "Méthodes autorisées non lues.",
+    "noMethod": "Aucune méthode autorisée : mergez sur github.com.",
     "retry": "Réessayer",
     "commitTitle": "Titre du commit",
     "commitBody": "Message",
-    "titleEmpty": "Le commit a besoin d’un titre.",
+    "titleEmpty": "Titre requis.",
     "deleteBranch": "Supprimer la branche distante {{branch}}",
-    "deleteBranchHint": "Une fois mergée, sur GitHub. Votre branche locale reste.",
-    "deleteBranchFork": "Elle vient d’un fork : elle n’appartient pas à ce dépôt.",
+    "deleteBranchHint": "Votre branche locale reste.",
+    "deleteBranchFork": "Vient d’un fork.",
     "cancel": "Annuler",
     "reload": "Recharger la pull request #{{number}}",
     "submitting": "Merge de #{{number}}…",
@@ -189,57 +188,56 @@
     },
     "failed": "La pull request n’a pas pu être mergée.",
     "refusal": {
-      "notMergeable": "GitHub refuse de la merger : elle est en conflit, en brouillon, ou n’est pas encore mergeable.",
-      "headMoved": "Sa branche a reçu des commits depuis que vous l’avez ouverte : rechargez-la et relisez-les avant de merger.",
-      "methodNotAllowed": "Le dépôt n’autorise plus cette méthode sur GitHub : choisissez-en une autre.",
-      "branchProtected": "La protection de branche refuse ce merge : une review ou un check obligatoire manque."
+      "notMergeable": "GitHub refuse : conflit, brouillon ou pas encore mergeable.",
+      "headMoved": "Nouveaux commits depuis l’ouverture : rechargez.",
+      "methodNotAllowed": "Méthode refusée par le dépôt.",
+      "branchProtected": "Protection de branche : review ou check manquant."
     },
     "outcome": {
       "merged": "Pull request #{{number}} mergée avec un merge commit.",
       "squashed": "Pull request #{{number}} squashée et mergée.",
-      "fetch": "Faites un fetch pour voir le merge dans l’historique.",
-      "branchKept": "La branche distante {{branch}} n’a pas pu être supprimée : supprimez-la sur GitHub."
+      "fetch": "Faites un fetch pour le voir.",
+      "branchKept": "{{branch}} n’a pas pu être supprimée sur GitHub."
     }
   },
   "account": {
     "connect": "Se connecter à GitHub…",
     "reconnect": "Se reconnecter à GitHub…",
-    "throughGh": "Connecté à GitHub par la CLI gh.",
+    "throughGh": "Connecté via gh.",
     "ghSignOut": "Pour vous déconnecter :",
-    "throughKeychain": "Connecté à GitHub avec un jeton enregistré.",
+    "throughKeychain": "Connecté par jeton.",
     "forget": "Oublier le jeton…"
   },
   "connectDialog": {
     "title": "Se connecter à GitHub",
-    "description": "GitZourite lit les pull requests avec un jeton GitHub. Donnez-lui-en un de l’une de ces deux façons.",
-    "ghFirst": "La CLI gh est connectée : son jeton passe avant un jeton collé ici. Si GitHub le refuse, relancez gh auth login.",
+    "ghFirst": "gh est connecté : son jeton passe en premier.",
     "gh": {
       "heading": "Avec la CLI gh",
       "run": "Dans un terminal, lancez :",
-      "then": "puis cliquez sur Actualiser dans la barre d’outils."
+      "then": "puis Actualiser."
     },
     "token": {
       "heading": "Avec un jeton d’accès personnel",
       "label": "Jeton",
-      "scopes": "Jeton classic : le scope repo. Jeton fine-grained : Pull requests et Contents en lecture et écriture ; Commit statuses, Checks et Metadata en lecture.",
-      "kept": "Gardé dans le trousseau macOS, jamais affiché.",
-      "invalid": "Ce jeton n’est pas valide : il est vide ou contient des espaces."
+      "scopes": "Classic : repo. Fine-grained : Pull requests et Contents en écriture ; Commit statuses, Checks, Metadata en lecture.",
+      "kept": "Gardé dans le trousseau macOS.",
+      "invalid": "Jeton invalide."
     },
     "failed": "Le jeton n’a pas pu être enregistré.",
     "retry": "Réessayer",
     "cancel": "Annuler",
     "submit": "Enregistrer le jeton",
     "submitting": "Enregistrement du jeton…",
-    "saved": "Jeton GitHub enregistré dans le trousseau macOS."
+    "saved": "Jeton enregistré."
   },
   "forgetDialog": {
     "title": "Oublier le jeton GitHub enregistré ?",
-    "description": "Le jeton enregistré dans le trousseau macOS sera supprimé. GitZourite ne pourra plus lire les pull requests, sauf si la CLI gh est connectée.",
+    "description": "Il est supprimé du trousseau macOS. Sans gh, les pull requests ne sont plus lues.",
     "failed": "Le jeton n’a pas pu être oublié.",
     "cancel": "Garder le jeton",
     "confirm": "Oublier le jeton",
     "retry": "Réessayer d’oublier le jeton",
     "submitting": "Suppression du jeton…",
-    "done": "Jeton GitHub oublié."
+    "done": "Jeton oublié."
   }
 }

@@ -13,7 +13,6 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -112,9 +111,6 @@ export function ConnectGitHubDialog({
         >
           <DialogHeader>
             <DialogTitle>{t("connectDialog.title")}</DialogTitle>
-            <DialogDescription>
-              {t("connectDialog.description")}
-            </DialogDescription>
           </DialogHeader>
           <GhFirstNote />
           <GhWay />

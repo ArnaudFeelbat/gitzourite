@@ -113,18 +113,14 @@ describe("Editing a commit's message from its menu", () => {
       within(dialog).getByRole("textbox", { name: "Description" })
     ).toHaveValue(head.body)
     expect(save).toHaveAttribute("aria-disabled", "true")
-    expect(save).toHaveAccessibleDescription(
-      "Modifiez le message pour l’enregistrer."
-    )
+    expect(save).toHaveAccessibleDescription("Message inchangé.")
     await userEvent.clear(summary)
     expect(save).toHaveAccessibleDescription("Indiquez un résumé.")
     await userEvent.type(summary, "Read the refs once per tab")
     await userEvent.click(save)
 
     expect(
-      await screen.findByText(
-        `Le message de ${head.sha.slice(0, 7)} est modifié sur develop.`
-      )
+      await screen.findByText(`Message de ${head.sha.slice(0, 7)} modifié.`)
     ).toBeInTheDocument()
     expect(
       await within(await graph()).findAllByRole("option", {
@@ -152,7 +148,7 @@ describe("Editing a commit's message from its menu", () => {
 
     expect(
       await within(dialog).findByText(
-        "Une branche distante contient ce commit : publier le nouveau message demandera un force push de develop (avec lease), et qui a déjà l’ancien commit le garde."
+        "Déjà poussé : il faudra un force push de develop."
       )
     ).toBeInTheDocument()
   })
@@ -170,7 +166,7 @@ describe("Editing a commit's message from its menu", () => {
 
     expect(
       await within(dialog).findByText(
-        `Un merge se trouve entre ${behindMerge.sha.slice(0, 7)} et le dernier commit de develop : modifier à travers un merge n’est pas pris en charge.`
+        "Un merge est sur le chemin : non pris en charge."
       )
     ).toBeInTheDocument()
     expect(
@@ -196,9 +192,7 @@ describe("Editing a commit's message from its menu", () => {
     const entry = await entryOf(merge)
 
     expect(entry).toHaveAttribute("aria-disabled", "true")
-    expect(entry).toHaveAccessibleDescription(
-      "Le message d’un commit de merge ne se modifie pas ici."
-    )
+    expect(entry).toHaveAccessibleDescription("Pas pour un commit de merge.")
   })
 
   it("is unavailable while HEAD is detached", async () => {
@@ -219,7 +213,7 @@ describe("Editing a commit's message from its menu", () => {
 
     expect(entry).toHaveAttribute("aria-disabled", "true")
     expect(entry).toHaveAccessibleDescription(
-      "HEAD est détachée : faites un checkout d’une branche pour modifier ses commits."
+      "HEAD détachée : checkoutez une branche."
     )
   })
 
@@ -265,9 +259,7 @@ describe("Editing a commit's message from its menu", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument()
     finish()
     expect(
-      await screen.findByText(
-        `Le message de ${head.sha.slice(0, 7)} est modifié sur develop.`
-      )
+      await screen.findByText(`Message de ${head.sha.slice(0, 7)} modifié.`)
     ).toBeInTheDocument()
     expect(reword).toHaveBeenCalledOnce()
     expect(reword).toHaveBeenCalledWith(gitzourite.path, {

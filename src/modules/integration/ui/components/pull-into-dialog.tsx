@@ -6,7 +6,6 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -67,7 +66,6 @@ export function PullIntoDialog({
           <DialogTitle className="break-words">
             {t("pull.dialog.title", { from, into })}
           </DialogTitle>
-          <DialogDescription>{t("pull.dialog.description")}</DialogDescription>
         </DialogHeader>
         {request !== null && (
           // Mounted with the dialog, so each opening starts from the

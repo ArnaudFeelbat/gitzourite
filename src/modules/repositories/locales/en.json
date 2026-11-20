@@ -21,26 +21,23 @@
     "none": "No branch",
     "reading": "Reading HEAD…",
     "detached": "Detached HEAD {{sha}}",
-    "detachedHint": "HEAD points at commit {{sha}}, outside any branch.",
-    "unbornHint": "Branch {{branch}} has no commit yet.",
-    "switchHint": "To switch branches, double-click a branch in the sidebar."
+    "detachedHint": "HEAD at {{sha}}, on no branch.",
+    "unbornHint": "{{branch}} has no commit yet."
   },
   "empty": {
     "title": "No repository open",
-    "description": "Open a local repository to see its history, branches and pull requests.",
     "recents": "Recent repositories"
   },
   "open": {
     "pickerTitle": "Choose a Git repository's folder",
-    "notARepository": "This folder is in no Git repository."
+    "notARepository": "This folder isn’t a Git repository."
   },
   "recent": {
-    "gone": "“{{name}}” is no longer a Git repository: its folder was moved or deleted.",
+    "gone": "“{{name}}” can’t be found.",
     "remove": "Remove from recents"
   },
   "restore": {
-    "dropped": "Tab closed: “{{name}}” is no longer a Git repository.",
-    "droppedHint": "Its folder was moved or deleted since the last launch."
+    "dropped": "“{{name}}” not found: tab closed."
   },
   "workspace": {
     "restoring": "Restoring tabs…",
@@ -50,39 +47,37 @@
   "repository": {
     "reading": "Reading {{name}}…",
     "goneTitle": "“{{name}}” cannot be found",
-    "goneDescription": "{{path}} is no longer a Git repository: its folder was moved or deleted."
+    "goneDescription": "{{path}} was moved or deleted."
   },
   "palette": {
     "heading": "Repositories"
   },
   "clone": {
     "title": "Clone a repository",
-    "description": "Git copies the remote repository into a new folder, then GitZourite opens it in a tab.",
     "url": "Repository URL",
     "parent": "Destination folder",
     "noParent": "No folder chosen",
     "chooseParent": "Choose…",
     "pickerTitle": "Choose the folder that will hold the clone",
     "name": "Folder name",
-    "destination": "The repository will be cloned into {{path}}",
-    "running": "Cloning: Git is copying the repository…",
+    "destination": "→ {{path}}",
     "submit": "Clone",
     "submitting": "Cloning…",
     "cancel": "Cancel",
     "errors": {
       "urlEmpty": "Enter the repository's URL.",
-      "urlUnsupported": "Use an https:// or ssh URL, such as git@github.com:owner/repo.git.",
+      "urlUnsupported": "Use an https:// or ssh URL.",
       "urlNoName": "This URL names no repository.",
-      "parentMissing": "Choose the folder that will hold the clone.",
+      "parentMissing": "Choose a folder.",
       "nameEmpty": "Enter the folder's name.",
       "nameSeparator": "The name cannot contain “/”.",
       "nameReserved": "“.” and “..” are not folder names."
     },
     "failures": {
-      "destinationExists": "{{path}} already exists and is not empty. Choose another name or folder.",
-      "authFailed": "Access to this repository was refused. Check your SSH key or Git credentials.",
-      "network": "The server cannot be reached. Check your connection and the address.",
-      "invalidUrl": "No repository at this address, or you cannot access it."
+      "destinationExists": "{{path}} already exists and isn’t empty.",
+      "authFailed": "Access denied: check your SSH key or credentials.",
+      "network": "Server unreachable.",
+      "invalidUrl": "Repository not found or not accessible."
     }
   },
   "details": "Details",
@@ -96,9 +91,9 @@
   "worktree": {
     "title": "Create a worktree",
     "description": {
-      "detached": "Git checks out commit {{sha}} (detached HEAD) in a new folder, then GitZourite opens it in a tab.",
-      "branch": "Git checks out branch {{branch}} in a new folder, then GitZourite opens it in a tab.",
-      "newBranch": "Git creates a branch at commit {{sha}} and checks it out in a new folder, then GitZourite opens it in a tab."
+      "detached": "{{sha}} as a detached HEAD, in a new folder.",
+      "branch": "{{branch}}, in a new folder.",
+      "newBranch": "A new branch at {{sha}}, in a new folder."
     },
     "branchName": "New branch name",
     "parent": "Parent folder",
@@ -106,24 +101,23 @@
     "chooseParent": "Choose…",
     "pickerTitle": "Choose the folder that will hold the worktree",
     "name": "Folder name",
-    "destination": "The worktree will be created in {{path}}",
-    "running": "Creating the worktree: Git is checking out…",
+    "destination": "→ {{path}}",
     "submit": "Create worktree",
     "submitting": "Creating…",
     "cancel": "Cancel",
     "done": "Worktree “{{name}}” created and opened",
     "errors": {
-      "parentMissing": "Choose the folder that will hold the worktree.",
+      "parentMissing": "Choose a folder.",
       "nameEmpty": "Enter the folder's name.",
       "nameSeparator": "The name cannot contain “/”.",
       "nameReserved": "“.” and “..” are not folder names."
     },
     "failures": {
       "destinationExists": "{{path}} already exists and is not an empty folder.",
-      "branchCheckedOut": "Branch {{branch}} is already checked out in another worktree.",
+      "branchCheckedOut": "{{branch}} is already checked out elsewhere.",
       "branchExists": "A branch named {{branch}} already exists.",
       "invalidBranchName": "Git refuses this branch name.",
-      "startMissing": "This branch or commit no longer exists. Refresh, then try again."
+      "startMissing": "Branch or commit not found. Refresh."
     }
   }
 }

@@ -35,14 +35,12 @@ describe("DeleteRemoteBranchDialog", () => {
     })
     await userEvent.click(
       within(confirm).getByRole("button", {
-        name: "Supprimer du dépôt distant",
+        name: "Supprimer",
       })
     )
 
     expect(
-      await screen.findByText(
-        "origin/feat/export-pdf supprimée du dépôt distant."
-      )
+      await screen.findByText("origin/feat/export-pdf supprimée.")
     ).toBeInTheDocument()
     await waitFor(async () => {
       expect(
@@ -67,9 +65,7 @@ describe("DeleteRemoteBranchDialog", () => {
     })
 
     expect(entry).toHaveAttribute("aria-disabled", "true")
-    expect(entry).toHaveAccessibleDescription(
-      "origin/main n’est jamais supprimée depuis GitZourite : c’est la branche que tout le monde partage."
-    )
+    expect(entry).toHaveAccessibleDescription("origin/main est protégée.")
   })
 
   it("says the remote could not be reached, with git's words", async () => {
@@ -83,14 +79,12 @@ describe("DeleteRemoteBranchDialog", () => {
 
     await userEvent.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "Supprimer du dépôt distant",
+        name: "Supprimer",
       })
     )
 
     expect(
-      await screen.findByText(
-        "Le dépôt distant est injoignable. Vérifiez votre connexion."
-      )
+      await screen.findByText("Dépôt distant injoignable.")
     ).toBeInTheDocument()
   })
 })

@@ -56,11 +56,9 @@ export function HeadSelector() {
       <TooltipContent>
         <div className="flex max-w-64 flex-col gap-1">
           {head !== null && <HeadHint head={head} />}
-          <p>
-            {activeTab === null
-              ? t("toolbar.needsRepository", { ns: "common" })
-              : t("head.switchHint")}
-          </p>
+          {activeTab === null && (
+            <p>{t("toolbar.needsRepository", { ns: "common" })}</p>
+          )}
         </div>
       </TooltipContent>
     </Tooltip>

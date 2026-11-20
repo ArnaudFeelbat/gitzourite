@@ -50,9 +50,7 @@ describe("RenameBranchDialog", () => {
     const field = within(dialog).getByRole("textbox", { name: "Nouveau nom" })
     await userEvent.type(field, "..x")
 
-    expect(
-      within(dialog).getByText("Le nom ne peut pas contenir « .. ».")
-    ).toBeInTheDocument()
+    expect(within(dialog).getByText("« .. » interdit.")).toBeInTheDocument()
     expect(rename).toBeDisabled()
   })
 

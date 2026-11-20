@@ -8,7 +8,6 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -69,7 +68,6 @@ export function CloneDialog({ open, onOpenChange }: CloneDialogProps) {
       <DialogContent showCloseButton={false} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("clone.title")}</DialogTitle>
-          <DialogDescription>{t("clone.description")}</DialogDescription>
         </DialogHeader>
         {/* Mounted with the dialog, so each opening starts blank. */}
         <CloneForm
@@ -187,11 +185,6 @@ function CloneForm({ clone, onCancel }: CloneFormProps) {
           </Field>
         </FieldGroup>
       </FieldSet>
-      {running && (
-        <p role="status" className="text-shimmer text-sm">
-          {t("clone.running")}
-        </p>
-      )}
       {failure !== null && (
         <GitProblem
           title={t(cloneFailureKey(failure.kind), {

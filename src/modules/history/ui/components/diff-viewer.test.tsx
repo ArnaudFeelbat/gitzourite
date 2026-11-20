@@ -52,8 +52,8 @@ describe("DiffViewer", () => {
     expect(screen.getByText("const b = 3").parentElement).toHaveTextContent(
       "nouvelle ligne 2"
     )
-    expect(
-      screen.getAllByText("Pas de retour à la ligne en fin de fichier")
-    ).toHaveLength(2)
+    expect(screen.getAllByText("Pas de retour à la ligne final")).toHaveLength(
+      2
+    )
   })
 })

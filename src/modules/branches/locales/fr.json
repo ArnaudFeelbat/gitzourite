@@ -7,8 +7,8 @@
     "reading": "Lecture des branches…",
     "failed": "Les branches n’ont pas pu être lues.",
     "retry": "Réessayer",
-    "none": "Aucune branche : le dépôt n’a pas encore de commit.",
-    "noMatch": "Aucune branche ne correspond au filtre."
+    "none": "Aucune branche.",
+    "noMatch": "Aucune branche ne correspond."
   },
   "status": {
     "current": "branche courante",
@@ -16,55 +16,55 @@
     "ahead_other": "{{count}} commits à pousser",
     "behind_one": "{{count}} commit à tirer",
     "behind_other": "{{count}} commits à tirer",
-    "gone": "sa branche distante a été supprimée"
+    "gone": "branche distante supprimée"
   },
   "menu": {
     "label": "Actions sur {{name}}",
     "checkout": "Checkout",
-    "checkoutCurrent": "C’est déjà la branche courante.",
-    "checkingOut": "Un checkout est déjà en cours.",
+    "checkoutCurrent": "Déjà la branche courante.",
+    "checkingOut": "Checkout en cours.",
     "create": "Créer une branche ici…",
     "push": "Push",
-    "pushing": "Un push est déjà en cours.",
+    "pushing": "Push en cours.",
     "delete": "Supprimer…",
     "rename": "Renommer…",
     "setUpstream": "Définir l’upstream…",
-    "deleteCurrent": "C’est la branche courante : checkoutez-en une autre d’abord.",
+    "deleteCurrent": "Branche courante.",
     "deleteBoth": "Supprimer {{branch}} et {{remote}}…",
     "deleteRemote": "Supprimer {{remote}}…",
-    "deleteRemoteProtected": "{{remote}} n’est jamais supprimée depuis GitZourite : c’est la branche que tout le monde partage."
+    "deleteRemoteProtected": "{{remote}} est protégée."
   },
   "commitMenu": {
     "checkout": "Checkout ce commit",
-    "alreadyDetached": "HEAD est déjà détachée sur ce commit.",
+    "alreadyDetached": "Déjà sur ce commit.",
     "reset": "Reset {{branch}} sur ce commit",
-    "alreadyThere": "{{branch}} est déjà sur ce commit.",
-    "resetting": "Un reset est déjà en cours."
+    "alreadyThere": "{{branch}} est déjà ici.",
+    "resetting": "Reset en cours."
   },
   "checkout": {
-    "done": "{{branch}} est maintenant la branche courante.",
-    "created": "Branche {{branch}} créée pour suivre {{upstream}}, et checkoutée.",
-    "wouldOverwrite": "Checkout impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
-    "branchExists": "Une branche locale {{name}} existe déjà, mais elle suit autre chose : checkoutez-la directement.",
-    "detached": "HEAD est détachée sur {{sha}} : aucune branche n’est checkoutée. Créez une branche pour garder les commits que vous ferez ici.",
-    "operationInProgress": "Checkout impossible : un {{operation}} est en cours. Résolvez ses conflits puis Continue, ou Abort, avant de changer de branche.",
-    "unnamedOperationInProgress": "Checkout impossible : une opération est en cours. Terminez-la ou annulez-la avant de changer de branche.",
-    "unmergedFiles": "Checkout impossible : des fichiers sont encore en conflit. Résolvez-les avant de changer de branche."
+    "done": "{{branch}} checkoutée.",
+    "created": "{{branch}} créée depuis {{upstream}} et checkoutée.",
+    "wouldOverwrite": "Vos modifications locales seraient écrasées : commitez-les d’abord.",
+    "branchExists": "{{name}} existe déjà et suit autre chose.",
+    "detached": "HEAD détachée sur {{sha}}.",
+    "operationInProgress": "Un {{operation}} est en cours : terminez-le d’abord.",
+    "unnamedOperationInProgress": "Une opération est en cours : terminez-la d’abord.",
+    "unmergedFiles": "Conflits à résoudre d’abord."
   },
   "reset": {
     "soft": "Soft : garder les changements indexés",
     "mixed": "Mixed : garder les changements, non indexés",
     "hard": "Hard : abandonner tous les changements…",
-    "done": "{{branch}} est maintenant sur {{sha}}.",
-    "doneSoft": "{{branch}} est maintenant sur {{sha}} ; les changements des commits retirés sont indexés.",
-    "doneMixed": "{{branch}} est maintenant sur {{sha}} ; les changements des commits retirés sont dans la copie de travail.",
+    "done": "{{branch}} sur {{sha}}.",
+    "doneSoft": "{{branch}} sur {{sha}}, changements indexés.",
+    "doneMixed": "{{branch}} sur {{sha}}, changements non indexés.",
     "hardTitle": "Reset hard de {{branch}} sur {{sha}} ?",
-    "hardDescription": "{{branch}} sera ramenée au commit {{sha}}. Les commits de {{branch}} venus après lui seront retirés de la branche, et toutes les modifications non commitées des fichiers suivis seront perdues. Les fichiers non suivis restent en place.",
+    "hardDescription": "Les commits après {{sha}} quittent {{branch}}, et les modifications non commitées des fichiers suivis sont perdues.",
     "cancel": "Annuler",
     "confirm": "Reset hard",
-    "headMoved": "Reset annulé : HEAD n’est plus sur {{branch}}. Rien n’a été modifié.",
-    "operationInProgress": "Reset impossible : une opération est en cours. Terminez-la ou annulez-la d’abord.",
-    "unmergedFiles": "Reset impossible : des fichiers sont encore en conflit. Résolvez-les d’abord."
+    "headMoved": "HEAD n’est plus sur {{branch}} : rien n’a changé.",
+    "operationInProgress": "Une opération est en cours : terminez-la d’abord.",
+    "unmergedFiles": "Conflits à résoudre d’abord."
   },
   "details": "Détails",
   "start": {
@@ -72,55 +72,53 @@
   },
   "create": {
     "title": "Créer une branche",
-    "description": "La nouvelle branche part de {{start}}.",
+    "description": "Depuis {{start}}",
     "name": "Nom de la branche",
     "namePlaceholder": "feat/ma-fonctionnalite",
-    "nameHint": "Des « / » rangent la branche dans des dossiers, comme feat/ ou fix/.",
     "switch": "Basculer sur la nouvelle branche",
     "cancel": "Annuler",
     "submit": "Créer",
     "submitting": "Création…",
     "done": "Branche {{branch}} créée.",
-    "doneSwitched": "Branche {{branch}} créée, et checkoutée.",
+    "doneSwitched": "Branche {{branch}} créée et checkoutée.",
     "failure": {
       "invalidName": "Git refuse ce nom de branche.",
       "branchExists": "Une branche porte déjà ce nom.",
-      "wouldOverwrite": "La branche n’a pas été créée : y basculer écraserait vos modifications locales. Commitez-les d’abord, ou décochez la bascule.",
-      "startNotFound": "Le point de départ n’existe plus, ou le dépôt n’a pas encore de commit."
+      "wouldOverwrite": "Basculer écraserait vos modifications locales : décochez la bascule.",
+      "startNotFound": "Point de départ introuvable."
     }
   },
   "delete": {
     "title": "Supprimer la branche {{branch}} ?",
-    "description": "La branche locale {{branch}} sera supprimée. Sa branche distante, s’il y en a une, reste en place.",
+    "description": "Sa branche distante est conservée.",
     "cancel": "Annuler",
     "confirm": "Supprimer",
-    "unmergedTitle": "{{branch}} n’est pas fusionnée",
-    "unmergedDescription": "Git refuse de supprimer {{branch}} : ses commits ne sont ni dans sa branche distante ni dans HEAD. Les supprimer quand même peut les faire perdre.",
+    "unmergedTitle": "{{branch}} n’est pas mergée",
+    "unmergedDescription": "Ses commits ne sont ni sur sa branche distante ni dans HEAD : ils pourraient être perdus.",
     "keep": "Garder la branche",
     "force": "Supprimer quand même",
     "done": "Branche {{branch}} supprimée.",
-    "current": "La branche courante ne peut pas être supprimée : checkoutez-en une autre d’abord."
+    "current": "Impossible de supprimer la branche courante."
   },
   "deleteBoth": {
     "title": "Supprimer {{branch}} et {{remote}} ?",
-    "description": "La branche locale {{branch}} sera supprimée, puis {{remote}} sur le dépôt distant, pour tous ceux qui le partagent.",
-    "unmergedDescription": "Git refuse de supprimer {{branch}} : ses commits ne sont ni dans sa branche distante ni dans HEAD. La supprimer quand même, puis {{remote}}, peut les faire perdre.",
+    "description": "{{remote}} est aussi supprimée pour tout le monde.",
+    "unmergedDescription": "Ses commits ne sont ni sur sa branche distante ni dans HEAD : ils pourraient être perdus.",
     "done": "Branches {{branch}} et {{remote}} supprimées.",
-    "partial": "{{branch}} a été supprimée, mais pas {{remote}} : {{reason}}"
+    "partial": "{{branch}} supprimée, pas {{remote}} : {{reason}}"
   },
   "deleteRemote": {
     "title": "Supprimer {{remote}} ?",
-    "description": "La branche {{name}} sera supprimée du dépôt distant {{remoteName}}, pour tous ceux qui le partagent. Les branches locales restent en place.",
+    "description": "Supprimée pour tout le monde. Les branches locales restent.",
     "cancel": "Annuler",
-    "confirm": "Supprimer du dépôt distant",
-    "done": "{{remote}} supprimée du dépôt distant.",
-    "rejected": "Le dépôt distant refuse de supprimer {{remote}} : elle est peut-être protégée, ou c’est sa branche par défaut.",
+    "confirm": "Supprimer",
+    "done": "{{remote}} supprimée.",
+    "rejected": "Refusé : {{remote}} est protégée ou par défaut.",
     "noRemote": "Aucun dépôt distant « {{name}} ».",
-    "protected": "{{remote}} n’est jamais supprimée depuis GitZourite."
+    "protected": "{{remote}} est protégée."
   },
   "rename": {
     "title": "Renommer {{branch}}",
-    "description": "La branche garde ses commits et son upstream ; rien ne change sur le dépôt distant.",
     "name": "Nouveau nom",
     "cancel": "Annuler",
     "submit": "Renommer",
@@ -133,12 +131,11 @@
   },
   "upstream": {
     "title": "Upstream de {{branch}}",
-    "description": "La branche distante suivie : celle vers laquelle elle pousse, et d’où elle tire. Rien n’est poussé ni récupéré.",
     "reading": "Lecture des branches…",
     "failed": "Les branches n’ont pas pu être lues.",
     "remoteBranch": "Branche distante",
     "placeholder": "Choisir une branche distante",
-    "noRemoteBranch": "Aucune branche distante : faites un fetch, ou poussez une branche pour en créer une.",
+    "noRemoteBranch": "Aucune branche distante : faites un fetch.",
     "tracks": "{{branch}} suit {{upstream}}.",
     "tracksNothing": "{{branch}} ne suit aucune branche distante.",
     "cancel": "Annuler",
@@ -149,29 +146,29 @@
   },
   "push": {
     "done": "{{branch}} poussée vers {{destination}}.",
-    "doneUpstreamSet": "{{branch}} poussée vers {{destination}}, qu’elle suit désormais.",
-    "rejectedProtected": "Push de {{branch}} refusé : la branche distante a des commits que vous n’avez pas. Faites un pull, puis poussez à nouveau ; {{branch}} n’est jamais forcée.",
-    "rejectedUnseen": "Push de {{branch}} refusé : la branche distante a des commits que vous n’avez pas. Faites un fetch pour les voir, puis un pull.",
-    "noRemote": "Aucun dépôt distant « origin » vers lequel pousser."
+    "doneUpstreamSet": "{{branch}} poussée vers {{destination}}, désormais suivie.",
+    "rejectedProtected": "Push refusé : faites un pull d’abord.",
+    "rejectedUnseen": "Push refusé : la branche distante a avancé. Faites un fetch.",
+    "noRemote": "Aucun remote « origin »."
   },
   "forcePush": {
     "title": "Forcer le push de {{branch}} ?",
-    "description": "Le push a été refusé : {{destination}} a des commits que {{branch}} n’a pas. Forcer remplace {{destination}} par {{branch}}, et ces commits y seront perdus. Avec --force-with-lease, Git ne le fait que si {{destination}} est encore au commit {{sha}} vu au dernier fetch.",
+    "description": "{{destination}} a des commits absents de {{branch}} : ils y seront perdus. Avec --force-with-lease, seulement si {{destination}} est encore sur {{sha}}.",
     "cancel": "Annuler",
     "confirm": "Forcer le push",
     "done": "{{branch}} poussée en force vers {{destination}}.",
-    "stale": "Push forcé refusé : la branche distante a bougé depuis le dernier fetch. Faites un fetch, regardez ce qui est arrivé, puis réessayez."
+    "stale": "La branche distante a bougé : faites un fetch, puis réessayez."
   },
   "fetch": {
-    "done": "Fetch terminé : les branches distantes sont à jour."
+    "done": "Fetch terminé."
   },
   "remote": {
-    "authFailed": "Le dépôt distant refuse vos identifiants, ou aucun n’a pu être lu.",
-    "network": "Le dépôt distant est injoignable. Vérifiez votre connexion."
+    "authFailed": "Identifiants refusés ou absents.",
+    "network": "Dépôt distant injoignable."
   },
   "toolbar": {
-    "detached": "HEAD est détachée : aucune branche à pousser. Checkoutez une branche d’abord.",
-    "unborn": "Le dépôt n’a pas encore de commit."
+    "detached": "HEAD détachée : rien à pousser.",
+    "unborn": "Aucun commit."
   },
   "palette": {
     "heading": "Branches",

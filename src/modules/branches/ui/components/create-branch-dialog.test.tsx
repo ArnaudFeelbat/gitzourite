@@ -25,14 +25,10 @@ describe("CreateBranchDialog", () => {
   it("names the start point, and says what git refuses as it is typed", async () => {
     const dialog = await openDialog()
 
-    expect(dialog).toHaveTextContent(
-      "La nouvelle branche part de HEAD (develop)."
-    )
+    expect(dialog).toHaveTextContent("Depuis HEAD (develop)")
     await userEvent.keyboard("feat/a..b")
 
-    expect(
-      within(dialog).getByText("Le nom ne peut pas contenir « .. ».")
-    ).toBeInTheDocument()
+    expect(within(dialog).getByText("« .. » interdit.")).toBeInTheDocument()
     expect(
       within(dialog).getByRole("textbox", { name: "Nom de la branche" })
     ).toHaveAttribute("aria-invalid", "true")
@@ -44,7 +40,7 @@ describe("CreateBranchDialog", () => {
     await userEvent.keyboard("feat/nouvelle{Enter}")
 
     expect(
-      await screen.findByText("Branche feat/nouvelle créée, et checkoutée.")
+      await screen.findByText("Branche feat/nouvelle créée et checkoutée.")
     ).toBeInTheDocument()
     expect(
       await within(await toolbar()).findByRole("button", {

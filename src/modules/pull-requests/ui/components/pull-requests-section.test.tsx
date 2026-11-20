@@ -66,9 +66,7 @@ describe("PullRequestsSection", () => {
     renderWithPullRequests(brouillon)
 
     expect(
-      await within(await section()).findByText(
-        "Ce dépôt n’a pas de remote origin : il n’a pas de pull request à lire."
-      )
+      await within(await section()).findByText("Pas de remote origin.")
     ).toBeInTheDocument()
   })
 
@@ -78,7 +76,7 @@ describe("PullRequestsSection", () => {
     })
 
     expect(
-      await screen.findByText(/GitZourite ne lit que les pull requests GitHub/)
+      await screen.findByText(/origin n’est pas sur github\.com/)
     ).toBeInTheDocument()
   })
 
@@ -91,9 +89,7 @@ describe("PullRequestsSection", () => {
       },
     })
 
-    expect(
-      await screen.findByText(/GitZourite n’a pas de jeton GitHub/)
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/Aucun jeton GitHub/)).toBeInTheDocument()
     expect(
       within(await section()).getByRole("button", {
         name: "Se connecter à GitHub…",
@@ -111,7 +107,7 @@ describe("PullRequestsSection", () => {
         host,
       },
     })
-    await screen.findByText(/GitZourite n’a pas de jeton GitHub/)
+    await screen.findByText(/Aucun jeton GitHub/)
     const refresh = within(
       await screen.findByRole("toolbar", { name: "Actions du dépôt" })
     ).getByRole("button", { name: "Actualiser" })
@@ -130,7 +126,7 @@ describe("PullRequestsSection", () => {
     })
 
     expect(
-      await screen.findByText("Aucune pull request ouverte sur vous/atelier.")
+      await screen.findByText("Aucune pull request ouverte.")
     ).toBeInTheDocument()
   })
 
@@ -140,9 +136,7 @@ describe("PullRequestsSection", () => {
     const alert = await within(await section()).findByRole("status", {
       name: "Les pull requests n’ont pas pu être lues.",
     })
-    expect(alert).toHaveTextContent(
-      "GitHub ne répond pas. Vérifiez la connexion, puis réessayez."
-    )
+    expect(alert).toHaveTextContent("GitHub ne répond pas.")
     await userEvent.click(
       within(alert).getByRole("button", { name: "Détails" })
     )
@@ -158,7 +152,7 @@ describe("PullRequestsSection", () => {
     renderWithPullRequests(gitzourite, { pullRequests: { host } })
 
     expect(
-      await screen.findByText(/GitHub limite le nombre de requêtes/)
+      await screen.findByText(/Limite GitHub atteinte/)
     ).toBeInTheDocument()
     await userEvent.click(
       within(await section()).getByRole("button", { name: "Réessayer" })

@@ -69,7 +69,7 @@ describe("usePullRequestsPalette", () => {
 
   it("brings the keyboard to the section when nothing is listed", async () => {
     renderWithPullRequests(brouillon)
-    await screen.findByText(/n’a pas de remote origin/)
+    await screen.findByText(/Pas de remote origin/)
     const palette = await openPalette()
 
     expect(
@@ -123,7 +123,7 @@ describe("usePullRequestsPalette", () => {
     renderWithPullRequests(gitzourite, {
       pullRequests: signedInAs({ keychain: false }),
     })
-    await screen.findByText(/n’a pas de jeton GitHub/)
+    await screen.findByText(/Aucun jeton GitHub/)
     const palette = await openPalette()
 
     expect(
@@ -142,7 +142,7 @@ describe("usePullRequestsPalette", () => {
 
   it("replaces or forgets the token saved in the Keychain", async () => {
     renderWithPullRequests(gitzourite)
-    await screen.findByText("Connecté à GitHub avec un jeton enregistré.")
+    await screen.findByText("Connecté par jeton.")
     let palette = await openPalette()
 
     expect(
@@ -180,7 +180,7 @@ describe("usePullRequestsPalette", () => {
     renderWithPullRequests(gitzourite, {
       pullRequests: signedInAs({ gh: true }),
     })
-    await screen.findByText("Connecté à GitHub par la CLI gh.")
+    await screen.findByText("Connecté via gh.")
     const palette = await openPalette()
 
     expect(

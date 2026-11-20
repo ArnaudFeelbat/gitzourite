@@ -135,7 +135,7 @@ describe("StagingPanel", () => {
       within(panel).getByRole("button", { name: "Tout stager" })
     )
     expect(
-      await within(panel).findByText("Aucune modification à stager.")
+      await within(panel).findByText("Aucune modification.")
     ).toBeInTheDocument()
     expect(
       within(panel).getByRole("button", { name: "Tout stager" })
@@ -145,9 +145,7 @@ describe("StagingPanel", () => {
       within(panel).getByRole("button", { name: "Tout unstager" })
     )
     expect(
-      await within(panel).findByText(
-        "Rien n’est stagé : stagez les fichiers à commit."
-      )
+      await within(group(panel, /^Staged/)).findByText("Rien de stagé.")
     ).toBeInTheDocument()
   })
 
@@ -159,7 +157,7 @@ describe("StagingPanel", () => {
 
     expect(conflicts).toHaveTextContent("package.json")
     expect(conflicts).toHaveTextContent("modifié des deux côtés")
-    expect(conflicts).toHaveTextContent("ne se stagent pas ici")
+    expect(conflicts).toHaveTextContent("À résoudre dans votre éditeur.")
     expect(within(conflicts).queryByRole("button")).not.toBeInTheDocument()
   })
 
@@ -231,7 +229,7 @@ describe("StagingPanel", () => {
     )
 
     expect(
-      await screen.findByRole("heading", { name: "Plus rien à montrer ici" })
+      await screen.findByRole("heading", { name: "Plus de modification ici" })
     ).toBeInTheDocument()
     await userEvent.click(
       screen.getByRole("button", { name: "Retour à l’historique" })
@@ -252,10 +250,8 @@ describe("StagingPanel", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Jeter toutes les modifications ?",
     })
-    expect(dialog).toHaveTextContent(
-      "6 fichiers modifiés reviennent à leur état du dernier commit"
-    )
-    expect(dialog).toHaveTextContent("2 fichiers non suivis sont supprimés.")
+    expect(dialog).toHaveTextContent("6 fichiers reviennent au dernier commit.")
+    expect(dialog).toHaveTextContent("2 fichiers non suivis supprimés.")
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Tout jeter" })
     )
@@ -263,9 +259,7 @@ describe("StagingPanel", () => {
     expect(
       await screen.findByRole("heading", { name: "Rien à commit" })
     ).toBeInTheDocument()
-    expect(
-      await screen.findByText("Toutes les modifications ont été jetées.")
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Modifications jetées.")).toBeInTheDocument()
   })
 
   it("keeps every change when the discard is cancelled", async () => {
@@ -304,7 +298,7 @@ describe("StagingPanel", () => {
     )
 
     expect(
-      await screen.findByText(/continuez-le ou annulez-le avant de jeter/)
+      await screen.findByText(/^Une opération est en cours/)
     ).toBeInTheDocument()
     expect(group(panel, /^Conflits/)).toBeInTheDocument()
   })

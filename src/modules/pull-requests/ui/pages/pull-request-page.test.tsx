@@ -65,9 +65,7 @@ describe("PullRequestPage", () => {
   it("says whether it can be merged, its checks and its reviews", async () => {
     openAt(48)
 
-    expect(await part("Merge")).toHaveTextContent(
-      "Prête à être mergée : rien ne la retient."
-    )
+    expect(await part("Merge")).toHaveTextContent("Prête à merger.")
     const checks = await part("Checks")
     expect(
       await within(checks).findByText("Tous les checks passent.")
@@ -91,25 +89,19 @@ describe("PullRequestPage", () => {
 
     expect(await overview(44)).toHaveTextContent("depuis un fork")
     expect(await part("Merge")).toHaveTextContent(
-      "Bloquée par la protection de branche"
+      "Bloquée : review ou check obligatoire manquant"
     )
     expect(
-      await within(await part("Reviews")).findByText(
-        "Des changements sont demandés."
-      )
+      await within(await part("Reviews")).findByText("Changements demandés.")
     ).toBeInTheDocument()
   })
 
   it("says GitHub is still working out the mergeability", async () => {
     openAt(39)
 
-    expect(await part("Merge")).toHaveTextContent(
-      "GitHub calcule encore si elle peut être mergée…"
-    )
+    expect(await part("Merge")).toHaveTextContent("Calcul en cours…")
     expect(
-      await within(await part("Checks")).findByText(
-        "Aucun check sur ce commit."
-      )
+      await within(await part("Checks")).findByText("Aucun check.")
     ).toBeInTheDocument()
   })
 
@@ -198,7 +190,7 @@ describe("PullRequestPage", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Ce fichier n’est plus dans la pull request",
+        name: "Fichier retiré de la pull request",
       })
     ).toBeInTheDocument()
   })
@@ -207,9 +199,7 @@ describe("PullRequestPage", () => {
     openAt(4040)
 
     expect(
-      await screen.findByText(
-        "Cette pull request n’existe pas, ou le jeton n’y a pas accès."
-      )
+      await screen.findByText("Introuvable, ou jeton sans accès.")
     ).toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Réessayer" })

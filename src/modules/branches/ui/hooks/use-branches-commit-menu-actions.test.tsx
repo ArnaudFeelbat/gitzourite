@@ -113,9 +113,7 @@ describe("The branches' entries in a commit's menu", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Créer une branche",
     })
-    expect(dialog).toHaveTextContent(
-      `La nouvelle branche part de ${commit.sha.slice(0, 7)}.`
-    )
+    expect(dialog).toHaveTextContent(`Depuis ${commit.sha.slice(0, 7)}`)
     await userEvent.click(
       within(dialog).getByRole("checkbox", {
         name: "Basculer sur la nouvelle branche",
@@ -140,9 +138,7 @@ describe("The branches' entries in a commit's menu", () => {
     )
 
     expect(
-      await screen.findByText(
-        `HEAD est détachée sur ${commit.sha.slice(0, 7)} : aucune branche n’est checkoutée. Créez une branche pour garder les commits que vous ferez ici.`
-      )
+      await screen.findByText(`HEAD détachée sur ${commit.sha.slice(0, 7)}.`)
     ).toBeVisible()
     expect(repository.head).toEqual({ kind: "detached", sha: commit.sha })
     await waitFor(async () => {
@@ -150,9 +146,7 @@ describe("The branches' entries in a commit's menu", () => {
         name: "Checkout ce commit",
       })
       expect(entry).toHaveAttribute("aria-disabled", "true")
-      expect(entry).toHaveAccessibleDescription(
-        "HEAD est déjà détachée sur ce commit."
-      )
+      expect(entry).toHaveAccessibleDescription("Déjà sur ce commit.")
     })
   })
 
@@ -181,7 +175,7 @@ describe("The branches' entries in a commit's menu", () => {
 
     expect(
       await screen.findByText(
-        "Checkout impossible : vos modifications locales seraient écrasées. Commitez-les d’abord."
+        "Vos modifications locales seraient écrasées : commitez-les d’abord."
       )
     ).toBeVisible()
     expect(repository.head).toEqual(before)
@@ -225,9 +219,7 @@ describe("The branches' entries in a commit's menu", () => {
       await userEvent.keyboard("{Enter}")
 
       expect(
-        await screen.findByText(
-          `develop est maintenant sur ${short} ; les changements des commits retirés sont indexés.`
-        )
+        await screen.findByText(`develop sur ${short}, changements indexés.`)
       ).toBeVisible()
       expect(repository.localBranch("develop")?.tip).toBe(commit.sha)
       expect(repository.workTree.staged.length).toBeGreaterThan(0)
@@ -236,9 +228,7 @@ describe("The branches' entries in a commit's menu", () => {
         const trigger = within(await menuOf(commit)).getByRole("menuitem", {
           name: "Reset develop sur ce commit",
         })
-        expect(trigger).toHaveAccessibleDescription(
-          "develop est déjà sur ce commit."
-        )
+        expect(trigger).toHaveAccessibleDescription("develop est déjà ici.")
       })
     })
 
@@ -253,7 +243,7 @@ describe("The branches' entries in a commit's menu", () => {
 
       expect(
         await screen.findByText(
-          `develop est maintenant sur ${commit.sha.slice(0, 7)} ; les changements des commits retirés sont dans la copie de travail.`
+          `develop sur ${commit.sha.slice(0, 7)}, changements non indexés.`
         )
       ).toBeVisible()
       expect(repository.localBranch("develop")?.tip).toBe(commit.sha)
@@ -277,7 +267,7 @@ describe("The branches' entries in a commit's menu", () => {
 
       const dialog = await hard()
       expect(dialog).toHaveTextContent(
-        `develop sera ramenée au commit ${short}. Les commits de develop venus après lui seront retirés de la branche, et toutes les modifications non commitées des fichiers suivis seront perdues.`
+        `Les commits après ${short} quittent develop, et les modifications non commitées des fichiers suivis sont perdues.`
       )
       await userEvent.click(
         within(dialog).getByRole("button", { name: "Annuler" })
@@ -291,9 +281,7 @@ describe("The branches' entries in a commit's menu", () => {
         within(await hard()).getByRole("button", { name: "Reset hard" })
       )
 
-      expect(
-        await screen.findByText(`develop est maintenant sur ${short}.`)
-      ).toBeVisible()
+      expect(await screen.findByText(`develop sur ${short}.`)).toBeVisible()
       expect(repository.localBranch("develop")?.tip).toBe(commit.sha)
       await waitFor(() => {
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
@@ -312,9 +300,7 @@ describe("The branches' entries in a commit's menu", () => {
       })
 
       expect(trigger).toHaveAttribute("aria-disabled", "true")
-      expect(trigger).toHaveAccessibleDescription(
-        "develop est déjà sur ce commit."
-      )
+      expect(trigger).toHaveAccessibleDescription("develop est déjà ici.")
     })
 
     it("is not offered while HEAD is detached", async () => {
@@ -352,7 +338,7 @@ describe("The branches' entries in a commit's menu", () => {
 
       expect(
         await screen.findByText(
-          "Reset impossible : une opération est en cours. Terminez-la ou annulez-la d’abord."
+          "Une opération est en cours : terminez-la d’abord."
         )
       ).toBeVisible()
       expect(repository.localBranch("develop")?.tip).toBe(before)

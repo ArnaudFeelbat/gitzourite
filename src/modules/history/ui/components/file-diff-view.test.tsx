@@ -143,9 +143,7 @@ describe("FileDiffView", () => {
     })
 
     expect(
-      await screen.findByText(
-        /^Diff tronqué : seules les 5000 premières lignes/
-      )
+      await screen.findByText(/^Tronqué aux 5000 premières lignes/)
     ).toBeInTheDocument()
   })
 

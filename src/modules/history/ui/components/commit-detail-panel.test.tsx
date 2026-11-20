@@ -42,9 +42,7 @@ describe("CommitDetailPanel", () => {
     renderSelected("")
 
     expect(
-      await within(detailPanel()).findByText(
-        "Sélectionnez un commit pour voir son détail."
-      )
+      await within(detailPanel()).findByText("Sélectionnez un commit.")
     ).toBeInTheDocument()
   })
 
@@ -110,9 +108,7 @@ describe("CommitDetailPanel", () => {
     renderSelected("0".repeat(40))
 
     expect(
-      await within(detailPanel()).findByText(
-        "Ce commit est introuvable dans ce dépôt."
-      )
+      await within(detailPanel()).findByText("Commit introuvable.")
     ).toBeInTheDocument()
   })
 })

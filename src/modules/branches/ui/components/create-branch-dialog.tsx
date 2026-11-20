@@ -19,7 +19,6 @@ import {
 } from "@/shared/ui/components/ui/dialog"
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -192,9 +191,7 @@ function CreateBranchForm({
                 setTouched(true)
               }}
             />
-            {shownProblem === null ? (
-              <FieldDescription>{t("create.nameHint")}</FieldDescription>
-            ) : (
+            {shownProblem !== null && (
               <FieldError>
                 {branchNameProblemText(shownProblem, tCommon)}
               </FieldError>

@@ -7,7 +7,6 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -92,7 +91,6 @@ export function PullRequestFileDiff({
             <EmptyTitle>
               <h2>{t("diff.goneTitle")}</h2>
             </EmptyTitle>
-            <EmptyDescription>{t("diff.goneDescription")}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button variant="outline" onClick={onClose}>

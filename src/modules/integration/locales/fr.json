@@ -1,13 +1,13 @@
 {
   "details": "Détails",
   "blocked": {
-    "operationInProgress": "Un {{operation}} est en cours : continuez-le ou annulez-le d’abord.",
-    "unborn": "Le dépôt n’a pas encore de commit."
+    "operationInProgress": "Un {{operation}} est en cours.",
+    "unborn": "Aucun commit."
   },
   "failure": {
-    "hookFailed": "Un hook de commit a refusé le commit. Les détails disent pourquoi.",
-    "operationInProgress": "Une opération est déjà en cours : continuez-la ou annulez-la d’abord.",
-    "unmergedFiles": "Des fichiers ne sont pas encore résolus : résolvez-les d’abord."
+    "hookFailed": "Refusé par un hook.",
+    "operationInProgress": "Une opération est déjà en cours.",
+    "unmergedFiles": "Conflits à résoudre d’abord."
   },
   "menu": {
     "merge": "Merger {{source}} dans {{into}}…",
@@ -16,7 +16,7 @@
     "pullIntoCurrent": "Puller {{from}} dans la branche courante…",
     "cherryPick": "Cherry-pick sur {{into}}…",
     "revert": "Revert ce commit",
-    "revertMerge": "Revert ce merge (contre son premier parent)",
+    "revertMerge": "Revert ce merge",
     "reword": "Modifier le message du commit…",
     "drop": "Supprimer le commit…",
     "moveDown": "Descendre le commit"
@@ -31,7 +31,6 @@
   "merge": {
     "title": "Merger {{source}} dans {{into}}",
     "titlePick": "Merger une branche dans {{into}}",
-    "description": "Choisissez comment ses commits arrivent.",
     "source": "Branche à merger",
     "sourcePlaceholder": "Choisissez une branche",
     "local": "Locales",
@@ -39,30 +38,30 @@
     "readingBranches": "Lecture des branches…",
     "branchesFailed": "Les branches n’ont pas pu être lues.",
     "retry": "Réessayer",
-    "sameBranch": "{{source}} est la branche courante : on ne merge pas une branche dans elle-même.",
-    "previewing": "Calcul de ce que le merge apporte…",
-    "previewFailed": "Ce que le merge apporterait n’a pas pu être calculé.",
-    "upToDate": "{{into}} contient déjà tous les commits de {{source}} : rien à merger.",
+    "sameBranch": "Déjà la branche courante.",
+    "previewing": "Calcul…",
+    "previewFailed": "Aperçu indisponible.",
+    "upToDate": "{{into}} contient déjà {{source}}.",
     "mode": "Mode de merge",
     "modes": {
       "mergeCommit": "Merge commit",
-      "mergeCommitHint": "Un commit de merge relie les deux historiques (--no-ff).",
+      "mergeCommitHint": "Commit de merge (--no-ff)",
       "squash": "Squash",
-      "squashHint": "Un seul commit avec tous les changements ; l’historique de la branche n’est pas repris.",
+      "squashHint": "Un seul commit, sans l’historique",
       "fastForward": "Fast-forward",
-      "fastForwardHint": "La branche avance simplement, sans nouveau commit."
+      "fastForwardHint": "Avance sans nouveau commit"
     },
     "unavailable": {
-      "upToDate": "Rien à apporter : {{into}} contient déjà {{source}}.",
-      "diverged": "Impossible : {{into}} a des commits que {{source}} n’a pas."
+      "upToDate": "Rien à apporter.",
+      "diverged": "{{into}} a divergé."
     },
     "consequence": {
-      "mergeCommit_one": "Un commit de merge sur {{into}} apportera le commit de {{source}}.",
-      "mergeCommit_other": "Un commit de merge sur {{into}} apportera les {{count}} commits de {{source}}.",
-      "squash_one": "Un seul commit sur {{into}} reprendra les changements du commit de {{source}}.",
-      "squash_other": "Un seul commit sur {{into}} reprendra les changements des {{count}} commits de {{source}}.",
-      "fastForward_one": "{{into}} avancera d’un commit, jusqu’à {{source}}, sans nouveau commit.",
-      "fastForward_other": "{{into}} avancera de {{count}} commits, jusqu’à {{source}}, sans nouveau commit."
+      "mergeCommit_one": "Apporte {{count}} commit de {{source}}.",
+      "mergeCommit_other": "Apporte {{count}} commits de {{source}}.",
+      "squash_one": "{{count}} commit de {{source}} en un seul.",
+      "squash_other": "{{count}} commits de {{source}} en un seul.",
+      "fastForward_one": "{{into}} avance de {{count}} commit.",
+      "fastForward_other": "{{into}} avance de {{count}} commits."
     },
     "squashSummary": "Message du commit",
     "squashSummaryMissing": "Indiquez un message.",
@@ -72,28 +71,28 @@
     "submitting": "Merge en cours…",
     "outcome": {
       "merged": "{{source}} mergée dans {{into}}.",
-      "squashed": "{{source}} squashée dans {{into}} en un commit.",
-      "fastForwarded": "{{into}} avancée en fast-forward jusqu’à {{source}}.",
-      "upToDate": "{{into}} contient déjà {{source}} : rien à merger.",
-      "conflicted_one": "Le merge de {{source}} s’est arrêté sur {{count}} conflit : résolvez-le, puis continuez.",
-      "conflicted_other": "Le merge de {{source}} s’est arrêté sur {{count}} conflits : résolvez-les, puis continuez."
+      "squashed": "{{source}} squashée dans {{into}}.",
+      "fastForwarded": "{{into}} avancée jusqu’à {{source}}.",
+      "upToDate": "{{into}} contient déjà {{source}}.",
+      "conflicted_one": "Merge arrêté : {{count}} conflit.",
+      "conflicted_other": "Merge arrêté : {{count}} conflits."
     },
     "failure": {
-      "wouldOverwrite": "Merge impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
-      "notFastForward": "Fast-forward impossible : {{into}} a des commits que {{source}} n’a pas. Choisissez un merge commit ou un squash.",
-      "nothingToCommit": "Rien à commiter : {{into}} contient déjà les changements de {{source}}."
+      "wouldOverwrite": "Vos modifications locales seraient écrasées : commitez-les d’abord.",
+      "notFastForward": "Fast-forward impossible : {{into}} a divergé.",
+      "nothingToCommit": "Rien à commiter."
     }
   },
   "pull": {
-    "detached": "HEAD est détachée : aucune branche dans laquelle puller. Checkoutez une branche d’abord.",
+    "detached": "HEAD détachée : rien à puller.",
     "reading": "Lecture des branches…",
-    "noUpstream": "{{branch}} ne suit aucune branche distante : rien à puller.",
-    "upstreamGone": "La branche distante de {{branch}} a été supprimée : rien à puller.",
-    "running": "Un pull est déjà en cours.",
+    "noUpstream": "{{branch}} n’a pas d’upstream.",
+    "upstreamGone": "L’upstream de {{branch}} a été supprimé.",
+    "running": "Pull en cours.",
     "toolbar": {
       "group": "Pull et ses modes",
       "modes": "Mode de pull",
-      "mode": "Mode actuel : {{mode}}."
+      "mode": "Mode : {{mode}}"
     },
     "command": {
       "merge": "Pull (merge)",
@@ -102,15 +101,14 @@
     },
     "modes": {
       "merge": "Merge",
-      "mergeHint": "Un fast-forward quand c’est possible, sinon un commit de merge.",
+      "mergeHint": "Fast-forward si possible, sinon merge",
       "rebase": "Rebase",
-      "rebaseHint": "Les commits de la branche sont rejoués au-dessus de ceux récupérés.",
+      "rebaseHint": "Rejoue vos commits par-dessus",
       "fastForward": "Fast-forward uniquement",
-      "fastForwardHint": "Refusé si la branche a des commits à elle."
+      "fastForwardHint": "Refusé si la branche a divergé"
     },
     "dialog": {
       "title": "Puller {{from}} dans {{into}}",
-      "description": "Choisissez comment les commits récupérés arrivent.",
       "mode": "Mode de pull",
       "cancel": "Annuler",
       "submit": "Puller",
@@ -119,106 +117,104 @@
     "outcome": {
       "updated": "{{into}} mise à jour depuis {{from}}.",
       "upToDate": "{{into}} est déjà à jour avec {{from}}.",
-      "conflicted_one": "Le pull de {{from}} dans {{into}} s’est arrêté sur {{count}} conflit : résolvez-le, puis continuez.",
-      "conflicted_other": "Le pull de {{from}} dans {{into}} s’est arrêté sur {{count}} conflits : résolvez-les, puis continuez."
+      "conflicted_one": "Pull arrêté : {{count}} conflit.",
+      "conflicted_other": "Pull arrêté : {{count}} conflits."
     },
     "failure": {
-      "notFastForward": "{{into}} et {{from}} ont divergé : faites un pull avec merge ou rebase.",
-      "wouldOverwrite": "Pull impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
-      "authFailed": "Le dépôt distant refuse vos identifiants, ou aucun n’a pu être lu.",
-      "network": "Le dépôt distant est injoignable. Vérifiez votre connexion."
+      "notFastForward": "Branches divergentes : choisissez merge ou rebase.",
+      "wouldOverwrite": "Vos modifications locales seraient écrasées : commitez-les d’abord.",
+      "authFailed": "Identifiants refusés ou absents.",
+      "network": "Dépôt distant injoignable."
     }
   },
   "cherryPick": {
     "title_one": "Cherry-pick d’un commit sur {{into}}",
     "title_other": "Cherry-pick de {{count}} commits sur {{into}}",
-    "description": "Les commits sont appliqués l’un après l’autre, sur HEAD.",
-    "order": "Ordre d’application, du plus ancien au plus récent",
+    "order": "Du plus ancien au plus récent",
     "recordOrigin": "Noter le commit d’origine (-x)",
-    "recordOriginHint": "Ajoute « (cherry picked from commit …) » à la fin de chaque message.",
     "consequence_one": "Applique {{count}} commit sur {{into}}.",
     "consequence_other": "Applique {{count}} commits sur {{into}}.",
-    "mergeCommit": "La sélection contient un commit de merge, qui ne se cherry-picke pas : retirez-le de la sélection.",
+    "mergeCommit": "Un commit de merge ne se cherry-picke pas : retirez-le.",
     "cancel": "Annuler",
     "submit": "Cherry-pick",
     "submitting": "Cherry-pick en cours…",
     "outcome": {
       "done_one": "{{count}} commit appliqué sur {{into}}.",
       "done_other": "{{count}} commits appliqués sur {{into}}.",
-      "upToDate_one": "{{into}} contient déjà les changements de ce commit : rien à cherry-picker.",
-      "upToDate_other": "{{into}} contient déjà les changements de ces commits : rien à cherry-picker.",
-      "conflicted_one": "Le cherry-pick s’est arrêté sur {{count}} conflit : résolvez-le dans le travail en cours.",
-      "conflicted_other": "Le cherry-pick s’est arrêté sur {{count}} conflits : résolvez-les dans le travail en cours."
+      "upToDate_one": "Rien à cherry-picker : déjà sur {{into}}.",
+      "upToDate_other": "Rien à cherry-picker : déjà sur {{into}}.",
+      "conflicted_one": "Cherry-pick arrêté : {{count}} conflit.",
+      "conflicted_other": "Cherry-pick arrêté : {{count}} conflits."
     },
     "failure": {
-      "wouldOverwrite": "Cherry-pick impossible : vos modifications locales seraient écrasées. Commitez-les d’abord."
+      "wouldOverwrite": "Vos modifications locales seraient écrasées : commitez-les d’abord."
     }
   },
   "revert": {
-    "running": "Un revert est déjà en cours.",
+    "running": "Revert en cours.",
     "outcome": {
-      "done": "Le revert de {{sha}} est commité sur {{into}}.",
-      "conflicted_one": "Le revert de {{sha}} s’est arrêté sur {{count}} conflit : résolvez-le dans le travail en cours.",
-      "conflicted_other": "Le revert de {{sha}} s’est arrêté sur {{count}} conflits : résolvez-les dans le travail en cours."
+      "done": "{{sha}} reverté sur {{into}}.",
+      "conflicted_one": "Revert arrêté : {{count}} conflit.",
+      "conflicted_other": "Revert arrêté : {{count}} conflits."
     },
     "failure": {
-      "wouldOverwrite": "Revert impossible : vos modifications locales seraient écrasées. Commitez-les d’abord.",
-      "nothingToCommit": "{{into}} ne contient plus aucun changement de {{sha}} : rien à reverter."
+      "wouldOverwrite": "Vos modifications locales seraient écrasées : commitez-les d’abord.",
+      "nothingToCommit": "Rien à reverter."
     }
   },
   "reword": {
-    "mergeCommit": "Le message d’un commit de merge ne se modifie pas ici.",
+    "mergeCommit": "Pas pour un commit de merge.",
     "title": "Modifier le message de {{sha}}",
-    "description": "{{branch}} est réécrite de ce commit jusqu’à son dernier, chaque commit gardant ses changements et son auteur. Vos modifications indexées ou non restent telles quelles.",
+    "description": "Réécrit {{branch}} à partir de ce commit. Vos modifications en cours restent.",
     "reading": "Lecture du commit…",
-    "readFailed": "Le commit n’a pas pu être lu.",
+    "readFailed": "Commit non lu.",
     "retry": "Réessayer",
     "summary": "Résumé",
     "descriptionLabel": "Description",
     "summaryMissing": "Indiquez un résumé.",
-    "unchanged": "Modifiez le message pour l’enregistrer.",
-    "pushed": "Une branche distante contient ce commit : publier le nouveau message demandera un force push de {{branch}} (avec lease), et qui a déjà l’ancien commit le garde.",
+    "unchanged": "Message inchangé.",
+    "pushed": "Déjà poussé : il faudra un force push de {{branch}}.",
     "cancel": "Annuler",
     "close": "Fermer",
     "submit": "Enregistrer le message",
     "submitting": "Enregistrement…",
-    "done": "Le message de {{sha}} est modifié sur {{branch}}.",
+    "done": "Message de {{sha}} modifié.",
     "refusal": {
-      "detachedHead": "HEAD est détachée : faites un checkout d’une branche pour modifier ses commits.",
-      "notOnBranch": "{{sha}} n’est pas sur la ligne de commits de {{branch}} : seuls ceux-là se modifient.",
-      "mergeInRange": "Un merge se trouve entre {{sha}} et le dernier commit de {{branch}} : modifier à travers un merge n’est pas pris en charge.",
-      "headMoved": "{{branch}} n’est plus la branche courante, ou elle a bougé entre-temps : rien n’a changé.",
-      "identityUnknown": "Git ne sait pas qui commite : renseignez user.name et user.email."
+      "detachedHead": "HEAD détachée : checkoutez une branche.",
+      "notOnBranch": "{{sha}} n’est pas sur {{branch}}.",
+      "mergeInRange": "Un merge est sur le chemin : non pris en charge.",
+      "headMoved": "{{branch}} a bougé : rien n’a changé.",
+      "identityUnknown": "Identité Git manquante (user.name, user.email)."
     }
   },
   "rebase": {
-    "mergeCommit": "Un commit de merge ne se supprime ni ne se déplace ici.",
-    "rootCommit": "Le commit racine n’a rien en dessous : il ne se supprime ni ne se déplace.",
-    "running": "La suppression ou le déplacement d’un commit n’est pas terminé.",
-    "pushed": "Une branche distante contient ce commit : publier {{branch}} réécrite demandera un force push (avec lease), et qui a déjà le commit le garde.",
+    "mergeCommit": "Pas pour un commit de merge.",
+    "rootCommit": "Pas pour le commit racine.",
+    "running": "Opération en cours.",
+    "pushed": "Déjà poussé : il faudra un force push de {{branch}}.",
     "cancel": "Annuler",
     "drop": {
       "title": "Supprimer {{sha}} de {{branch}} ?",
-      "description": "« {{subject}} » et ses changements quittent {{branch}}. Les commits suivants sont rejoués sans lui, et peuvent s’arrêter sur des conflits.",
+      "description": "« {{subject}} » quitte {{branch}} ; les commits suivants sont rejoués.",
       "confirm": "Supprimer le commit",
-      "done": "{{sha}} est supprimé de {{branch}}.",
-      "conflicted_one": "La suppression de {{sha}} s’est arrêtée sur {{count}} conflit : résolvez-le, puis continuez le rebase.",
-      "conflicted_other": "La suppression de {{sha}} s’est arrêtée sur {{count}} conflits : résolvez-les, puis continuez le rebase."
+      "done": "{{sha}} supprimé.",
+      "conflicted_one": "Rebase arrêté : {{count}} conflit.",
+      "conflicted_other": "Rebase arrêté : {{count}} conflits."
     },
     "moveDown": {
       "title": "Descendre {{sha}} sur {{branch}} ?",
-      "description": "« {{subject}} » échange sa place avec le commit en dessous. Les commits de là jusqu’au bout sont rejoués, et peuvent s’arrêter sur des conflits.",
+      "description": "« {{subject}} » échange sa place avec le commit en dessous ; la suite est rejouée.",
       "confirm": "Descendre le commit",
-      "done": "{{sha}} est descendu sur {{branch}}.",
-      "conflicted_one": "La descente de {{sha}} s’est arrêtée sur {{count}} conflit : résolvez-le, puis continuez le rebase.",
-      "conflicted_other": "La descente de {{sha}} s’est arrêtée sur {{count}} conflits : résolvez-les, puis continuez le rebase."
+      "done": "{{sha}} descendu.",
+      "conflicted_one": "Rebase arrêté : {{count}} conflit.",
+      "conflicted_other": "Rebase arrêté : {{count}} conflits."
     },
     "refusal": {
-      "notOnBranch": "{{sha}} n’est pas sur la lignée de commits de {{branch}} : seuls ceux-là se suppriment ou se déplacent.",
-      "mergeInRange": "Un merge se trouve entre {{sha}} et le bout de {{branch}}, ou juste en dessous : réécrire à travers un merge n’est pas pris en charge.",
-      "dirtyWorkingTree": "Des fichiers suivis ont des changements : commitez-les ou annulez-les d’abord, un rebase demande un arbre de travail propre. Rien n’a changé.",
-      "rootCommit": "{{sha}} est le commit racine, ou repose dessus : il ne resterait rien en dessous.",
-      "wouldOverwrite": "Un fichier non suivi gêne le rebase : déplacez-le, puis réessayez. Rien n’a changé."
+      "notOnBranch": "{{sha}} n’est pas sur {{branch}}.",
+      "mergeInRange": "Un merge est sur le chemin : non pris en charge.",
+      "dirtyWorkingTree": "Modifications en cours : commitez-les ou jetez-les d’abord.",
+      "rootCommit": "Rien sous {{sha}}.",
+      "wouldOverwrite": "Un fichier non suivi bloque le rebase."
     }
   },
   "conflicts": {
@@ -230,14 +226,14 @@
       "revert": "Revert en cours"
     },
     "idleTitle": "Fichiers non mergés",
-    "idle": "Aucune opération en cours : marquez-les résolus une fois corrigés.",
+    "idle": "Marquez-les résolus une fois corrigés.",
     "count_one": "{{count}} fichier en conflit",
     "count_other": "{{count}} fichiers en conflit",
-    "noneLeft": "Aucun fichier en conflit : continuez le {{operation}}.",
+    "noneLeft": "Plus de conflit : continuez.",
     "show": "Voir les conflits",
     "heading": "Résoudre les conflits",
     "reading": "Lecture de l’opération en cours…",
-    "failed": "L’opération en cours n’a pas pu être lue.",
+    "failed": "Opération en cours non lue.",
     "retry": "Réessayer",
     "kind": {
       "both-deleted": "supprimé des deux côtés",
@@ -250,27 +246,27 @@
     },
     "open": "Ouvrir {{path}} dans l’éditeur",
     "openHint": "Ouvrir dans l’éditeur",
-    "openFailed": "{{path}} n’a pas pu être ouvert dans l’éditeur.",
+    "openFailed": "Impossible d’ouvrir {{path}}.",
     "markResolved": "Marquer {{path}} comme résolu",
-    "markResolvedHint": "Marquer comme résolu : le fichier est stagé tel qu’il est.",
-    "notConflicted": "{{path}} n’est plus en conflit : rien à marquer."
+    "markResolvedHint": "Marquer résolu",
+    "notConflicted": "{{path}} n’est plus en conflit."
   },
   "resolve": {
     "continue": "Continuer",
     "abort": "Abandonner",
-    "running": "Une action sur l’opération en cours n’est pas terminée.",
-    "noOperation": "Aucune opération n’est en cours : rien à continuer.",
-    "unmerged_one": "Marquez d’abord le fichier en conflit comme résolu.",
-    "unmerged_other": "Marquez d’abord les {{count}} fichiers en conflit comme résolus.",
+    "running": "Action en cours.",
+    "noOperation": "Aucune opération en cours.",
+    "unmerged_one": "Marquez d’abord le conflit résolu.",
+    "unmerged_other": "Marquez d’abord les {{count}} conflits résolus.",
     "done": "Le {{operation}} est terminé.",
-    "conflicted_one": "Le {{operation}} s’est arrêté sur {{count}} conflit : résolvez-le, puis continuez.",
-    "conflicted_other": "Le {{operation}} s’est arrêté sur {{count}} conflits : résolvez-les, puis continuez.",
-    "nothingToCommit": "Rien à commiter : les fichiers résolus n’apportent aucun changement. Modifiez-les, ou abandonnez le {{operation}}.",
+    "conflicted_one": "{{operation}} arrêté : {{count}} conflit.",
+    "conflicted_other": "{{operation}} arrêté : {{count}} conflits.",
+    "nothingToCommit": "Rien à commiter : modifiez les fichiers ou abandonnez.",
     "aborted": "Le {{operation}} est abandonné.",
-    "nothingToAbort": "Aucune opération n’est en cours : rien à abandonner.",
+    "nothingToAbort": "Aucune opération en cours.",
     "abortDialog": {
       "title": "Abandonner le {{operation}} ?",
-      "description": "Les changements qu’il a apportés et vos résolutions de conflits sont perdus ; {{into}} revient à son état d’avant le {{operation}}.",
+      "description": "Ses changements et vos résolutions sont perdus ; {{into}} revient à son état d’avant.",
       "cancel": "Annuler",
       "confirm": "Abandonner le {{operation}}"
     }

@@ -56,7 +56,7 @@ describe("Pull into a branch, from its menu", () => {
 
     expect(
       await screen.findByText(
-        "fix/cherry-pick et origin/fix/cherry-pick ont divergé : faites un pull avec merge ou rebase."
+        "Branches divergentes : choisissez merge ou rebase."
       )
     ).toBeInTheDocument()
   })
@@ -105,9 +105,7 @@ describe("Pull into a branch, from its menu", () => {
       name: "Puller origin/develop dans la branche courante…",
     })
     expect(pull).toHaveAttribute("aria-disabled", "true")
-    expect(pull).toHaveAccessibleDescription(
-      "HEAD est détachée : aucune branche dans laquelle puller. Checkoutez une branche d’abord."
-    )
+    expect(pull).toHaveAccessibleDescription("HEAD détachée : rien à puller.")
   })
 
   it("offers no pull into the branch checked out while a cherry-pick is in progress", async () => {
@@ -123,9 +121,7 @@ describe("Pull into a branch, from its menu", () => {
       name: "Puller origin/develop dans develop…",
     })
     await waitFor(() => {
-      expect(pull).toHaveAccessibleDescription(
-        "Un cherry-pick est en cours : continuez-le ou annulez-le d’abord."
-      )
+      expect(pull).toHaveAccessibleDescription("Un cherry-pick est en cours.")
     })
   })
 })

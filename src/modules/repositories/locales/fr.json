@@ -21,26 +21,23 @@
     "none": "Aucune branche",
     "reading": "Lecture de HEAD…",
     "detached": "HEAD détachée {{sha}}",
-    "detachedHint": "HEAD pointe sur le commit {{sha}}, hors de toute branche.",
-    "unbornHint": "La branche {{branch}} n’a encore aucun commit.",
-    "switchHint": "Pour changer de branche, double-cliquez sur une branche de la barre latérale."
+    "detachedHint": "HEAD sur {{sha}}, hors branche.",
+    "unbornHint": "{{branch}} n’a aucun commit."
   },
   "empty": {
     "title": "Aucun dépôt ouvert",
-    "description": "Ouvrez un dépôt local pour voir son historique, ses branches et ses pull requests.",
     "recents": "Dépôts récents"
   },
   "open": {
     "pickerTitle": "Choisissez le dossier d’un dépôt Git",
-    "notARepository": "Ce dossier n’est dans aucun dépôt Git."
+    "notARepository": "Ce dossier n’est pas un dépôt Git."
   },
   "recent": {
-    "gone": "« {{name}} » n’est plus un dépôt Git : son dossier a été déplacé ou supprimé.",
+    "gone": "« {{name}} » est introuvable.",
     "remove": "Retirer des récents"
   },
   "restore": {
-    "dropped": "Onglet fermé : « {{name}} » n’est plus un dépôt Git.",
-    "droppedHint": "Son dossier a été déplacé ou supprimé depuis le dernier lancement."
+    "dropped": "« {{name}} » introuvable : onglet fermé."
   },
   "workspace": {
     "restoring": "Restauration des onglets…",
@@ -50,39 +47,37 @@
   "repository": {
     "reading": "Lecture de {{name}}…",
     "goneTitle": "« {{name}} » est introuvable",
-    "goneDescription": "{{path}} n’est plus un dépôt Git : son dossier a été déplacé ou supprimé."
+    "goneDescription": "{{path}} a été déplacé ou supprimé."
   },
   "palette": {
     "heading": "Dépôts"
   },
   "clone": {
     "title": "Cloner un dépôt",
-    "description": "Git copie le dépôt distant dans un nouveau dossier, puis GitZourite l’ouvre dans un onglet.",
     "url": "URL du dépôt",
     "parent": "Dossier de destination",
     "noParent": "Aucun dossier choisi",
     "chooseParent": "Choisir…",
     "pickerTitle": "Choisissez le dossier qui accueillera le clone",
     "name": "Nom du dossier",
-    "destination": "Le dépôt sera cloné dans {{path}}",
-    "running": "Clonage en cours : Git copie le dépôt…",
+    "destination": "→ {{path}}",
     "submit": "Cloner",
     "submitting": "Clonage…",
     "cancel": "Annuler",
     "errors": {
       "urlEmpty": "Indiquez l’URL du dépôt.",
-      "urlUnsupported": "Utilisez une URL https:// ou ssh, comme git@github.com:propriétaire/dépôt.git.",
+      "urlUnsupported": "URL https:// ou ssh attendue.",
       "urlNoName": "Cette URL ne nomme aucun dépôt.",
-      "parentMissing": "Choisissez le dossier qui accueillera le clone.",
+      "parentMissing": "Choisissez un dossier.",
       "nameEmpty": "Indiquez le nom du dossier.",
       "nameSeparator": "Le nom ne peut pas contenir « / ».",
       "nameReserved": "« . » et « .. » ne sont pas des noms de dossier."
     },
     "failures": {
-      "destinationExists": "{{path}} existe déjà et n’est pas vide. Choisissez un autre nom ou un autre dossier.",
-      "authFailed": "L’accès à ce dépôt a été refusé. Vérifiez votre clé SSH ou vos identifiants Git.",
-      "network": "Le serveur est injoignable. Vérifiez votre connexion et l’adresse.",
-      "invalidUrl": "Aucun dépôt à cette adresse, ou il vous est inaccessible."
+      "destinationExists": "{{path}} existe déjà et n’est pas vide.",
+      "authFailed": "Accès refusé : vérifiez votre clé SSH ou vos identifiants.",
+      "network": "Serveur injoignable.",
+      "invalidUrl": "Dépôt introuvable ou inaccessible."
     }
   },
   "details": "Détails",
@@ -96,9 +91,9 @@
   "worktree": {
     "title": "Créer un worktree",
     "description": {
-      "detached": "Git fait le checkout du commit {{sha}} (HEAD détachée) dans un nouveau dossier, puis GitZourite l’ouvre dans un onglet.",
-      "branch": "Git fait le checkout de la branche {{branch}} dans un nouveau dossier, puis GitZourite l’ouvre dans un onglet.",
-      "newBranch": "Git crée une branche au commit {{sha}} et en fait le checkout dans un nouveau dossier, puis GitZourite l’ouvre dans un onglet."
+      "detached": "{{sha}} en HEAD détachée, dans un nouveau dossier.",
+      "branch": "{{branch}}, dans un nouveau dossier.",
+      "newBranch": "Nouvelle branche sur {{sha}}, dans un nouveau dossier."
     },
     "branchName": "Nom de la nouvelle branche",
     "parent": "Dossier parent",
@@ -106,24 +101,23 @@
     "chooseParent": "Choisir…",
     "pickerTitle": "Choisissez le dossier qui accueillera le worktree",
     "name": "Nom du dossier",
-    "destination": "Le worktree sera créé dans {{path}}",
-    "running": "Création du worktree : Git fait le checkout…",
+    "destination": "→ {{path}}",
     "submit": "Créer le worktree",
     "submitting": "Création…",
     "cancel": "Annuler",
     "done": "Worktree « {{name}} » créé et ouvert",
     "errors": {
-      "parentMissing": "Choisissez le dossier qui accueillera le worktree.",
+      "parentMissing": "Choisissez un dossier.",
       "nameEmpty": "Indiquez le nom du dossier.",
       "nameSeparator": "Le nom ne peut pas contenir « / ».",
       "nameReserved": "« . » et « .. » ne sont pas des noms de dossier."
     },
     "failures": {
       "destinationExists": "{{path}} existe déjà et n’est pas un dossier vide.",
-      "branchCheckedOut": "La branche {{branch}} est déjà checkout dans un autre worktree.",
+      "branchCheckedOut": "{{branch}} est déjà checkout ailleurs.",
       "branchExists": "Une branche nommée {{branch}} existe déjà.",
       "invalidBranchName": "Git refuse ce nom de branche.",
-      "startMissing": "Cette branche ou ce commit n’existe plus. Rafraîchissez, puis réessayez."
+      "startMissing": "Branche ou commit introuvable. Actualisez."
     }
   }
 }

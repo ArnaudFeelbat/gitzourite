@@ -180,7 +180,6 @@ function Gone({ onClose }: { readonly onClose: () => void }) {
         <EmptyTitle>
           <h2>{t("diff.goneTitle")}</h2>
         </EmptyTitle>
-        <EmptyDescription>{t("diff.goneDescription")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline" onClick={onClose}>

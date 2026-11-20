@@ -110,8 +110,6 @@ describe("ExternalLink", () => {
     expect(
       await screen.findByText("Le lien n’a pas pu s’ouvrir.")
     ).toBeInTheDocument()
-    expect(
-      screen.getByText("GitZourite n’ouvre que les liens https://.")
-    ).toBeInTheDocument()
+    expect(screen.getByText("Liens https:// uniquement.")).toBeInTheDocument()
   })
 })

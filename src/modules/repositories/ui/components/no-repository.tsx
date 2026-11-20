@@ -11,7 +11,6 @@ import { Button } from "@/shared/ui/components/ui/button"
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -48,7 +47,6 @@ export function NoRepository({ recents }: NoRepositoryProps) {
         <EmptyTitle>
           <h1>{t("empty.title")}</h1>
         </EmptyTitle>
-        <EmptyDescription>{t("empty.description")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <div className="flex flex-wrap justify-center gap-2">

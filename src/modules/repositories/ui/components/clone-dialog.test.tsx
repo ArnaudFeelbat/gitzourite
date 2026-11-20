@@ -81,9 +81,7 @@ describe("CloneDialog", () => {
       await within(dialog).findByText("Indiquez l’URL du dépôt.")
     ).toBeInTheDocument()
     expect(
-      within(dialog).getByText(
-        "Choisissez le dossier qui accueillera le clone."
-      )
+      within(dialog).getByText("Choisissez un dossier.")
     ).toBeInTheDocument()
     expect(
       within(dialog).getByText("Indiquez le nom du dossier.")
@@ -100,9 +98,7 @@ describe("CloneDialog", () => {
     )
 
     expect(
-      await within(dialog).findByText(
-        "Utilisez une URL https:// ou ssh, comme git@github.com:propriétaire/dépôt.git."
-      )
+      await within(dialog).findByText("URL https:// ou ssh attendue.")
     ).toBeInTheDocument()
   })
 
@@ -132,11 +128,8 @@ describe("CloneDialog", () => {
       within(dialog).getByRole("button", { name: "Cloner" })
     )
 
-    expect(await within(dialog).findByRole("status")).toHaveTextContent(
-      "Clonage en cours : Git copie le dépôt…"
-    )
     expect(
-      within(dialog).getByRole("button", { name: "Clonage…" })
+      await within(dialog).findByRole("button", { name: "Clonage…" })
     ).toBeDisabled()
     expect(
       within(dialog).getByRole("button", { name: "Annuler" })
@@ -169,7 +162,7 @@ describe("CloneDialog", () => {
 
     const alert = await within(dialog).findByRole("alert")
     expect(alert).toHaveTextContent(
-      "L’accès à ce dépôt a été refusé. Vérifiez votre clé SSH ou vos identifiants Git."
+      "Accès refusé : vérifiez votre clé SSH ou vos identifiants."
     )
     await userEvent.click(
       within(alert).getByRole("button", { name: "Détails" })
@@ -213,9 +206,7 @@ describe("CloneDialog", () => {
     )
 
     const alert = await within(dialog).findByRole("alert")
-    expect(alert).toHaveTextContent(
-      "Git a échoué. Les détails disent pourquoi."
-    )
+    expect(alert).toHaveTextContent("Git a échoué.")
     await userEvent.click(
       within(alert).getByRole("button", { name: "Détails" })
     )

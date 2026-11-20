@@ -3,10 +3,10 @@
     "label": "Pull requests",
     "list": "Open pull requests",
     "reading": "Reading the pull requests…",
-    "noOrigin": "This repository has no origin remote: it has no pull request to read.",
-    "otherHost": "The origin remote is not on github.com: GitZourite reads GitHub pull requests only.",
-    "signedOut": "GitZourite has no GitHub token to read pull requests with.",
-    "empty": "No open pull request on {{repository}}.",
+    "noOrigin": "No origin remote.",
+    "otherHost": "origin isn’t on github.com.",
+    "signedOut": "No GitHub token.",
+    "empty": "No open pull requests.",
     "originFailed": "The origin remote could not be read.",
     "failed": "The pull requests could not be read.",
     "retry": "Try again",
@@ -16,16 +16,16 @@
     "draft": "Draft"
   },
   "gitHubError": {
-    "unavailable": "GitHub does not answer. Check the connection, then try again.",
-    "notFound": "GitHub cannot find this repository, or the token has no access to it.",
-    "unauthorized": "GitHub refuses the token: it expired or lacks the rights needed.",
-    "rateLimited": "GitHub limits the number of requests. Try again in a few minutes.",
-    "invalidResponse": "GitHub sent an unreadable answer. Report it if it happens again."
+    "unavailable": "GitHub isn’t responding.",
+    "notFound": "Repository not found, or the token has no access.",
+    "unauthorized": "Token refused: expired or missing rights.",
+    "rateLimited": "GitHub rate limit reached. Try again later.",
+    "invalidResponse": "Unreadable GitHub response."
   },
   "openPage": {
     "failed": "The link could not be opened.",
-    "refused": "GitZourite opens only https:// links.",
-    "noBrowser": "The system could not open the browser."
+    "refused": "https:// links only.",
+    "noBrowser": "No browser found."
   },
   "author": {
     "deleted": "a deleted account"
@@ -46,9 +46,9 @@
     "backHint": "Esc",
     "reading": "Reading the pull request…",
     "notOnGitHub": "This repository is no longer linked to GitHub",
-    "notOnGitHubDescription": "Its origin remote changed: the pull request can no longer be read.",
+    "notOnGitHubDescription": "Its origin remote changed.",
     "failed": "The pull request could not be read",
-    "notFound": "This pull request does not exist, or the token has no access to it.",
+    "notFound": "Not found, or the token has no access.",
     "retry": "Try again",
     "details": "Details",
     "opened": "{{author}} wants to merge",
@@ -57,7 +57,7 @@
     "onGitHub": "View on GitHub",
     "updated": "Updated on {{date}}",
     "description": "Description",
-    "noDescription": "The author wrote no description.",
+    "noDescription": "No description.",
     "state": {
       "open": "Open",
       "closed": "Closed",
@@ -74,21 +74,21 @@
   },
   "panel": {
     "label": "Pull request detail",
-    "nothingSelected": "Pick a pull request in the sidebar to see its detail.",
+    "nothingSelected": "Select a pull request.",
     "reading": "Reading the detail…",
-    "unreadable": "The detail will show as soon as the pull request can be read."
+    "unreadable": "Detail unavailable."
   },
   "mergeability": {
     "heading": "Merge",
-    "checking": "GitHub is still working out whether it can be merged…",
-    "clean": "Ready to merge: nothing holds it back.",
-    "unstable": "Can be merged, but checks that are not required fail or still run.",
-    "behind": "The target branch moved on: branch protection wants the pull request brought up to date first.",
-    "blocked": "Blocked by branch protection: a required review or check is missing.",
-    "conflicting": "Conflicts with the target branch: the conflicts must be resolved before merging.",
-    "draft": "It is a draft: it cannot be merged until it is ready.",
-    "closed": "It is closed.",
-    "merged": "It is merged already."
+    "checking": "Computing…",
+    "clean": "Ready to merge.",
+    "unstable": "Mergeable, but optional checks fail or are running.",
+    "behind": "Target branch ahead: update required.",
+    "blocked": "Blocked: a required review or check is missing.",
+    "conflicting": "Conflicts with the target branch.",
+    "draft": "Draft: not mergeable.",
+    "closed": "Closed.",
+    "merged": "Already merged."
   },
   "checks": {
     "heading": "Checks",
@@ -96,10 +96,10 @@
     "failed": "The checks could not be read.",
     "open": "Open {{name}}",
     "rollup": {
-      "none": "No check on this commit.",
-      "pending": "Some checks are still running.",
+      "none": "No checks.",
+      "pending": "Checks running.",
       "passing": "All checks pass.",
-      "failing": "Some checks fail."
+      "failing": "Checks failing."
     },
     "state": {
       "pending": "Running",
@@ -116,10 +116,10 @@
     "failed": "The reviews could not be read.",
     "team": "Team {{name}}",
     "rollup": {
-      "none": "No review asked for or received.",
-      "pending": "Reviews are awaited.",
+      "none": "No reviews.",
+      "pending": "Reviews pending.",
       "approved": "Approved.",
-      "changes-requested": "Changes are requested."
+      "changes-requested": "Changes requested."
     },
     "verdict": {
       "approved": "Approved",
@@ -134,7 +134,7 @@
     "heading_other": "{{count}} files changed",
     "reading": "Reading the files…",
     "failed": "The changed files could not be read.",
-    "none": "This pull request changes no file.",
+    "none": "No files changed.",
     "open": "Show the diff of {{path}}",
     "renamedFrom": "from {{path}}",
     "lines": "{{additions}} lines added, {{deletions}} deleted",
@@ -153,8 +153,7 @@
     "backHint": "Esc",
     "renamed": "{{from}} → {{to}}",
     "reading": "Reading the diff…",
-    "goneTitle": "This file is no longer in the pull request",
-    "goneDescription": "A push removed it since: go back to the pull request to see its files."
+    "goneTitle": "File no longer in the pull request"
   },
   "mergeButton": {
     "label": "Merge…"
@@ -165,21 +164,21 @@
     "method": "Method",
     "methods": {
       "merge": "Merge commit",
-      "mergeHint": "A merge commit joins both histories on GitHub.",
+      "mergeHint": "Merge commit on GitHub",
       "squash": "Squash",
-      "squashHint": "All its commits become one commit on the target branch."
+      "squashHint": "One commit on the target"
     },
-    "methodDisallowed": "Disabled in the repository’s settings on GitHub.",
+    "methodDisallowed": "Disabled on GitHub.",
     "readingMethods": "Reading the allowed methods…",
-    "methodsFailed": "The allowed merge methods could not be read.",
-    "noMethod": "This repository allows neither merge commits nor squashes on GitHub: merge it on github.com.",
+    "methodsFailed": "Allowed methods couldn’t be read.",
+    "noMethod": "No method allowed: merge on github.com.",
     "retry": "Retry",
     "commitTitle": "Commit title",
     "commitBody": "Message",
-    "titleEmpty": "The commit needs a title.",
+    "titleEmpty": "Title required.",
     "deleteBranch": "Delete the remote branch {{branch}}",
-    "deleteBranchHint": "Once merged, on GitHub. Your local branch stays.",
-    "deleteBranchFork": "It comes from a fork: it does not belong to this repository.",
+    "deleteBranchHint": "Your local branch stays.",
+    "deleteBranchFork": "Comes from a fork.",
     "cancel": "Cancel",
     "reload": "Reload pull request #{{number}}",
     "submitting": "Merging #{{number}}…",
@@ -189,57 +188,56 @@
     },
     "failed": "The pull request could not be merged.",
     "refusal": {
-      "notMergeable": "GitHub refuses to merge it: it conflicts, is a draft, or is not mergeable yet.",
-      "headMoved": "Its branch received commits since you opened it: reload it and review them before merging.",
-      "methodNotAllowed": "The repository no longer allows this method on GitHub: choose another.",
-      "branchProtected": "The branch protection refuses this merge: a required review or check is missing."
+      "notMergeable": "GitHub refuses: conflict, draft or not mergeable yet.",
+      "headMoved": "New commits since you opened it: reload.",
+      "methodNotAllowed": "Method refused by the repository.",
+      "branchProtected": "Branch protection: a review or check is missing."
     },
     "outcome": {
       "merged": "Pull request #{{number}} merged with a merge commit.",
       "squashed": "Pull request #{{number}} squashed and merged.",
-      "fetch": "Fetch to see the merge in the history.",
-      "branchKept": "The remote branch {{branch}} could not be deleted: delete it on GitHub."
+      "fetch": "Fetch to see it.",
+      "branchKept": "{{branch}} couldn’t be deleted on GitHub."
     }
   },
   "account": {
     "connect": "Connect to GitHub…",
     "reconnect": "Reconnect to GitHub…",
-    "throughGh": "Connected to GitHub through the gh CLI.",
+    "throughGh": "Connected through gh.",
     "ghSignOut": "To sign out:",
-    "throughKeychain": "Connected to GitHub with a saved token.",
+    "throughKeychain": "Connected with a token.",
     "forget": "Forget the token…"
   },
   "connectDialog": {
     "title": "Connect to GitHub",
-    "description": "GitZourite reads pull requests with a GitHub token. Give it one in either of these two ways.",
-    "ghFirst": "The gh CLI is logged in: its token comes before one pasted here. If GitHub refuses it, run gh auth login again.",
+    "ghFirst": "gh is signed in: its token comes first.",
     "gh": {
       "heading": "With the gh CLI",
       "run": "In a terminal, run:",
-      "then": "then click Refresh in the toolbar."
+      "then": "then Refresh."
     },
     "token": {
       "heading": "With a personal access token",
       "label": "Token",
-      "scopes": "Classic token: the repo scope. Fine-grained token: Pull requests and Contents read and write; Commit statuses, Checks and Metadata read.",
-      "kept": "Kept in the macOS Keychain, never shown.",
-      "invalid": "This token is not valid: it is empty or holds spaces."
+      "scopes": "Classic: repo. Fine-grained: Pull requests and Contents read-write; Commit statuses, Checks, Metadata read.",
+      "kept": "Kept in the macOS Keychain.",
+      "invalid": "Invalid token."
     },
     "failed": "The token could not be saved.",
     "retry": "Try again",
     "cancel": "Cancel",
     "submit": "Save the token",
     "submitting": "Saving the token…",
-    "saved": "GitHub token saved in the macOS Keychain."
+    "saved": "Token saved."
   },
   "forgetDialog": {
     "title": "Forget the saved GitHub token?",
-    "description": "The token saved in the macOS Keychain will be removed. GitZourite will no longer read pull requests, unless the gh CLI is logged in.",
+    "description": "It is removed from the macOS Keychain. Without gh, pull requests can’t be read.",
     "failed": "The token could not be forgotten.",
     "cancel": "Keep the token",
     "confirm": "Forget the token",
     "retry": "Try forgetting it again",
     "submitting": "Removing the token…",
-    "done": "GitHub token forgotten."
+    "done": "Token forgotten."
   }
 }

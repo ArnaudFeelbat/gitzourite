@@ -46,7 +46,7 @@ describe("ForgetTokenDialog", () => {
     const dialog = await openConfirmation()
 
     expect(dialog).toHaveAccessibleDescription(
-      expect.stringContaining("Le jeton enregistré dans le trousseau macOS")
+      expect.stringContaining("supprimé du trousseau macOS")
     )
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Garder le jeton" })
@@ -73,12 +73,8 @@ describe("ForgetTokenDialog", () => {
       within(dialog).getByRole("button", { name: "Oublier le jeton" })
     )
 
-    expect(await screen.findByText("Jeton GitHub oublié.")).toBeInTheDocument()
-    expect(
-      await screen.findByText(
-        "GitZourite n’a pas de jeton GitHub pour lire les pull requests."
-      )
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Jeton oublié.")).toBeInTheDocument()
+    expect(await screen.findByText("Aucun jeton GitHub.")).toBeInTheDocument()
     expect(
       within(await section()).getByRole("button", {
         name: "Se connecter à GitHub…",
@@ -119,7 +115,7 @@ describe("ForgetTokenDialog", () => {
       })
     )
 
-    expect(await screen.findByText("Jeton GitHub oublié.")).toBeInTheDocument()
+    expect(await screen.findByText("Jeton oublié.")).toBeInTheDocument()
     expect(forget).toHaveBeenCalledTimes(2)
   })
 
@@ -156,7 +152,7 @@ describe("ForgetTokenDialog", () => {
 
     const region = await section()
     expect(
-      await within(region).findByText("Connecté à GitHub par la CLI gh.")
+      await within(region).findByText("Connecté via gh.")
     ).toBeInTheDocument()
     expect(region).toHaveTextContent("Pour vous déconnecter : gh auth logout")
     expect(

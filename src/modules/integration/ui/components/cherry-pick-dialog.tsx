@@ -15,7 +15,6 @@ import { Checkbox } from "@/shared/ui/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -23,7 +22,6 @@ import {
 import {
   Field,
   FieldContent,
-  FieldDescription,
   FieldLabel,
 } from "@/shared/ui/components/ui/field"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
@@ -146,7 +144,6 @@ function CherryPickForm({
   const { t } = useTranslation("integration")
   const listId = useId()
   const originId = useId()
-  const originHintId = useId()
   const [recordOrigin, setRecordOrigin] = useState(false)
   const ordered = chronologicalOrder(selection.commits)
   const into = intoLabel(selection.into)
@@ -164,7 +161,6 @@ function CherryPickForm({
         <DialogTitle className="break-words">
           {t("cherryPick.title", { count, into })}
         </DialogTitle>
-        <DialogDescription>{t("cherryPick.description")}</DialogDescription>
       </DialogHeader>
       <div className="flex min-w-0 flex-col gap-1.5">
         <p id={listId} className="text-sm font-medium">
@@ -189,7 +185,6 @@ function CherryPickForm({
           id={originId}
           checked={recordOrigin}
           disabled={running}
-          aria-describedby={originHintId}
           onCheckedChange={(checked) => {
             setRecordOrigin(checked)
           }}
@@ -198,9 +193,6 @@ function CherryPickForm({
           <FieldLabel htmlFor={originId}>
             {t("cherryPick.recordOrigin")}
           </FieldLabel>
-          <FieldDescription id={originHintId}>
-            {t("cherryPick.recordOriginHint")}
-          </FieldDescription>
         </FieldContent>
       </Field>
       <p aria-live="polite" className="text-sm text-muted-foreground">
