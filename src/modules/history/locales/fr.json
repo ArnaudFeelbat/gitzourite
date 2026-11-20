@@ -13,7 +13,9 @@
     "noCommitsTitle": "Aucun commit",
     "refresh": "Actualiser",
     "noMatchesTitle": "Aucun résultat",
-    "clearFilter": "Effacer le filtre"
+    "clearFilter": "Effacer le filtre",
+    "resize": "Largeur du graphe",
+    "widthNotSaved": "La largeur du graphe n’a pas pu être enregistrée."
   },
   "filter": {
     "label": "Filtrer les commits",

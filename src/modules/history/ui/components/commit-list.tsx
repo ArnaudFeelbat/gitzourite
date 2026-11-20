@@ -32,6 +32,7 @@ import {
   type CommitSha,
   type CommitSummary,
 } from "../../domain/commit"
+import { AUTO_GRAPH_WIDTH, graphColumnWidth } from "../../domain/graph-width"
 import type { GraphLayout } from "../../domain/lane-layout"
 import {
   tipCheckout,
@@ -49,6 +50,8 @@ import {
 import { useFormatDate } from "@/shared/ui/hooks/use-format-date"
 import { GraphCell, PinnedCell } from "./graph-cell"
 import { ROW_HEIGHT, laneColour } from "./graph-geometry"
+import { GraphWidthHandle } from "./graph-width-handle"
+import type { GraphWidthSetting } from "../hooks/use-graph-width"
 import { REF_COLUMN_WIDTH, RefColumn } from "./ref-column"
 import { TruncatedText } from "@/shared/ui/components/truncated-text"
 
@@ -61,6 +64,11 @@ const NO_TIPS: readonly RefTip[] = []
 const NO_BRANCHES: BranchesAt = { local: [], remote: [] }
 const NO_BRANCHES_BY_COMMIT: ReadonlyMap<CommitSha, BranchesAt> = new Map()
 const NO_PINNED_ROWS: readonly GraphPinnedRow[] = []
+/** Without a setting given, the graph fits its lanes and stays so. */
+const FITTED_GRAPH: GraphWidthSetting = {
+  width: AUTO_GRAPH_WIDTH,
+  change: () => undefined,
+}
 
 /**
  * What identifies a row of the list, whichever kind it is. A pinned row's
@@ -173,6 +181,8 @@ interface CommitListProps {
   readonly onSelectPinned?: (id: string) => void
   /** The graph column of HEAD, where a pinned row's node sits. */
   readonly pinnedColumn?: number
+  /** How wide the graph is, which the line right of it changes. */
+  readonly graphWidth?: GraphWidthSetting
 }
 
 /**
@@ -186,6 +196,8 @@ interface CommitListProps {
  * a plain click, a key, or a commit selected elsewhere goes back to one.
  * A right click, Shift+F10 or the menu key opens the menu of the commits
  * selected, with what other modules add; with nothing added, none opens.
+ *
+ * The line right of the graph sets how wide it is, for every repository.
  */
 export function CommitList({
   commits,
@@ -201,11 +213,16 @@ export function CommitList({
   selectedPinned = null,
   onSelectPinned,
   pinnedColumn = 0,
+  graphWidth = FITTED_GRAPH,
 }: CommitListProps) {
   const { t } = useTranslation("history")
   const formatDate = useFormatDate()
   const contributed = useContributedCommitActions()
   const checkoutBranch = useBranchCheckout()
+  // The width a drag shows until it ends; the setting's otherwise.
+  const [draggedWidth, setDraggedWidth] = useState<number | null>(null)
+  const lanes = layout?.columns ?? 1
+  const graphPixels = draggedWidth ?? graphColumnWidth(graphWidth.width, lanes)
   const scroller = useRef<HTMLDivElement>(null)
   const idPrefix = useId()
   const pinnedCount = pinnedRows.length
@@ -503,172 +520,181 @@ export function CommitList({
   const selectedRendered = items.some((item) => item.index === selectedIndex)
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger
-        ref={scroller}
-        role="listbox"
-        tabIndex={0}
-        aria-label={t("graph.label")}
-        aria-multiselectable
-        aria-activedescendant={
-          selectedRendered ? optionId(selectedIndex) : undefined
-        }
-        onKeyDown={onKeyDown}
-        onContextMenu={(event) => {
-          const target = menuCommitsAt(event.target)
-          // A pinned row, the space below the rows, or a menu with nothing
-          // in it: no menu, and not the webview's either.
-          if (
-            target === null ||
-            contributed(menuSubjectOf(target, branches, head)).length === 0
-          ) {
-            event.preventDefault()
-            event.preventBaseUIHandler()
-            return
+    <div className="@container relative flex min-h-0 flex-1 flex-col">
+      <ContextMenu>
+        <ContextMenuTrigger
+          ref={scroller}
+          role="listbox"
+          tabIndex={0}
+          aria-label={t("graph.label")}
+          aria-multiselectable
+          aria-activedescendant={
+            selectedRendered ? optionId(selectedIndex) : undefined
           }
-          setMenuCommits(target)
-        }}
-        className="@container relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
-      >
-        <div
-          style={{ height: virtualizer.getTotalSize() }}
-          className="relative"
-        >
-          {items.map((item) => {
-            const pinned = pinnedRows[item.index]
-            const commit = commits[item.index - pinnedCount]
-            const style = {
-              height: ROW_HEIGHT,
-              transform: `translateY(${item.start}px)`,
+          onKeyDown={onKeyDown}
+          onContextMenu={(event) => {
+            const target = menuCommitsAt(event.target)
+            // A pinned row, the space below the rows, or a menu with nothing
+            // in it: no menu, and not the webview's either.
+            if (
+              target === null ||
+              contributed(menuSubjectOf(target, branches, head)).length === 0
+            ) {
+              event.preventDefault()
+              event.preventBaseUIHandler()
+              return
             }
-            if (pinned !== undefined) {
-              const isPinnedSelected = item.index === selectedIndex
+            setMenuCommits(target)
+          }}
+          className="relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        >
+          <div
+            style={{ height: virtualizer.getTotalSize() }}
+            className="relative"
+          >
+            {items.map((item) => {
+              const pinned = pinnedRows[item.index]
+              const commit = commits[item.index - pinnedCount]
+              const style = {
+                height: ROW_HEIGHT,
+                transform: `translateY(${item.start}px)`,
+              }
+              if (pinned !== undefined) {
+                const isPinnedSelected = item.index === selectedIndex
+                return (
+                  <div
+                    key={pinnedKey(pinned.id)}
+                    id={optionId(item.index)}
+                    role="option"
+                    // Read as one phrase, not as the two pieces laid out apart.
+                    aria-label={`${pinned.title} ${pinned.summary}`}
+                    aria-selected={isPinnedSelected}
+                    aria-posinset={item.index + 1}
+                    aria-setsize={nextPage.exists ? -1 : rowCount}
+                    style={style}
+                    onClick={() => {
+                      ask(item.index)
+                      scroller.current?.focus()
+                    }}
+                    className={cn(
+                      "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 text-sm hover:bg-muted/60",
+                      isPinnedSelected && "bg-primary/10 hover:bg-primary/15"
+                    )}
+                  >
+                    <span className="flex h-full shrink-0 items-center">
+                      <span className={cn("shrink-0", REF_COLUMN_WIDTH)} />
+                      <PinnedCell column={pinnedColumn} width={graphPixels} />
+                    </span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                      <span className="shrink-0 font-mono text-muted-foreground">
+                        {pinned.title}
+                      </span>
+                      <TruncatedText text={pinned.summary} />
+                    </span>
+                  </div>
+                )
+              }
+              if (commit === undefined) {
+                return (
+                  <div
+                    key="next-page"
+                    style={style}
+                    className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 text-sm text-muted-foreground"
+                  >
+                    {nextPage.failed ? (
+                      <>
+                        <span>{t("graph.moreFailed")}</span>
+                        <Button
+                          variant="link"
+                          size="sm"
+                          onClick={nextPage.load}
+                        >
+                          {t("graph.retry")}
+                        </Button>
+                      </>
+                    ) : (
+                      <span role="status" className="flex items-center gap-2">
+                        <Spinner aria-hidden />
+                        {t("graph.loadingMore")}
+                      </span>
+                    )}
+                  </div>
+                )
+              }
+              const commitSelected =
+                selection !== null && isSelected(selection, commit.sha)
+              const commitTips = tips.get(commit.sha) ?? NO_TIPS
+              const graphRow = layout?.rows[item.index - pinnedCount] ?? null
+              const colour = laneColour(graphRow?.colour ?? 0)
               return (
                 <div
-                  key={pinnedKey(pinned.id)}
+                  key={commit.sha}
                   id={optionId(item.index)}
                   role="option"
-                  // Read as one phrase, not as the two pieces laid out apart.
-                  aria-label={`${pinned.title} ${pinned.summary}`}
-                  aria-selected={isPinnedSelected}
+                  data-commit={commit.sha}
+                  aria-selected={commitSelected}
                   aria-posinset={item.index + 1}
                   aria-setsize={nextPage.exists ? -1 : rowCount}
                   style={style}
-                  onClick={() => {
-                    ask(item.index)
+                  onClick={(event) => {
+                    onCommitClick(item.index, event)
                     scroller.current?.focus()
                   }}
                   className={cn(
                     "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 text-sm hover:bg-muted/60",
-                    isPinnedSelected && "bg-primary/10 hover:bg-primary/15"
+                    commitSelected && "bg-primary/10 hover:bg-primary/15"
                   )}
                 >
+                  {/* No gap: the label's line runs on into the graph. */}
                   <span className="flex h-full shrink-0 items-center">
-                    <span className={cn("shrink-0", REF_COLUMN_WIDTH)} />
-                    <PinnedCell
-                      column={pinnedColumn}
-                      columns={layout?.columns ?? 1}
+                    <RefColumn
+                      tips={commitTips}
+                      colour={colour}
+                      onCheckout={checkoutOf(commit.sha, commitTips)}
+                    />
+                    <GraphCell
+                      row={graphRow}
+                      width={graphPixels}
+                      isMerge={commit.parents.length > 1}
+                      tipLine={commitTips.length > 0}
                     />
                   </span>
-                  <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                    <span className="shrink-0 font-mono text-muted-foreground">
-                      {pinned.title}
-                    </span>
-                    <TruncatedText text={pinned.summary} />
+                  <span className="flex min-w-0 flex-1 items-center overflow-hidden">
+                    <TruncatedText text={commit.subject} />
+                  </span>
+                  <TruncatedText
+                    text={commit.author.name}
+                    className="hidden w-32 shrink-0 text-muted-foreground @2xl:block"
+                  />
+                  <time
+                    dateTime={commit.author.date.toISOString()}
+                    className="hidden w-36 shrink-0 truncate text-muted-foreground tabular-nums @lg:block"
+                  >
+                    {formatDate(commit.author.date)}
+                  </time>
+                  <span className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @xl:block">
+                    {shortSha(commit.sha)}
                   </span>
                 </div>
               )
-            }
-            if (commit === undefined) {
-              return (
-                <div
-                  key="next-page"
-                  style={style}
-                  className="absolute inset-x-0 top-0 flex items-center gap-2 px-3 text-sm text-muted-foreground"
-                >
-                  {nextPage.failed ? (
-                    <>
-                      <span>{t("graph.moreFailed")}</span>
-                      <Button variant="link" size="sm" onClick={nextPage.load}>
-                        {t("graph.retry")}
-                      </Button>
-                    </>
-                  ) : (
-                    <span role="status" className="flex items-center gap-2">
-                      <Spinner aria-hidden />
-                      {t("graph.loadingMore")}
-                    </span>
-                  )}
-                </div>
-              )
-            }
-            const commitSelected =
-              selection !== null && isSelected(selection, commit.sha)
-            const commitTips = tips.get(commit.sha) ?? NO_TIPS
-            const graphRow = layout?.rows[item.index - pinnedCount] ?? null
-            const colour = laneColour(graphRow?.colour ?? 0)
-            return (
-              <div
-                key={commit.sha}
-                id={optionId(item.index)}
-                role="option"
-                data-commit={commit.sha}
-                aria-selected={commitSelected}
-                aria-posinset={item.index + 1}
-                aria-setsize={nextPage.exists ? -1 : rowCount}
-                style={style}
-                onClick={(event) => {
-                  onCommitClick(item.index, event)
-                  scroller.current?.focus()
-                }}
-                className={cn(
-                  "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 text-sm hover:bg-muted/60",
-                  commitSelected && "bg-primary/10 hover:bg-primary/15"
-                )}
-              >
-                {/* No gap: the label's line runs on into the graph. */}
-                <span className="flex h-full shrink-0 items-center">
-                  <RefColumn
-                    tips={commitTips}
-                    colour={colour}
-                    onCheckout={checkoutOf(commit.sha, commitTips)}
-                  />
-                  <GraphCell
-                    row={graphRow}
-                    columns={layout?.columns ?? 1}
-                    isMerge={commit.parents.length > 1}
-                    tipLine={commitTips.length > 0}
-                  />
-                </span>
-                <span className="flex min-w-0 flex-1 items-center overflow-hidden">
-                  <TruncatedText text={commit.subject} />
-                </span>
-                <TruncatedText
-                  text={commit.author.name}
-                  className="hidden w-32 shrink-0 text-muted-foreground @2xl:block"
-                />
-                <time
-                  dateTime={commit.author.date.toISOString()}
-                  className="hidden w-36 shrink-0 truncate text-muted-foreground tabular-nums @lg:block"
-                >
-                  {formatDate(commit.author.date)}
-                </time>
-                <span className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @xl:block">
-                  {shortSha(commit.sha)}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </ContextMenuTrigger>
-      <ContextMenuContent
-        aria-label={
-          menuCommits === null ? undefined : menuLabel(menuCommits, t)
-        }
-        className="min-w-52"
-      >
-        <ContextMenuActions actions={menuActions} separated={false} />
-      </ContextMenuContent>
-    </ContextMenu>
+            })}
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent
+          aria-label={
+            menuCommits === null ? undefined : menuLabel(menuCommits, t)
+          }
+          className="min-w-52"
+        >
+          <ContextMenuActions actions={menuActions} separated={false} />
+        </ContextMenuContent>
+      </ContextMenu>
+      <GraphWidthHandle
+        width={graphPixels}
+        lanes={lanes}
+        onDrag={setDraggedWidth}
+        onChange={graphWidth.change}
+      />
+    </div>
   )
 }

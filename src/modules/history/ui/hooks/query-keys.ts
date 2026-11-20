@@ -7,6 +7,8 @@ import type { HistoryQuery } from "../../domain/history-query"
 /** The history module's query keys; Refresh invalidates through it. */
 export const historyKeys = {
   all: () => ["history"] as const,
+  /** The width the graph's column was given, for every repository. */
+  graphWidth: () => [...historyKeys.all(), "graph-width"] as const,
   repository: (path: RepositoryPath) => [...historyKeys.all(), path] as const,
   /** What moves when the repository does: its pages and refs. */
   live: (path: RepositoryPath) =>

@@ -1,10 +1,6 @@
+import { LANE_WIDTH } from "../../domain/graph-width"
 import type { GraphRow, GraphSegment } from "../../domain/lane-layout"
-import {
-  LANE_WIDTH,
-  MAX_VISIBLE_COLUMNS,
-  ROW_HEIGHT,
-  laneColour,
-} from "./graph-geometry"
+import { ROW_HEIGHT, laneColour } from "./graph-geometry"
 
 const NODE_RADIUS = 4.5
 const MERGE_RADIUS = 3.5
@@ -29,7 +25,8 @@ function segmentPath(segment: GraphSegment, fromY: number, toY: number) {
 interface GraphCellProps {
   /** Null in a search's flat list: a dot, no lanes. */
   readonly row: GraphRow | null
-  readonly columns: number
+  /** The graph column's width, in pixels: lanes beyond it are clipped. */
+  readonly width: number
   readonly isMerge: boolean
   /** Whether a branch's label stands left of the row: its line runs to the node. */
   readonly tipLine: boolean
@@ -39,8 +36,7 @@ interface GraphCellProps {
  * One row of the graph: the halves of the lanes that cross it, and the
  * commit's node. Decorative: the row's text says what the commit is.
  */
-export function GraphCell({ row, columns, isMerge, tipLine }: GraphCellProps) {
-  const width = Math.min(Math.max(columns, 1), MAX_VISIBLE_COLUMNS) * LANE_WIDTH
+export function GraphCell({ row, width, isMerge, tipLine }: GraphCellProps) {
   const column = row?.column ?? 0
   const colour = laneColour(row?.colour ?? 0)
   return (
@@ -90,15 +86,15 @@ export function GraphCell({ row, columns, isMerge, tipLine }: GraphCellProps) {
 interface PinnedCellProps {
   /** The column of HEAD, which the pinned row stands above. */
   readonly column: number
-  readonly columns: number
+  /** The graph column's width, in pixels. */
+  readonly width: number
 }
 
 /**
  * A pinned row's place in the graph: a hollow, dashed node above HEAD's
  * lane, for work not committed yet. Decorative, as a commit's node.
  */
-export function PinnedCell({ column, columns }: PinnedCellProps) {
-  const width = Math.min(Math.max(columns, 1), MAX_VISIBLE_COLUMNS) * LANE_WIDTH
+export function PinnedCell({ column, width }: PinnedCellProps) {
   return (
     <svg
       aria-hidden

@@ -42,6 +42,7 @@ import {
 } from "../hooks/use-history"
 import { asksToFocusGraph } from "../hooks/graph-focus"
 import { useFilterText } from "../hooks/use-filter-text"
+import { useGraphWidth } from "../hooks/use-graph-width"
 import { useHistorySearch } from "../hooks/use-history-search"
 import { CommitList, type NextPage } from "./commit-list"
 import { FileDiffView } from "./file-diff-view"
@@ -229,6 +230,7 @@ function LoadedHistory({
   nextPage,
 }: LoadedHistoryProps) {
   const { t } = useTranslation("history")
+  const graphWidth = useGraphWidth()
   const searching = isSearch(query)
   // Laid out again only when a page arrives, not on every selection.
   const { commits, layout } = useMemo(() => {
@@ -292,6 +294,7 @@ function LoadedHistory({
         pinnedColumn={pinnedColumn}
         focusRequest={focusRequest}
         nextPage={nextPage}
+        graphWidth={graphWidth}
       />
     </>
   )
