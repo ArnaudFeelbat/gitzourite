@@ -8,6 +8,10 @@ export {
   useActiveRepository,
   useOpenRepositories,
 } from "./ui/hooks/use-repository"
+export {
+  useStartRemoveWorktree,
+  type RemoveWorktreeRequest,
+} from "./ui/hooks/use-start-remove-worktree"
 export { useWorktrees } from "./ui/hooks/use-worktrees"
 export { WorkspacePage } from "./ui/pages/workspace-page"
 export { parseRepositoryPath, type RepositoryPath } from "./domain/path"

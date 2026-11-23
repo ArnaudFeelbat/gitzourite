@@ -1,6 +1,8 @@
 import {
   ArrowUpFromLineIcon,
   CloudOffIcon,
+  FolderMinusIcon,
+  FolderXIcon,
   GitBranchIcon,
   LinkIcon,
   PencilIcon,
@@ -8,12 +10,14 @@ import {
 } from "lucide-react"
 import type { useTranslation } from "react-i18next"
 
+import type { RemoveWorktreeRequest } from "@/modules/repositories"
 import type { MenuAction } from "@/shared/ui/lib/menu-action"
 
 import { remoteBranchLabel, type RemoteBranchRef } from "../../domain/branch"
 import { isProtectedBranch, type BranchName } from "../../domain/branch-name"
 import type { CheckoutTarget } from "../../domain/operations"
 import type { BranchActions } from "../hooks/use-branch-actions"
+import type { HeldWorktree } from "../hooks/use-held-worktrees"
 
 type Translate = ReturnType<typeof useTranslation<"branches">>["t"]
 
@@ -113,18 +117,88 @@ export function setUpstreamEntry(
   }
 }
 
-/** "Delete…" the local branch; never the one checked out. */
+/**
+ * Why a local branch may not be deleted: it is checked out, here or in
+ * another work tree, which git refuses. Null when it may.
+ */
+function localDeletionBlocked(
+  { isHead }: LocalBranchSubject,
+  heldIn: HeldWorktree | null,
+  t: Translate
+): string | null {
+  if (isHead) {
+    return t("menu.deleteCurrent")
+  }
+  return heldIn === null ? null : t("menu.checkedOutIn", { path: heldIn.path })
+}
+
+/**
+ * "Remove this worktree…" and "Remove worktree and delete branch…", for a
+ * branch checked out in another, linked, work tree: none otherwise. The
+ * second deletes the branch once the work tree is gone, without asking
+ * again what its confirmation already named.
+ */
+export function removeWorktreeEntries(
+  { name }: LocalBranchSubject,
+  heldIn: HeldWorktree | null,
+  startRemove: (request: RemoveWorktreeRequest) => void,
+  actions: BranchActions,
+  t: Translate
+): readonly MenuAction[] {
+  if (heldIn === null || !heldIn.removable) {
+    return []
+  }
+  const removal = {
+    repository: heldIn.repository,
+    worktree: heldIn.path,
+    branch: name,
+  }
+  return [
+    {
+      kind: "action",
+      id: `branches:remove-worktree:${name}`,
+      label: t("menu.removeWorktree"),
+      icon: FolderMinusIcon,
+      disabledReason: null,
+      run: () => {
+        startRemove({ ...removal, afterRemoval: null })
+      },
+    },
+    {
+      kind: "action",
+      id: `branches:remove-worktree-and-branch:${name}`,
+      label: t("menu.removeWorktreeAndBranch"),
+      icon: FolderXIcon,
+      disabledReason: null,
+      run: () => {
+        startRemove({
+          ...removal,
+          afterRemoval: () => {
+            actions.deleteConfirmed({ branch: name, remote: null })
+          },
+        })
+      },
+    },
+  ]
+}
+
+/**
+ * "Delete…" the local branch; never one checked out, here or in another
+ * work tree.
+ */
 export function deleteLocalEntry(
-  { name, isHead }: LocalBranchSubject,
+  local: LocalBranchSubject,
+  heldIn: HeldWorktree | null,
   actions: BranchActions,
   t: Translate
 ): MenuAction {
+  const { name } = local
   return {
     kind: "action",
     id: `branches:delete:${name}`,
     label: t("menu.delete"),
     icon: Trash2Icon,
-    disabledReason: isHead ? t("menu.deleteCurrent") : null,
+    disabledReason: localDeletionBlocked(local, heldIn, t),
     run: () => {
       actions.startDelete({ branch: name, remote: null })
     },
@@ -162,12 +236,13 @@ export function deleteRemoteEntry(
 
 /**
  * "Delete x and origin/x…": the local branch, then the remote branch it
- * tracks; neither when the local one is checked out or the remote one is
- * main or master.
+ * tracks; neither when the local one is checked out, here or in another
+ * work tree, or the remote one is main or master.
  */
 export function deleteBothEntry(
   local: LocalBranchSubject,
   remote: RemoteBranchRef,
+  heldIn: HeldWorktree | null,
   actions: BranchActions,
   t: Translate
 ): MenuAction {
@@ -177,9 +252,9 @@ export function deleteBothEntry(
     id: `branches:delete-both:${local.name}`,
     label: t("menu.deleteBoth", { branch: local.name, remote: label }),
     icon: Trash2Icon,
-    disabledReason: local.isHead
-      ? t("menu.deleteCurrent")
-      : remoteDeletionBlocked(remote, t),
+    disabledReason:
+      localDeletionBlocked(local, heldIn, t) ??
+      remoteDeletionBlocked(remote, t),
     run: () => {
       actions.startDelete({ branch: local.name, remote })
     },

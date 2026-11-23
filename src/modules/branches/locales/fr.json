@@ -32,7 +32,10 @@
     "deleteCurrent": "Branche courante.",
     "deleteBoth": "Supprimer {{branch}} et {{remote}}…",
     "deleteRemote": "Supprimer {{remote}}…",
-    "deleteRemoteProtected": "{{remote}} est protégée."
+    "deleteRemoteProtected": "{{remote}} est protégée.",
+    "removeWorktree": "Supprimer ce worktree…",
+    "removeWorktreeAndBranch": "Supprimer le worktree et la branche…",
+    "checkedOutIn": "Checkoutée dans le worktree {{path}}."
   },
   "commitMenu": {
     "checkout": "Checkout ce commit",

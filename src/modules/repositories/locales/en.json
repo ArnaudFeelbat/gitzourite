@@ -119,5 +119,18 @@
       "invalidBranchName": "Git refuses this branch name.",
       "startMissing": "Branch or commit not found. Refresh."
     }
+  },
+  "removeWorktree": {
+    "title": "Remove the worktree {{path}}?",
+    "titleWithBranch": "Remove the worktree {{path}} and the branch {{branch}}?",
+    "description": "Its folder is deleted from disk. The branch {{branch}} is kept.",
+    "descriptionWithBranch": "Its folder is deleted from disk, then the branch {{branch}}.",
+    "cancel": "Cancel",
+    "confirm": "Remove",
+    "dirtyTitle": "{{path}} has changes",
+    "dirtyDescription": "Its uncommitted changes and untracked files will be lost.",
+    "keep": "Keep the worktree",
+    "force": "Remove anyway",
+    "done": "Worktree {{path}} removed."
   }
 }

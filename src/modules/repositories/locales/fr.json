@@ -119,5 +119,18 @@
       "invalidBranchName": "Git refuse ce nom de branche.",
       "startMissing": "Branche ou commit introuvable. Actualisez."
     }
+  },
+  "removeWorktree": {
+    "title": "Supprimer le worktree {{path}} ?",
+    "titleWithBranch": "Supprimer le worktree {{path}} et la branche {{branch}} ?",
+    "description": "Son dossier est supprimé du disque. La branche {{branch}} est conservée.",
+    "descriptionWithBranch": "Son dossier est supprimé du disque, puis la branche {{branch}}.",
+    "cancel": "Annuler",
+    "confirm": "Supprimer",
+    "dirtyTitle": "{{path}} contient des modifications",
+    "dirtyDescription": "Ses modifications non commitées et ses fichiers non suivis seront perdus.",
+    "keep": "Garder le worktree",
+    "force": "Supprimer quand même",
+    "done": "Worktree {{path}} supprimé."
   }
 }

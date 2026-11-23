@@ -1,6 +1,7 @@
 import { CloudIcon, GitBranchIcon } from "lucide-react"
 import type { useTranslation } from "react-i18next"
 
+import type { RemoveWorktreeRequest } from "@/modules/repositories"
 import type {
   BranchMenuActions,
   BranchMenuSubject,
@@ -17,12 +18,14 @@ import {
   type LocalBranchOnCommit,
 } from "../../domain/commit-branches"
 import type { BranchActions } from "../hooks/use-branch-actions"
+import type { HeldWorktree } from "../hooks/use-held-worktrees"
 import {
   checkoutEntry,
   deleteBothEntry,
   deleteLocalEntry,
   deleteRemoteEntry,
   pushEntry,
+  removeWorktreeEntries,
   renameEntry,
   setUpstreamEntry,
 } from "./branch-menu-entries"
@@ -30,6 +33,16 @@ import {
 type Translate = ReturnType<typeof useTranslation<"branches">>["t"]
 
 type CommitMenuCommit = CommitMenuSubject["commits"][number]
+
+/**
+ * What the commit's branch entries need beyond the branch operations:
+ * where else a local branch is checked out, and the removal of that work
+ * tree.
+ */
+interface CommitBranchWorktrees {
+  readonly heldIn: (branch: LocalBranchOnCommit) => HeldWorktree | null
+  readonly startRemove: (request: RemoveWorktreeRequest) => void
+}
 
 /** A remote branch named in plain strings; null for a name git refuses. */
 function remoteBranchOf({
@@ -75,6 +88,7 @@ function subjectOf(
 function ownEntries(
   label: CommitBranchLabel,
   actions: BranchActions,
+  worktrees: CommitBranchWorktrees,
   t: Translate
 ): readonly MenuEntry[] {
   if (label.kind === "remote") {
@@ -86,6 +100,7 @@ function ownEntries(
   }
   const local = label.branch
   const { tracked } = local
+  const heldIn = worktrees.heldIn(local)
   return [
     pushEntry(local, actions, t),
     setUpstreamEntry(local, actions, t),
@@ -96,12 +111,13 @@ function ownEntries(
       t
     ),
     renameEntry(local, actions, t),
-    deleteLocalEntry(local, actions, t),
+    ...removeWorktreeEntries(local, heldIn, worktrees.startRemove, actions, t),
+    deleteLocalEntry(local, heldIn, actions, t),
     ...(tracked === null
       ? []
       : [
           deleteRemoteEntry(tracked, actions, t),
-          deleteBothEntry(local, tracked, actions, t),
+          deleteBothEntry(local, tracked, heldIn, actions, t),
         ]),
   ]
 }
@@ -125,6 +141,7 @@ export function commitBranchEntries(
   commit: CommitMenuCommit,
   contributed: BranchMenuActions,
   actions: BranchActions,
+  worktrees: CommitBranchWorktrees,
   t: Translate
 ): MenuGroup | null {
   const remotes = commit.remoteBranches.flatMap((remote) => {
@@ -134,7 +151,7 @@ export function commitBranchEntries(
   const labels = commitBranchLabels(localBranchesOf(commit), remotes)
   const entriesOf = (label: CommitBranchLabel): readonly MenuEntry[] => [
     ...contributed(subjectOf(label, commit)),
-    ...ownEntries(label, actions, t),
+    ...ownEntries(label, actions, worktrees, t),
   ]
   const [only] = labels
   if (only === undefined) {

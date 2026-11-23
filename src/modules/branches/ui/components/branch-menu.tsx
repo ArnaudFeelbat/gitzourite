@@ -8,6 +8,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/shared/ui/components/ui/context-menu"
+import { useStartRemoveWorktree } from "@/modules/repositories"
 import {
   useContributedBranchActions,
   type BranchMenuSubject,
@@ -16,12 +17,14 @@ import {
 import { remoteBranchLabel, remoteCounterpart } from "../../domain/branch"
 import type { BranchStart } from "../../domain/operations"
 import { useBranchActions } from "../hooks/use-branch-actions"
+import { useHeldWorktrees } from "../hooks/use-held-worktrees"
 import {
   checkoutEntry,
   deleteBothEntry,
   deleteLocalEntry,
   deleteRemoteEntry,
   pushEntry,
+  removeWorktreeEntries,
   renameEntry,
   setUpstreamEntry,
 } from "./branch-menu-entries"
@@ -67,16 +70,21 @@ function subjectOf(row: BranchRow): BranchMenuSubject {
  * A branch's row, and the menu a right click (or Shift+F10) opens on it:
  * what can be done with that branch, then what other modules add. A local
  * branch is renamed, given an upstream, and deleted, alone or with the
- * remote branch it tracks; a remote branch is deleted on its remote.
+ * remote branch it tracks; one checked out in another, linked, work tree
+ * offers to remove that work tree, alone or with the branch. A remote
+ * branch is deleted on its remote.
  */
 export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
   const { t } = useTranslation("branches")
   const actions = useBranchActions()
+  const heldWorktree = useHeldWorktrees()
+  const startRemoveWorktree = useStartRemoveWorktree()
   const contributed = useContributedBranchActions()(subjectOf(row))
   const local = row.kind === "local" ? row.branch : null
   const current = local?.isHead === true
   const name = fullNameOf(row)
   const counterpart = local === null ? null : remoteCounterpart(local)
+  const heldIn = local === null ? null : heldWorktree(local)
 
   return (
     <ContextMenu>
@@ -106,15 +114,22 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
             <ContextMenuActions
               actions={[
                 renameEntry(local, actions, t),
+                ...removeWorktreeEntries(
+                  local,
+                  heldIn,
+                  startRemoveWorktree,
+                  actions,
+                  t
+                ),
                 setUpstreamEntry(local, actions, t),
               ]}
             />
             <ContextMenuActions
               actions={[
-                deleteLocalEntry(local, actions, t),
+                deleteLocalEntry(local, heldIn, actions, t),
                 ...(counterpart === null
                   ? []
-                  : [deleteBothEntry(local, counterpart, actions, t)]),
+                  : [deleteBothEntry(local, counterpart, heldIn, actions, t)]),
               ]}
             />
           </>

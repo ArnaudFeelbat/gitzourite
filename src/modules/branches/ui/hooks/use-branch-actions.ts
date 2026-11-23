@@ -41,6 +41,11 @@ export interface BranchActions {
    * too when one is named; asks again if the local one is not merged.
    */
   readonly startDelete: (target: DeleteTarget) => void
+  /**
+   * Deletes the local branch at once, as if its first confirmation were
+   * given (another one already named it); asks only if it is not merged.
+   */
+  readonly deleteConfirmed: (target: DeleteTarget) => void
   /** Asks to confirm, then deletes the branch on its remote. */
   readonly startDeleteRemote: (branch: RemoteBranchRef) => void
   /** Opens the dialog that renames a local branch. */

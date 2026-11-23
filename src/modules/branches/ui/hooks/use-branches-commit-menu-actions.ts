@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next"
 
 import { parseCommitSha, shortSha, type CommitSha } from "@/modules/history"
+import { useStartRemoveWorktree } from "@/modules/repositories"
 import { useContributedBranchActions } from "@/shared/ui/hooks/use-branch-menu-actions"
 import type {
   CommitMenuActions,
@@ -20,6 +21,7 @@ import { parseBranchName } from "../../domain/branch-name"
 import type { ResetMode } from "../../domain/operations"
 import { commitBranchEntries } from "../components/commit-branch-entries"
 import { useBranchActions, type BranchActions } from "./use-branch-actions"
+import { useHeldWorktrees } from "./use-held-worktrees"
 
 type Translate = ReturnType<typeof useTranslation<"branches">>["t"]
 
@@ -94,6 +96,10 @@ export function useBranchesCommitMenuActions(): CommitMenuActions {
   const { t } = useTranslation("branches")
   const actions = useBranchActions()
   const contributed = useContributedBranchActions()
+  const worktrees = {
+    heldIn: useHeldWorktrees(),
+    startRemove: useStartRemoveWorktree(),
+  }
 
   return (selection) => {
     const [commit] = selection.commits
@@ -106,7 +112,13 @@ export function useBranchesCommitMenuActions(): CommitMenuActions {
       return []
     }
     const reset = resetSubmenu(selection, sha, actions, t)
-    const branches = commitBranchEntries(commit, contributed, actions, t)
+    const branches = commitBranchEntries(
+      commit,
+      contributed,
+      actions,
+      worktrees,
+      t
+    )
     return [
       ...(branches === null ? [] : [branches]),
       {

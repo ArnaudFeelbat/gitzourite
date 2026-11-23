@@ -5,8 +5,16 @@ import {
   StartCreateWorktreeContext,
   type CreateWorktreeRequest,
 } from "../hooks/use-start-create-worktree"
+import {
+  StartRemoveWorktreeContext,
+  type RemoveWorktreeRequest,
+} from "../hooks/use-start-remove-worktree"
 import { CloneDialog } from "./clone-dialog"
 import { CreateWorktreeDialog } from "./create-worktree-dialog"
+import {
+  RemoveWorktreeDialogs,
+  type RemoveWorktreeStep,
+} from "./remove-worktree-dialogs"
 
 /** The module's dialogs, which its toolbar controls, screens and menus open. */
 export function RepositoryDialogs({
@@ -20,6 +28,11 @@ export function RepositoryDialogs({
     // Kept once the dialog closes, so its text stays while it animates out.
     readonly request: CreateWorktreeRequest | null
   }>({ open: false, request: null })
+  const [removal, setRemoval] = useState<{
+    readonly step: RemoveWorktreeStep
+    // Kept once the dialogs close, so their text stays while they animate out.
+    readonly request: RemoveWorktreeRequest | null
+  }>({ step: { kind: "closed" }, request: null })
   return (
     <StartCloneContext
       value={() => {
@@ -31,15 +44,28 @@ export function RepositoryDialogs({
           setWorktree({ open: true, request })
         }}
       >
-        {children}
-        <CloneDialog open={cloneOpen} onOpenChange={setCloneOpen} />
-        <CreateWorktreeDialog
-          open={worktree.open}
-          request={worktree.request}
-          onClose={() => {
-            setWorktree((current) => ({ ...current, open: false }))
+        <StartRemoveWorktreeContext
+          value={(request) => {
+            setRemoval({ step: { kind: "confirm" }, request })
           }}
-        />
+        >
+          {children}
+          <CloneDialog open={cloneOpen} onOpenChange={setCloneOpen} />
+          <CreateWorktreeDialog
+            open={worktree.open}
+            request={worktree.request}
+            onClose={() => {
+              setWorktree((current) => ({ ...current, open: false }))
+            }}
+          />
+          <RemoveWorktreeDialogs
+            step={removal.step}
+            request={removal.request}
+            onStep={(step) => {
+              setRemoval((current) => ({ ...current, step }))
+            }}
+          />
+        </StartRemoveWorktreeContext>
       </StartCreateWorktreeContext>
     </StartCloneContext>
   )

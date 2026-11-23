@@ -39,9 +39,9 @@ import { useAutoFetch } from "../hooks/use-auto-fetch"
 import {
   BranchActionsContext,
   type CreateStart,
-  type DeleteTarget,
 } from "../hooks/use-branch-actions"
 import { branchesKeys } from "../hooks/query-keys"
+import { useBranchDeletion } from "../hooks/use-branch-deletion"
 import {
   useDialogRequest,
   type OnRepository,
@@ -74,7 +74,7 @@ export function BranchesProvider({
   const repository = useActiveRepository()
   const reload = useReloadRepository()
   const creating = useDialogRequest<OnRepository<CreateStart>>()
-  const deleting = useDialogRequest<OnRepository<DeleteTarget>>()
+  const deletion = useBranchDeletion()
   const deletingRemote = useDialogRequest<OnRepository<RemoteBranchRef>>()
   const renaming = useDialogRequest<OnRepository<BranchName>>()
   const settingUpstream = useDialogRequest<OnRepository<BranchName>>()
@@ -319,7 +319,10 @@ export function BranchesProvider({
           on(start, creating.show)
         },
         startDelete: (target) => {
-          on(target, deleting.show)
+          on(target, deletion.ask)
+        },
+        deleteConfirmed: (target) => {
+          on(target, deletion.deleteConfirmed)
         },
         startDeleteRemote: (branch) => {
           on(branch, deletingRemote.show)
@@ -364,7 +367,7 @@ export function BranchesProvider({
         {children}
       </BranchCheckoutContext>
       <CreateBranchDialog dialog={creating} />
-      <DeleteBranchDialogs dialog={deleting} />
+      <DeleteBranchDialogs deletion={deletion} />
       <DeleteRemoteBranchDialog dialog={deletingRemote} />
       <RenameBranchDialog dialog={renaming} />
       <SetUpstreamDialog dialog={settingUpstream} />
