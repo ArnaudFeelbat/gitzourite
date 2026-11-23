@@ -21,6 +21,9 @@ export const worktreeDto = z.object({
 
 export type WorktreeDto = z.infer<typeof worktreeDto>
 
+/** What a command that answers nothing serializes `()` to. */
+export const nothingDto = z.null()
+
 /** What the folder picker answers: a path, or null when cancelled. */
 export const folderChoiceDto = z.string().nullable()
 

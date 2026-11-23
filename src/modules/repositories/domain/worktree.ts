@@ -27,6 +27,15 @@ export interface WorktreeRequest {
   readonly start: WorktreeStart
 }
 
+export interface WorktreeRemoval {
+  /** The repository the work tree is linked to. */
+  readonly repository: RepositoryPath
+  /** The root of the linked work tree to remove. */
+  readonly worktree: RepositoryPath
+  /** Removes it even with modified or untracked files, which are lost. */
+  readonly force: boolean
+}
+
 /**
  * The work tree where `branch` is checked out, or null when it is
  * checked out nowhere: git checks a branch out in one work tree at most.

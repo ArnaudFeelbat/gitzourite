@@ -91,6 +91,21 @@ pub async fn add_worktree(
     .await
 }
 
+/// Removes the work tree at `worktree`, linked to the repository at `path`;
+/// a work tree with modified or untracked files only when `force`.
+#[tauri::command]
+pub async fn remove_worktree(path: String, worktree: String, force: bool) -> Result<(), GitError> {
+    off_main_thread(move || {
+        worktree::remove(
+            &Git::locate()?,
+            &PathBuf::from(path),
+            &PathBuf::from(worktree),
+            force,
+        )
+    })
+    .await
+}
+
 /// The page of the history of the repository at `path` that starts `skip`
 /// commits in.
 #[tauri::command]

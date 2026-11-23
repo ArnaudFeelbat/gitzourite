@@ -9,13 +9,18 @@ import {
 } from "@/shared/infrastructure/tauri-invoke"
 
 import type {
+  RemoveWorktreeFailure,
   WorktreeFailure,
   Worktrees,
 } from "../../application/ports/worktrees"
 import type { RepositoryPath } from "../../domain/path"
 import type { Repository } from "../../domain/repository"
-import type { Worktree, WorktreeRequest } from "../../domain/worktree"
-import { repositoryDto, worktreeDto } from "./dto"
+import type {
+  Worktree,
+  WorktreeRemoval,
+  WorktreeRequest,
+} from "../../domain/worktree"
+import { nothingDto, repositoryDto, worktreeDto } from "./dto"
 import { repositoryFromDto, worktreeFromDto } from "./mapper"
 
 /** Runs `git worktree` through the commands of src-tauri/src/commands.rs. */
@@ -62,6 +67,25 @@ export class TauriWorktrees implements Worktrees {
       })
     }
     return succeed(added)
+  }
+
+  async remove({
+    repository,
+    worktree,
+    force,
+  }: WorktreeRemoval): Promise<Result<null, RemoveWorktreeFailure>> {
+    const outcome = await invokeCommand(
+      "remove_worktree",
+      { path: repository, worktree, force },
+      nothingDto
+    )
+    if (outcome.ok) {
+      return succeed(null)
+    }
+    if (outcome.error.kind === "worktree-dirty") {
+      return fail({ kind: "dirty", details: outcome.error.details })
+    }
+    throw gatewayErrorOf(outcome.error)
   }
 }
 

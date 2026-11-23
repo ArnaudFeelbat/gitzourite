@@ -92,6 +92,11 @@ export class MockMachine {
   add(repository: KnownRepository): void {
     this.#repositories.set(repository.path, repository)
   }
+
+  /** Deletes the repository at `path`, its folder with it. */
+  remove(path: RepositoryPath): void {
+    this.#repositories.delete(path)
+  }
 }
 
 /**

@@ -50,17 +50,42 @@ function refusal(kind: string): never {
   })
 }
 
+/** What src-tauri holds behind the fake commands, for the fixture to change. */
+interface FakeRust {
+  /** The work trees whose files git would not remove without `--force`. */
+  readonly dirty: Set<string>
+}
+
 /**
- * Stands for src-tauri: `list_worktrees` and `add_worktree` as Rust takes
- * and answers them, over a repository on `main` with a branch `feat/x`.
+ * Stands for src-tauri: `list_worktrees`, `add_worktree` and
+ * `remove_worktree` as Rust takes and answers them, over a repository on
+ * `main` with a branch `feat/x`.
  */
-function fakeRust(): void {
+function fakeRust(): FakeRust {
   const worktrees: WorktreeDto[] = [{ path: REPOSITORY, branch: "main" }]
   const branches = new Set(["main", "feat/x"])
   const occupied = new Set([PROJECTS])
+  const dirty = new Set<string>()
   mockIPC((command, args) => {
     if (command === "list_worktrees") {
       return worktrees
+    }
+    if (command === "remove_worktree") {
+      const worktree = field(args, "worktree") ?? ""
+      const index = worktrees.findIndex((tree) => tree.path === worktree)
+      if (index <= 0) {
+        return tauriRejection({
+          kind: index === 0 ? "failed" : "not-found",
+          message: "git worktree remove failed",
+          details: null,
+        })
+      }
+      if (dirty.has(worktree) && commandArgument(args, "force") !== true) {
+        return refusal("worktree-dirty")
+      }
+      worktrees.splice(index, 1)
+      occupied.delete(worktree)
+      return null
     }
     if (command !== "add_worktree") {
       return tauriRejection(`command ${command} not found`)
@@ -93,6 +118,7 @@ function fakeRust(): void {
     }
     return added
   })
+  return { dirty }
 }
 
 /** Answers every command with `answer`, or rejects with it when `rejects`. */
@@ -110,7 +136,7 @@ afterEach(() => {
 })
 
 describeWorktreesContract(() => {
-  fakeRust()
+  const rust = fakeRust()
   return {
     worktrees: new TauriWorktrees(),
     repository: repositoryPath(REPOSITORY),
@@ -123,6 +149,9 @@ describeWorktreesContract(() => {
       folder(`${PROJECTS}/canopee-2`),
     ],
     occupiedDestination: folder(PROJECTS),
+    makeDirty: (worktree) => {
+      rust.dirty.add(worktree)
+    },
   }
 })
 
@@ -208,6 +237,63 @@ describe("TauriWorktrees", () => {
         start: { kind: "detached", commit: COMMIT },
       })
     ).rejects.toMatchObject({ kind: "invalid-response" })
+  })
+
+  it("sends the repository, the work tree and force to remove_worktree", async () => {
+    const calls = rustAnswers(null)
+
+    expect(
+      await new TauriWorktrees().remove({
+        repository: repositoryPath(REPOSITORY),
+        worktree: repositoryPath(`${PROJECTS}/wt`),
+        force: true,
+      })
+    ).toEqual({ ok: true, value: null })
+    expect(calls).toEqual([
+      {
+        command: "remove_worktree",
+        args: { path: REPOSITORY, worktree: `${PROJECTS}/wt`, force: true },
+      },
+    ])
+  })
+
+  it("returns a dirty work tree as dirty, with git's words", async () => {
+    rustAnswers(
+      { kind: "worktree-dirty", message: "x", details: "fatal: dirty" },
+      true
+    )
+
+    expect(
+      await new TauriWorktrees().remove({
+        repository: repositoryPath(REPOSITORY),
+        worktree: repositoryPath(`${PROJECTS}/wt`),
+        force: false,
+      })
+    ).toEqual({ ok: false, error: { kind: "dirty", details: "fatal: dirty" } })
+  })
+
+  it("throws a removal that failed otherwise, keeping git's words", async () => {
+    rustAnswers({ kind: "not-found", message: "x", details: "fatal: y" }, true)
+
+    await expect(
+      new TauriWorktrees().remove({
+        repository: repositoryPath(REPOSITORY),
+        worktree: repositoryPath(`${PROJECTS}/wt`),
+        force: false,
+      })
+    ).rejects.toMatchObject({ kind: "not-found", details: "fatal: y" })
+  })
+
+  it("throws invalid-response for a removal that answers something", async () => {
+    rustAnswers({ removed: true })
+
+    await expect(
+      new TauriWorktrees().remove({
+        repository: repositoryPath(REPOSITORY),
+        worktree: repositoryPath(`${PROJECTS}/wt`),
+        force: false,
+      })
+    ).rejects.toMatchObject({ name: "GatewayError", kind: "invalid-response" })
   })
 
   it("throws git-missing when the list cannot run git", async () => {

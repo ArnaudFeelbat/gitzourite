@@ -282,6 +282,7 @@ describe("HistoryView's labels", () => {
     const worktrees: Worktrees = {
       list: () => Promise.resolve([{ path: elsewhere, branch: main }]),
       add: () => Promise.reject(new Error("not in this test")),
+      remove: () => Promise.reject(new Error("not in this test")),
     }
     giveElementsASize()
     renderApp("/", {

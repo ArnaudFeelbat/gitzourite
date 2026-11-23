@@ -98,6 +98,10 @@ pub enum GitErrorKind {
     /// A drop of the root commit, or a move of a commit whose parent is
     /// the root or that is the root: what would be left has no base.
     RootCommit,
+    /// `git worktree remove` refused a work tree with modified or untracked
+    /// files; removing it anyway needs `--force`. Git's stderr is in the
+    /// details.
+    WorktreeDirty,
     /// Anything else; git's stderr says what.
     Failed,
 }
@@ -302,6 +306,7 @@ mod tests {
             GitErrorKind::CheckedOutElsewhere,
             GitErrorKind::NoRemote,
             GitErrorKind::ProtectedBranch,
+            GitErrorKind::WorktreeDirty,
         ];
 
         let json = serde_json::to_value(kinds).unwrap();
@@ -318,6 +323,7 @@ mod tests {
                 "checked-out-elsewhere",
                 "no-remote",
                 "protected-branch",
+                "worktree-dirty",
             ])
         );
     }

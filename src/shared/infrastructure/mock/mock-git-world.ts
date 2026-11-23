@@ -322,6 +322,20 @@ export class MockGitWorld {
   }
 
   /**
+   * Forgets the work tree at `worktree`, linked to the repository at
+   * `source`, as `git worktree remove` would: its branch stays in the
+   * source.
+   */
+  removeWorktree(source: string, worktree: string): void {
+    this.#repositories.delete(repositoryNameOf(worktree))
+    const name = repositoryNameOf(source)
+    this.#linked.set(
+      name,
+      (this.#linked.get(name) ?? []).filter((linked) => linked !== worktree)
+    )
+  }
+
+  /**
    * The path of the work tree linked to the repository at `source` that
    * checks out `branch`, or null when none does.
    */

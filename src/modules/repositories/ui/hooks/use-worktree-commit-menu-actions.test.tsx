@@ -65,11 +65,15 @@ function entries(menu: HTMLElement): readonly (string | null)[] {
     .map((item) => item.getAttribute("aria-label"))
 }
 
-/** Work trees that list `listed`, and add none: the menu only reads them. */
+/**
+ * Work trees that list `listed`, and add or remove none: the menu only
+ * reads them.
+ */
 function listing(listed: readonly Worktree[]): Worktrees {
   return {
     list: () => Promise.resolve(listed),
     add: () => Promise.reject(new Error("The menu adds no work tree")),
+    remove: () => Promise.reject(new Error("The menu removes no work tree")),
   }
 }
 

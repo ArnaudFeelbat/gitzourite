@@ -10,6 +10,7 @@ import { instantMocks, renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
 
 import type {
+  RemoveWorktreeFailure,
   WorktreeFailure,
   Worktrees,
 } from "../../application/ports/worktrees"
@@ -42,6 +43,10 @@ class GatedWorktrees implements Worktrees {
     this.requests.push(request)
     await this.#gate
     return { ok: false, error: { kind: "destination-exists", details: null } }
+  }
+
+  remove(): Promise<Result<null, RemoveWorktreeFailure>> {
+    return Promise.reject(new Error("The dialog removes no work tree"))
   }
 }
 

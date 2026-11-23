@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import type { BranchName } from "@/shared/domain"
 
-import type { FolderPath, RepositoryPath } from "../../domain/path"
+import {
+  parseRepositoryPath,
+  type FolderPath,
+  type RepositoryPath,
+} from "../../domain/path"
 import type { Worktrees } from "./worktrees"
 
 export interface WorktreesFixture {
@@ -21,6 +25,20 @@ export interface WorktreesFixture {
   readonly freeDestinations: readonly [FolderPath, FolderPath]
   /** A destination that already holds files. */
   readonly occupiedDestination: FolderPath
+  /**
+   * Leaves an untracked file in the linked work tree at `worktree`, as an
+   * editor would.
+   */
+  readonly makeDirty: (worktree: RepositoryPath) => void
+}
+
+/** The root of a work tree added at `destination`. */
+function rootOf(destination: FolderPath): RepositoryPath {
+  const root = parseRepositoryPath(destination)
+  if (root === null) {
+    throw new Error("A destination folder is always absolute")
+  }
+  return root
 }
 
 /** What every Worktrees must do, whatever runs git behind it. */
@@ -150,6 +168,69 @@ export function describeWorktreesContract(
           start: { kind: "detached", commit },
         })
       ).toMatchObject({ ok: false, error: { kind: "destination-exists" } })
+      expect(await worktrees.list(repository)).toHaveLength(1)
+    })
+    it("removes a linked work tree, which is no longer listed", async () => {
+      const { worktrees, repository, checkedOut, free, freeDestinations } =
+        createFixture()
+      const worktree = rootOf(freeDestinations[0])
+      await worktrees.add({
+        repository,
+        destination: freeDestinations[0],
+        start: { kind: "branch", branch: free },
+      })
+
+      expect(
+        await worktrees.remove({ repository, worktree, force: false })
+      ).toEqual({ ok: true, value: null })
+      expect(await worktrees.list(repository)).toEqual([
+        { path: repository, branch: checkedOut },
+      ])
+    })
+
+    it("refuses a dirty linked work tree, and keeps it", async () => {
+      const { worktrees, repository, commit, freeDestinations, makeDirty } =
+        createFixture()
+      const worktree = rootOf(freeDestinations[0])
+      await worktrees.add({
+        repository,
+        destination: freeDestinations[0],
+        start: { kind: "detached", commit },
+      })
+      makeDirty(worktree)
+
+      expect(
+        await worktrees.remove({ repository, worktree, force: false })
+      ).toMatchObject({ ok: false, error: { kind: "dirty" } })
+      expect(await worktrees.list(repository)).toContainEqual({
+        path: worktree,
+        branch: null,
+      })
+    })
+
+    it("removes a dirty linked work tree when forced", async () => {
+      const { worktrees, repository, commit, freeDestinations, makeDirty } =
+        createFixture()
+      const worktree = rootOf(freeDestinations[0])
+      await worktrees.add({
+        repository,
+        destination: freeDestinations[0],
+        start: { kind: "detached", commit },
+      })
+      makeDirty(worktree)
+
+      expect(
+        await worktrees.remove({ repository, worktree, force: true })
+      ).toEqual({ ok: true, value: null })
+      expect(await worktrees.list(repository)).toHaveLength(1)
+    })
+
+    it("rejects removing the main work tree", async () => {
+      const { worktrees, repository } = createFixture()
+
+      await expect(
+        worktrees.remove({ repository, worktree: repository, force: true })
+      ).rejects.toMatchObject({ name: "GatewayError" })
       expect(await worktrees.list(repository)).toHaveLength(1)
     })
   })

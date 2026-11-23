@@ -1,3 +1,4 @@
+import { GatewayError } from "@/shared/application"
 import {
   assertNever,
   fail,
@@ -11,6 +12,7 @@ import type { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
 import type { MockHead } from "@/shared/infrastructure/mock/mock-git-types"
 
 import type {
+  RemoveWorktreeFailure,
   WorktreeFailure,
   Worktrees,
 } from "../../application/ports/worktrees"
@@ -23,6 +25,7 @@ import type { Repository } from "../../domain/repository"
 import {
   worktreeHolding,
   type Worktree,
+  type WorktreeRemoval,
   type WorktreeRequest,
   type WorktreeStart,
 } from "../../domain/worktree"
@@ -31,12 +34,14 @@ import type { MockMachine } from "./mock-machine"
 interface MockWorktreeLatency {
   readonly list: number
   readonly add: number
+  readonly remove: number
 }
 
-/** Long enough for the running state of an add to be seen. */
+/** Long enough for the running state of an add or a removal to be seen. */
 const MOCK_WORKTREE_LATENCY: MockWorktreeLatency = {
   list: 100,
   add: 800,
+  remove: 500,
 }
 
 /**
@@ -98,6 +103,53 @@ export class MockWorktrees implements Worktrees {
     ])
     // A mock HEAD is described as the domain describes one.
     return succeed({ path, name, head: head.value })
+  }
+
+  async remove({
+    repository,
+    worktree,
+    force,
+  }: WorktreeRemoval): Promise<Result<null, RemoveWorktreeFailure>> {
+    await this.#clock.sleep(this.#latency.remove)
+    if (worktree === repository) {
+      throw new GatewayError("failed", {
+        cause: new Error(`${worktree} is the main work tree`),
+        details: `fatal: '${worktree}' is a main working tree`,
+      })
+    }
+    const linked = this.#linked.get(repository) ?? []
+    if (!linked.some(({ path }) => path === worktree)) {
+      throw new GatewayError("not-found", {
+        cause: new Error(`${worktree} is no work tree of ${repository}`),
+        details: `fatal: '${worktree}' is not a working tree`,
+      })
+    }
+    if (!force && this.#isDirty(worktree)) {
+      return fail({
+        kind: "dirty",
+        details: `fatal: '${worktree}' contains modified or untracked files, use --force to delete it`,
+      })
+    }
+    this.#linked.set(
+      repository,
+      linked.filter(({ path }) => path !== worktree)
+    )
+    this.#machine.remove(worktree)
+    this.#world.removeWorktree(repository, worktree)
+    return succeed(null)
+  }
+
+  /**
+   * Whether git would refuse to remove the work tree without `--force`:
+   * anything staged, changed, untracked or unmerged in its working copy.
+   */
+  #isDirty(worktree: RepositoryPath): boolean {
+    const { workTree } = this.#world.repository(worktree)
+    return (
+      workTree.staged.length > 0 ||
+      workTree.unstaged.length > 0 ||
+      workTree.conflicted.length > 0
+    )
   }
 
   #worktreesOf(repository: RepositoryPath): readonly Worktree[] {

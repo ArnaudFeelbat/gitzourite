@@ -20,6 +20,11 @@ const CHECKED_OUT: &[&str] = &[
 ];
 const BRANCH_EXISTS: &str = "a branch named";
 const PATH_EXISTS: &str = "already exists";
+// Matched against `git worktree remove`'s stderr under `LC_ALL=C`: `'x'
+// contains modified or untracked files, use --force to delete it` and `'x'
+// is not a working tree`.
+const DIRTY: &str = "contains modified or untracked files";
+const NOT_A_WORKTREE: &str = "is not a working tree";
 
 /// A work tree of the repository: the main one or a linked one, as `git
 /// worktree list` describes it.
@@ -98,6 +103,46 @@ pub fn add(
         .with_details(output.stderr));
     }
     repository::inspect(git, destination)
+}
+
+/// Removes the work tree at `worktree`, linked to the repository at `dir`,
+/// with `git worktree remove [--force] -- <worktree>`: its folder goes, its
+/// branch stays. Without `force`, git refuses a work tree with modified or
+/// untracked files (`WorktreeDirty`). The main work tree, a path that is
+/// not a work tree of the repository (`NotFound`) and a locked work tree
+/// are refused even forced.
+pub fn remove(git: &Git, dir: &Path, worktree: &Path, force: bool) -> Result<(), GitError> {
+    let output = git.output(dir, remove_arguments(worktree, force), Reach::Local)?;
+    if !output.success {
+        return Err(GitError::new(
+            remove_failure_kind(&output.stderr),
+            format!("git worktree remove {} failed", worktree.display()),
+        )
+        .with_details(output.stderr));
+    }
+    Ok(())
+}
+
+/// The path comes after `--`, so a folder named like an option stays a
+/// path.
+fn remove_arguments(worktree: &Path, force: bool) -> Vec<&OsStr> {
+    let mut arguments = vec![OsStr::new("worktree"), OsStr::new("remove")];
+    if force {
+        arguments.push(OsStr::new("--force"));
+    }
+    arguments.extend([OsStr::new("--"), worktree.as_os_str()]);
+    arguments
+}
+
+/// The kind of a refused `git worktree remove`, from its stderr.
+fn remove_failure_kind(stderr: &str) -> GitErrorKind {
+    if stderr.contains(DIRTY) {
+        GitErrorKind::WorktreeDirty
+    } else if stderr.contains(NOT_A_WORKTREE) {
+        GitErrorKind::NotFound
+    } else {
+        classify_stderr(stderr)
+    }
 }
 
 /// What `git worktree add` is given, once checked.
@@ -312,6 +357,48 @@ mod tests {
         assert_eq!(
             Target::Detached(SHA.to_owned()).arguments(&destination),
             ["worktree", "add", "--detach", "--", "/a/-wt", SHA]
+                .map(OsStr::new)
+                .to_vec()
+        );
+    }
+
+    #[test]
+    fn reads_the_refusals_of_worktree_remove() {
+        assert_eq!(
+            remove_failure_kind(
+                "fatal: '/a/wt' contains modified or untracked files, use --force to delete it\n"
+            ),
+            GitErrorKind::WorktreeDirty
+        );
+        assert_eq!(
+            remove_failure_kind("fatal: '/a/nope' is not a working tree\n"),
+            GitErrorKind::NotFound
+        );
+        assert_eq!(
+            remove_failure_kind("fatal: '/a/repo' is a main working tree\n"),
+            GitErrorKind::Failed
+        );
+        assert_eq!(
+            remove_failure_kind(
+                "fatal: cannot remove a locked working tree;\nuse 'remove -f -f' to override or unlock first\n"
+            ),
+            GitErrorKind::Failed
+        );
+    }
+
+    #[test]
+    fn puts_the_removed_path_after_the_end_of_options() {
+        let worktree = PathBuf::from("/a/-wt");
+
+        assert_eq!(
+            remove_arguments(&worktree, false),
+            ["worktree", "remove", "--", "/a/-wt"]
+                .map(OsStr::new)
+                .to_vec()
+        );
+        assert_eq!(
+            remove_arguments(&worktree, true),
+            ["worktree", "remove", "--force", "--", "/a/-wt"]
                 .map(OsStr::new)
                 .to_vec()
         );
@@ -580,6 +667,100 @@ mod tests {
         .unwrap_err();
 
         assert_eq!(error.kind, GitErrorKind::NotFound);
+    }
+
+    /// A work tree on `feat/x`, linked to the repository of `setup`.
+    fn linked(repo: &Path, dir: &Path) -> PathBuf {
+        let destination = dir.join("feat-x");
+        add(
+            &git(),
+            repo,
+            &destination,
+            &WorktreeStart::Branch {
+                branch: "feat/x".to_owned(),
+            },
+        )
+        .unwrap();
+        destination
+    }
+
+    #[test]
+    fn removes_a_clean_linked_work_tree_and_keeps_its_branch() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let worktree = linked(&repo, dir.path());
+
+        remove(&git(), &repo, &worktree, false).unwrap();
+
+        assert!(!worktree.exists());
+        assert_eq!(
+            list(&git(), &repo).unwrap(),
+            vec![Worktree {
+                path: real(&repo),
+                branch: Some("main".to_owned()),
+            }]
+        );
+        assert!(branches::local_branch_exists(&git(), &repo, "feat/x").unwrap());
+    }
+
+    #[test]
+    fn refuses_a_dirty_linked_work_tree_and_leaves_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let worktree = linked(&repo, dir.path());
+        fs::write(worktree.join("notes.txt"), "keep me").unwrap();
+
+        let error = remove(&git(), &repo, &worktree, false).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::WorktreeDirty);
+        assert!(
+            error
+                .details
+                .is_some_and(|details| details.contains("--force"))
+        );
+        assert_eq!(
+            fs::read_to_string(worktree.join("notes.txt")).unwrap(),
+            "keep me"
+        );
+        assert_eq!(list(&git(), &repo).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn removes_a_dirty_linked_work_tree_when_forced() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let worktree = linked(&repo, dir.path());
+        fs::write(worktree.join("notes.txt"), "drop me").unwrap();
+
+        remove(&git(), &repo, &worktree, true).unwrap();
+
+        assert!(!worktree.exists());
+        assert_eq!(list(&git(), &repo).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn refuses_the_main_work_tree_even_forced() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+
+        let error = remove(&git(), &repo, &repo, true).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::Failed);
+        assert!(error.details.is_some());
+        assert!(repo.join(".git").exists());
+    }
+
+    #[test]
+    fn refuses_a_folder_that_is_not_a_work_tree_of_the_repository() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let elsewhere = dir.path().join("elsewhere");
+        fs::create_dir(&elsewhere).unwrap();
+
+        let error = remove(&git(), &repo, &elsewhere, false).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::NotFound);
+        assert!(elsewhere.exists());
     }
 
     #[test]

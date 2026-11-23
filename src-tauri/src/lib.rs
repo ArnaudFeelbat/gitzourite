@@ -32,6 +32,7 @@ pub fn run() -> tauri::Result<()> {
             commands::clone_repository,
             commands::list_worktrees,
             commands::add_worktree,
+            commands::remove_worktree,
             commands::history_page,
             commands::history_refs,
             commands::commit_detail,

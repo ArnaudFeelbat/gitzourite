@@ -40,6 +40,7 @@ const COMMAND_FAILURE_KINDS = [
   "merge-in-range",
   "dirty-working-tree",
   "root-commit",
+  "worktree-dirty",
   "invalid-token",
   "keychain-failed",
   "refused-url",
@@ -155,6 +156,7 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
     case "merge-in-range":
     case "dirty-working-tree":
     case "root-commit":
+    case "worktree-dirty":
       return "conflict"
     // refused-url: a link that is not https, which Rust will not open.
     case "hook-failed":
