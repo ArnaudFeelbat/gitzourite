@@ -354,6 +354,18 @@ export function BranchesProvider({
           }
         },
         fetching,
+        copyName: (name) => {
+          // The clipboard is the webview's, reached from the click itself:
+          // WebKit allows a write only during a gesture.
+          navigator.clipboard.writeText(name).then(
+            () => {
+              toast.success(t("copyName.done", { name }))
+            },
+            () => {
+              toastFailure(t("copyName.failed", { name }), null)
+            }
+          )
+        },
       }}
     >
       <BranchCheckoutContext

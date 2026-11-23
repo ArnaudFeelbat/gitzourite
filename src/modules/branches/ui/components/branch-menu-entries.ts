@@ -1,6 +1,7 @@
 import {
   ArrowUpFromLineIcon,
   CloudOffIcon,
+  CopyIcon,
   FolderMinusIcon,
   FolderXIcon,
   GitBranchIcon,
@@ -59,6 +60,24 @@ export function checkoutEntry(
         : null,
     run: () => {
       actions.checkout(target)
+    },
+  }
+}
+
+/** "Copy branch name": its full name, `main` or `origin/main`. */
+export function copyNameEntry(
+  name: string,
+  actions: BranchActions,
+  t: Translate
+): MenuAction {
+  return {
+    kind: "action",
+    id: `branches:copy-name:${name}`,
+    label: t("menu.copyName"),
+    icon: CopyIcon,
+    disabledReason: null,
+    run: () => {
+      actions.copyName(name)
     },
   }
 }

@@ -62,6 +62,8 @@ export interface BranchActions {
   readonly push: (branch: BranchName) => void
   readonly pushing: boolean
   readonly fetch: () => void
+  /** Puts a branch's full name (`main`, `origin/main`) on the clipboard. */
+  readonly copyName: (name: string) => void
   readonly fetching: boolean
 }
 

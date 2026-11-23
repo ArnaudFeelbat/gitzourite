@@ -20,6 +20,7 @@ import { useBranchActions } from "../hooks/use-branch-actions"
 import { useHeldWorktrees } from "../hooks/use-held-worktrees"
 import {
   checkoutEntry,
+  copyNameEntry,
   deleteBothEntry,
   deleteLocalEntry,
   deleteRemoteEntry,
@@ -139,6 +140,7 @@ export function BranchMenu({ row, ...trigger }: BranchMenuProps) {
             actions={[deleteRemoteEntry(row.branch, actions, t)]}
           />
         )}
+        <ContextMenuActions actions={[copyNameEntry(name, actions, t)]} />
         <ContextMenuActions actions={contributed} />
       </ContextMenuContent>
     </ContextMenu>

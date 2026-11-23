@@ -21,6 +21,7 @@ import type { BranchActions } from "../hooks/use-branch-actions"
 import type { HeldWorktree } from "../hooks/use-held-worktrees"
 import {
   checkoutEntry,
+  copyNameEntry,
   deleteBothEntry,
   deleteLocalEntry,
   deleteRemoteEntry,
@@ -96,6 +97,7 @@ function ownEntries(
     return [
       checkoutEntry({ kind: "remote", ...remote }, false, actions, t),
       deleteRemoteEntry(remote, actions, t),
+      copyNameEntry(remoteBranchLabel(remote), actions, t),
     ]
   }
   const local = label.branch
@@ -119,6 +121,7 @@ function ownEntries(
           deleteRemoteEntry(tracked, actions, t),
           deleteBothEntry(local, tracked, heldIn, actions, t),
         ]),
+    copyNameEntry(local.name, actions, t),
   ]
 }
 

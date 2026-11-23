@@ -104,9 +104,10 @@ describe("The entries of a commit's branches in its menu", () => {
       "Supprimer…",
       "Supprimer origin/feat/x…",
       "Supprimer feat/x et origin/feat/x…",
+      "Copier le nom",
     ])
     // The commit's own entries follow, after a separator.
-    expect(itemsOf(menu).slice(9, 12)).toEqual([
+    expect(itemsOf(menu).slice(10, 13)).toEqual([
       "Créer un worktree depuis",
       "Créer une branche ici…",
       "Checkout ce commit",
@@ -149,6 +150,7 @@ describe("The entries of a commit's branches in its menu", () => {
       "Checkout",
       "Renommer…",
       "Supprimer…",
+      "Copier le nom",
     ])
     await userEvent.click(
       within(submenu).getByRole("menuitem", { name: "Renommer…" })
@@ -172,6 +174,7 @@ describe("The entries of a commit's branches in its menu", () => {
       "Puller origin/hotfix dans develop…",
       "Checkout",
       "Supprimer origin/hotfix…",
+      "Copier le nom",
     ])
     await userEvent.click(
       within(group).getByRole("menuitem", { name: "Checkout" })

@@ -24,6 +24,7 @@
     "checkoutCurrent": "Déjà la branche courante.",
     "checkingOut": "Checkout en cours.",
     "create": "Créer une branche ici…",
+    "copyName": "Copier le nom",
     "push": "Push",
     "pushing": "Push en cours.",
     "delete": "Supprimer…",
@@ -168,6 +169,10 @@
     "confirm": "Forcer le push",
     "done": "{{branch}} poussée en force vers {{destination}}.",
     "stale": "La branche distante a bougé : faites un fetch, puis réessayez."
+  },
+  "copyName": {
+    "done": "{{name}} copié dans le presse-papiers.",
+    "failed": "Impossible de copier {{name}} dans le presse-papiers."
   },
   "fetch": {
     "done": "Fetch terminé."

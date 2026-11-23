@@ -24,6 +24,7 @@
     "checkoutCurrent": "Already the current branch.",
     "checkingOut": "Checkout running.",
     "create": "Create branch here…",
+    "copyName": "Copy branch name",
     "push": "Push",
     "pushing": "Push running.",
     "delete": "Delete…",
@@ -168,6 +169,10 @@
     "confirm": "Force push",
     "done": "{{branch}} force-pushed to {{destination}}.",
     "stale": "The remote branch moved: fetch, then try again."
+  },
+  "copyName": {
+    "done": "{{name}} copied to the clipboard.",
+    "failed": "Could not copy {{name}} to the clipboard."
   },
   "fetch": {
     "done": "Fetch done."
