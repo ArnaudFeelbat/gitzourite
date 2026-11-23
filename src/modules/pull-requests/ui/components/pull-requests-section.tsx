@@ -82,7 +82,7 @@ function SectionTrigger({ expanded, repository }: SectionTriggerProps) {
   const { t, i18n } = useTranslation("pullRequests")
   const { listing } = usePullRequestListing(repository?.path ?? null)
   return (
-    <CollapsibleTrigger className="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-md pr-2 pl-3 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50">
+    <CollapsibleTrigger className="flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md pr-2 pl-3 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50">
       <ChevronRightIcon
         aria-hidden
         className={cn(

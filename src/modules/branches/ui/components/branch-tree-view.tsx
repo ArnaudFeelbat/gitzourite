@@ -185,7 +185,7 @@ export function BranchTreeView({
           },
           style: { paddingLeft: row.level * INDENT_PIXELS },
           className: cn(
-            "flex h-7 min-w-0 cursor-default items-center gap-1.5 rounded-md pr-2 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+            "flex h-7 min-w-0 items-center gap-1.5 rounded-md pr-2 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
             index === focusedIndex && "bg-sidebar-accent/60"
           ),
         } as const

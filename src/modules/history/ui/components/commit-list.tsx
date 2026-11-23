@@ -577,7 +577,7 @@ export function CommitList({
                       scroller.current?.focus()
                     }}
                     className={cn(
-                      "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 text-sm hover:bg-muted/60",
+                      "absolute inset-x-0 top-0 flex items-center gap-3 pr-3 text-sm hover:bg-muted/60",
                       isPinnedSelected && "bg-primary/10 hover:bg-primary/15"
                     )}
                   >
@@ -641,7 +641,7 @@ export function CommitList({
                     scroller.current?.focus()
                   }}
                   className={cn(
-                    "absolute inset-x-0 top-0 flex cursor-default items-center gap-3 pr-3 text-sm hover:bg-muted/60",
+                    "absolute inset-x-0 top-0 flex items-center gap-3 pr-3 text-sm hover:bg-muted/60",
                     commitSelected && "bg-primary/10 hover:bg-primary/15"
                   )}
                 >
