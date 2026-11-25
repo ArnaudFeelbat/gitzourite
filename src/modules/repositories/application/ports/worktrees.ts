@@ -36,8 +36,8 @@ export interface RemoveWorktreeFailure {
 
 /**
  * The work trees of a repository: which branch each one holds, new ones
- * linked to it, and their removal. Fails by rejecting with a GatewayError for anything
- * else.
+ * linked to it, and their removal. Fails by rejecting with a GatewayError
+ * for anything else.
  */
 export interface Worktrees {
   /** Every work tree of the repository, its main one first. */
@@ -45,9 +45,12 @@ export interface Worktrees {
   /** Adds a work tree, and answers it as a repository to open. */
   add(request: WorktreeRequest): Promise<Result<Repository, WorktreeFailure>>
   /**
-   * Removes a linked work tree: its folder goes, its branch stays. The
-   * main work tree, or a path that is no work tree of the repository,
-   * rejects.
+   * Removes a linked work tree: its folder goes, its branch stays. Without
+   * `force`, one with modified or untracked files is refused as `dirty`.
+   * With `force`, it goes whatever it holds or whatever locks it, and
+   * even when its folder is already gone. The main work tree rejects, and
+   * a path that is no linked work tree of the repository rejects as
+   * `not-found`, forced or not: nothing else is ever deleted.
    */
   remove(request: WorktreeRemoval): Promise<Result<null, RemoveWorktreeFailure>>
 }

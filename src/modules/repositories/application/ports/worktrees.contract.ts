@@ -170,6 +170,7 @@ export function describeWorktreesContract(
       ).toMatchObject({ ok: false, error: { kind: "destination-exists" } })
       expect(await worktrees.list(repository)).toHaveLength(1)
     })
+
     it("removes a linked work tree, which is no longer listed", async () => {
       const { worktrees, repository, checkedOut, free, freeDestinations } =
         createFixture()
@@ -225,11 +226,27 @@ export function describeWorktreesContract(
       expect(await worktrees.list(repository)).toHaveLength(1)
     })
 
+    it("rejects removing a folder that is no work tree of the repository, even forced", async () => {
+      const { worktrees, repository, occupiedDestination } = createFixture()
+
+      await expect(
+        worktrees.remove({
+          repository,
+          worktree: rootOf(occupiedDestination),
+          force: true,
+        })
+      ).rejects.toMatchObject({ name: "GatewayError", kind: "not-found" })
+      expect(await worktrees.list(repository)).toHaveLength(1)
+    })
+
     it("rejects removing the main work tree", async () => {
       const { worktrees, repository } = createFixture()
 
       await expect(
         worktrees.remove({ repository, worktree: repository, force: true })
+      ).rejects.toMatchObject({ name: "GatewayError" })
+      await expect(
+        worktrees.remove({ repository, worktree: repository, force: false })
       ).rejects.toMatchObject({ name: "GatewayError" })
       expect(await worktrees.list(repository)).toHaveLength(1)
     })
