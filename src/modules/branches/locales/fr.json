@@ -2,10 +2,13 @@
   "section": {
     "label": "Branches",
     "local": "Locales",
+    "worktrees": "Worktrees",
     "remote": "Distantes",
     "filter": "Filtrer les branches",
     "reading": "Lecture des branches…",
     "failed": "Les branches n’ont pas pu être lues.",
+    "worktreesReading": "Lecture des worktrees…",
+    "worktreesFailed": "Les worktrees n’ont pas pu être lus.",
     "retry": "Réessayer",
     "none": "Aucune branche.",
     "noMatch": "Aucune branche ne correspond."
@@ -37,6 +40,17 @@
     "removeWorktree": "Supprimer ce worktree…",
     "removeWorktreeAndBranch": "Supprimer le worktree et la branche…",
     "checkedOutIn": "Checkoutée dans le worktree {{path}}."
+  },
+  "worktree": {
+    "detached": "détaché",
+    "main": "principal",
+    "current": "worktree courant"
+  },
+  "worktreeMenu": {
+    "label": "Actions sur le worktree {{name}}",
+    "open": "Ouvrir",
+    "remove": "Supprimer…",
+    "forceRemove": "Forcer la suppression…"
   },
   "commitMenu": {
     "checkout": "Checkout ce commit",

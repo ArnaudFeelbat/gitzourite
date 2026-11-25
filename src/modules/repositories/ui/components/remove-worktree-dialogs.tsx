@@ -25,13 +25,15 @@ import { toastGatewayError, useCloseRepository } from "../hooks/use-workspace"
 import { GitDetails } from "./git-details"
 
 /**
- * Which confirmation shows: the first one, or the one after git refused a
- * work tree with changes, whose words come as `details`.
+ * Which confirmation shows: the first one, the one after git refused a
+ * work tree with changes, whose words come as `details`, or the one of a
+ * removal forced from the start.
  */
 export type RemoveWorktreeStep =
   | { readonly kind: "closed" }
   | { readonly kind: "confirm" }
   | { readonly kind: "dirty"; readonly details: string | null }
+  | { readonly kind: "force" }
 
 interface RemoveWorktreeDialogsProps {
   readonly step: RemoveWorktreeStep
@@ -44,8 +46,9 @@ interface RemoveWorktreeDialogsProps {
  * Removing a linked work tree: a confirmation naming its folder (and the
  * branch to delete after, when asked), then, when git refuses a work tree
  * with changes, a second one saying they will be lost. Only that second
- * one forces. Once it is gone, its tab closes if open, and what was asked
- * to follow runs.
+ * one forces, or the confirmation of a removal asked forced, which says
+ * the same from the start. Once it is gone, its tab closes if open, and
+ * what was asked to follow runs.
  */
 export function RemoveWorktreeDialogs({
   step,
@@ -85,7 +88,7 @@ export function RemoveWorktreeDialogs({
       removed.afterRemoval?.()
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: repositoriesKeys.worktrees(removed.repository),
+          queryKey: repositoriesKeys.allWorktrees(),
         }),
         reload(),
       ])
@@ -108,8 +111,14 @@ export function RemoveWorktreeDialogs({
   }
   const running = remove.isPending && <Spinner aria-hidden />
   const path = request?.worktree ?? ""
-  const branch = request?.branch ?? ""
+  const branch = request?.branch ?? null
   const withBranch = request?.afterRemoval != null
+  const description =
+    branch === null
+      ? t("removeWorktree.descriptionDetached")
+      : withBranch
+        ? t("removeWorktree.descriptionWithBranch", { branch })
+        : t("removeWorktree.description", { branch })
 
   return (
     <>
@@ -117,15 +126,11 @@ export function RemoveWorktreeDialogs({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="break-all">
-              {withBranch
+              {withBranch && branch !== null
                 ? t("removeWorktree.titleWithBranch", { path, branch })
                 : t("removeWorktree.title", { path })}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              {withBranch
-                ? t("removeWorktree.descriptionWithBranch", { branch })
-                : t("removeWorktree.description", { branch })}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={remove.isPending}>
@@ -170,6 +175,33 @@ export function RemoveWorktreeDialogs({
             >
               {running}
               {t("removeWorktree.force")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={step.kind === "force"} onOpenChange={keepOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="break-all">
+              {t("removeWorktree.forceTitle", { path })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("removeWorktree.forceDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>
+              {t("removeWorktree.keep")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={remove.isPending}
+              onClick={() => {
+                confirm(true)
+              }}
+            >
+              {running}
+              {t("removeWorktree.forceConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

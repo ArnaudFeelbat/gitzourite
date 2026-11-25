@@ -46,7 +46,10 @@ export function RepositoryDialogs({
       >
         <StartRemoveWorktreeContext
           value={(request) => {
-            setRemoval({ step: { kind: "confirm" }, request })
+            setRemoval({
+              step: { kind: request.force ? "force" : "confirm" },
+              request,
+            })
           }}
         >
           {children}

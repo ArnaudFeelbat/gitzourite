@@ -3,7 +3,11 @@ import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useSelectCommit } from "@/modules/history"
-import { useActiveRepository } from "@/modules/repositories"
+import {
+  useActiveRepository,
+  useOpenWorktree,
+  useWorktrees,
+} from "@/modules/repositories"
 import { Button } from "@/shared/ui/components/ui/button"
 import {
   InputGroup,
@@ -14,21 +18,40 @@ import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 
 import { useBranchActions } from "../hooks/use-branch-actions"
 import { useBranchList } from "../hooks/use-branches"
-import type { BranchRow } from "./branch-tree-rows"
+import {
+  worktreeEntries,
+  type BranchRow,
+  type WorktreesState,
+} from "./branch-tree-rows"
 import { BranchTreeView } from "./branch-tree-view"
 import { checkoutTargetOf } from "./checkout-target"
 
 const SKELETON_ROWS = 6
 
-/** The sidebar's branches: local, then remote by remote, filterable. */
+/**
+ * The sidebar's branches: local, then the work trees, then remote by
+ * remote, filterable.
+ */
 export function BranchesSection() {
   const { t } = useTranslation("branches")
   const repository = useActiveRepository()
   const branches = useBranchList(repository?.path ?? null)
+  const worktrees = useWorktrees(repository?.path ?? null)
+  const openWorktree = useOpenWorktree()
   const actions = useBranchActions()
   const selectCommit = useSelectCommit()
   const [filter, setFilter] = useState("")
   const headingId = useId()
+
+  const worktreesState: WorktreesState =
+    worktrees.isPending || repository === null
+      ? { kind: "reading" }
+      : worktrees.isError
+        ? { kind: "failed" }
+        : {
+            kind: "read",
+            worktrees: worktreeEntries(worktrees.data, repository.path),
+          }
 
   const showTip = (row: BranchRow) => {
     if (repository !== null) {
@@ -94,6 +117,7 @@ export function BranchesSection() {
       ) : (
         <BranchTreeView
           list={branches.data}
+          worktrees={worktreesState}
           filter={filter}
           onShowTip={showTip}
           onCheckout={(row) => {
@@ -101,6 +125,10 @@ export function BranchesSection() {
             if (!(row.kind === "local" && row.branch.isHead)) {
               actions.checkout(checkoutTargetOf(row))
             }
+          }}
+          onOpenWorktree={openWorktree}
+          onRetryWorktrees={() => {
+            void worktrees.refetch()
           }}
         />
       )}

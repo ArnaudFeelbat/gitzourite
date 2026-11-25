@@ -12,9 +12,14 @@ export {
   useStartRemoveWorktree,
   type RemoveWorktreeRequest,
 } from "./ui/hooks/use-start-remove-worktree"
+export { useOpenWorktree } from "./ui/hooks/use-open-worktree"
 export { useWorktrees } from "./ui/hooks/use-worktrees"
 export { WorkspacePage } from "./ui/pages/workspace-page"
-export { parseRepositoryPath, type RepositoryPath } from "./domain/path"
+export {
+  folderNameOf,
+  parseRepositoryPath,
+  type RepositoryPath,
+} from "./domain/path"
 export type { Worktree } from "./domain/worktree"
 export {
   shortSha,

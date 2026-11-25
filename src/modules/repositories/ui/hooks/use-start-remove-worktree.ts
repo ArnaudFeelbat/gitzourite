@@ -5,16 +5,19 @@ import type { BranchName } from "@/shared/domain"
 import type { RepositoryPath } from "../../domain/path"
 
 /**
- * A linked work tree asked to be removed, from a branch's menu: the
- * repository shown, the work tree's root, and the branch it checks out.
- * `afterRemoval`, when set, is what follows once the work tree is gone
- * (deleting that branch); the confirmation then names it too.
+ * A linked work tree asked to be removed, from a branch's menu or the
+ * sidebar's work trees: the repository shown, the work tree's root, and the
+ * branch it checks out, null when HEAD is detached there. `afterRemoval`,
+ * when set, is what follows once the work tree is gone (deleting that
+ * branch); the confirmation then names it too. `force` goes straight to
+ * the forced removal's confirmation, which says what is lost.
  */
 export interface RemoveWorktreeRequest {
   readonly repository: RepositoryPath
   readonly worktree: RepositoryPath
-  readonly branch: BranchName
+  readonly branch: BranchName | null
   readonly afterRemoval: (() => void) | null
+  readonly force: boolean
 }
 
 /**

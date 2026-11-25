@@ -124,6 +124,7 @@
     "title": "Remove the worktree {{path}}?",
     "titleWithBranch": "Remove the worktree {{path}} and the branch {{branch}}?",
     "description": "Its folder is deleted from disk. The branch {{branch}} is kept.",
+    "descriptionDetached": "Its folder is deleted from disk.",
     "descriptionWithBranch": "Its folder is deleted from disk, then the branch {{branch}}.",
     "cancel": "Cancel",
     "confirm": "Remove",
@@ -131,6 +132,9 @@
     "dirtyDescription": "Its uncommitted changes and untracked files will be lost.",
     "keep": "Keep the worktree",
     "force": "Remove anyway",
+    "forceTitle": "Force the removal of the worktree {{path}}?",
+    "forceDescription": "Its folder is deleted from disk even if it is locked: its uncommitted changes and untracked files are lost. Its branch is kept.",
+    "forceConfirm": "Force removal",
     "done": "Worktree {{path}} removed."
   }
 }

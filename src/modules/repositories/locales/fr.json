@@ -124,6 +124,7 @@
     "title": "Supprimer le worktree {{path}} ?",
     "titleWithBranch": "Supprimer le worktree {{path}} et la branche {{branch}} ?",
     "description": "Son dossier est supprimé du disque. La branche {{branch}} est conservée.",
+    "descriptionDetached": "Son dossier est supprimé du disque.",
     "descriptionWithBranch": "Son dossier est supprimé du disque, puis la branche {{branch}}.",
     "cancel": "Annuler",
     "confirm": "Supprimer",
@@ -131,6 +132,9 @@
     "dirtyDescription": "Ses modifications non commitées et ses fichiers non suivis seront perdus.",
     "keep": "Garder le worktree",
     "force": "Supprimer quand même",
+    "forceTitle": "Forcer la suppression du worktree {{path}} ?",
+    "forceDescription": "Son dossier est supprimé du disque même s'il est verrouillé : ses modifications non commitées et ses fichiers non suivis sont perdus. Sa branche est conservée.",
+    "forceConfirm": "Forcer la suppression",
     "done": "Worktree {{path}} supprimé."
   }
 }

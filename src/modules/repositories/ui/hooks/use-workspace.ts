@@ -11,7 +11,7 @@ import { toast } from "sonner"
 
 import { useContainer } from "@/composition/container-context"
 import type { GatewayError } from "@/shared/application"
-import { succeed, type Result } from "@/shared/domain"
+import { assertNever, succeed, type Result } from "@/shared/domain"
 import { useReloadRepository } from "@/shared/ui/hooks/use-reload-repository"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
@@ -85,10 +85,14 @@ function currentWorkspace(queryClient: QueryClient): RepositoryWorkspace {
   )
 }
 
-/** What an open was asked for: a folder to pick, or a recent repository. */
+/**
+ * What an open was asked for: a folder to pick, a recent repository, or a
+ * work tree of the repository shown.
+ */
 export type OpenTarget =
   | { readonly kind: "pick" }
   | { readonly kind: "recent"; readonly recent: KnownRepository }
+  | { readonly kind: "worktree"; readonly path: RepositoryPath }
 
 type OpenOutcome =
   | { readonly kind: "cancelled" }
@@ -130,17 +134,26 @@ export function useOpenRepository() {
   return useMutation({
     mutationFn: async (target: OpenTarget): Promise<OpenOutcome> => {
       let folder: FolderPath
-      if (target.kind === "pick") {
-        const choice = await repositories.folders.choose(
-          "open-repository",
-          t("open.pickerTitle")
-        )
-        if (choice.kind === "cancelled") {
-          return { kind: "cancelled" }
+      switch (target.kind) {
+        case "pick": {
+          const choice = await repositories.folders.choose(
+            "open-repository",
+            t("open.pickerTitle")
+          )
+          if (choice.kind === "cancelled") {
+            return { kind: "cancelled" }
+          }
+          folder = choice.folder
+          break
         }
-        folder = choice.folder
-      } else {
-        folder = folderOfRepository(target.recent.path)
+        case "recent":
+          folder = folderOfRepository(target.recent.path)
+          break
+        case "worktree":
+          folder = folderOfRepository(target.path)
+          break
+        default:
+          return assertNever(target)
       }
       const outcome = await openRepository(
         ports,
@@ -255,7 +268,8 @@ export function useCloneRepository(onOpened: () => void) {
  * refusal comes back as the mutation's data, for the dialog to explain;
  * any other failure is its error. The repository it is linked to is read
  * again: a new branch shows in its graph, and a branch now checked out in
- * the new work tree can no longer be added again.
+ * the new work tree can no longer be added again. Every list of work trees
+ * is read again too.
  */
 export function useCreateWorktree(onCreated: (opened: Opened) => void) {
   const { repositories } = useContainer()
@@ -277,6 +291,9 @@ export function useCreateWorktree(onCreated: (opened: Opened) => void) {
       if (outcome.ok) {
         // Before the new tab shows: what reloads is the repository shown.
         void reload()
+        void queryClient.invalidateQueries({
+          queryKey: repositoriesKeys.allWorktrees(),
+        })
         showOpened(outcome.value)
         onCreated(outcome.value)
       }

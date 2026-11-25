@@ -8,12 +8,17 @@ import {
   FolderIcon,
   GitBranchIcon,
   LaptopIcon,
+  TreePineIcon,
   type LucideIcon,
 } from "lucide-react"
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import type { RepositoryPath } from "@/modules/repositories"
 import { assertNever } from "@/shared/domain"
+import { Badge } from "@/shared/ui/components/ui/badge"
+import { Button } from "@/shared/ui/components/ui/button"
+import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import {
   Tooltip,
   TooltipContent,
@@ -33,12 +38,16 @@ import {
   type BranchRow,
   type ParentKind,
   type TreeRow,
+  type WorktreeRow,
+  type WorktreesState,
 } from "./branch-tree-rows"
+import { WorktreeMenu } from "./worktree-menu"
 
 const INDENT_PIXELS = 12
 
 const PARENT_ICONS: Readonly<Record<ParentKind, LucideIcon>> = {
   "local-section": LaptopIcon,
+  "worktrees-section": TreePineIcon,
   "remote-section": CloudIcon,
   remote: CloudIcon,
   folder: FolderIcon,
@@ -46,11 +55,16 @@ const PARENT_ICONS: Readonly<Record<ParentKind, LucideIcon>> = {
 
 interface BranchTreeViewProps {
   readonly list: BranchList
+  readonly worktrees: WorktreesState
   readonly filter: string
   /** Selects the branch's tip in the graph. */
   readonly onShowTip: (row: BranchRow) => void
   /** Checks the branch out: Enter or a double click. */
   readonly onCheckout: (row: BranchRow) => void
+  /** Shows the work tree in a tab: Enter or a double click. */
+  readonly onOpenWorktree: (path: RepositoryPath) => void
+  /** Reads the work trees again, after they could not be. */
+  readonly onRetryWorktrees: () => void
 }
 
 /** Whether the keys open the focused row's context menu, as on a PC. */
@@ -59,24 +73,31 @@ function opensMenu(event: KeyboardEvent): boolean {
 }
 
 /**
- * The branches as a tree the keyboard walks (WAI-ARIA tree view): arrows
- * move and open folders, Enter or a double click checks a branch out, and
- * Shift+F10 opens its menu, as a right click does.
+ * The branches and work trees as a tree the keyboard walks (WAI-ARIA tree
+ * view): arrows move and open folders, Enter or a double click checks a
+ * branch out or opens a work tree, and Shift+F10 opens its menu, as a
+ * right click does.
  */
 export function BranchTreeView({
   list,
+  worktrees,
   filter,
   onShowTip,
   onCheckout,
+  onOpenWorktree,
+  onRetryWorktrees,
 }: BranchTreeViewProps) {
   const { t } = useTranslation("branches")
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const elements = useRef(new Map<string, HTMLElement>())
 
-  const rows = treeRows(list, filter, collapsed, {
+  const rows = treeRows(list, worktrees, filter, collapsed, {
     local: t("section.local"),
+    worktrees: t("section.worktrees"),
     remote: t("section.remote"),
+    worktreesReading: t("section.worktreesReading"),
+    worktreesFailed: t("section.worktreesFailed"),
   })
   const focusedIndex = Math.max(
     0,
@@ -101,10 +122,24 @@ export function BranchTreeView({
     })
   }
   const activate = (row: TreeRow) => {
-    if (row.kind === "parent") {
-      setExpanded(row.id, !row.expanded)
-    } else {
-      onCheckout(row)
+    switch (row.kind) {
+      case "parent":
+        setExpanded(row.id, !row.expanded)
+        return
+      case "local":
+      case "remote":
+        onCheckout(row)
+        return
+      case "worktree":
+        onOpenWorktree(row.worktree.path)
+        return
+      case "worktrees-notice":
+        if (row.notice === "failed") {
+          onRetryWorktrees()
+        }
+        return
+      default:
+        assertNever(row)
     }
   }
 
@@ -223,6 +258,46 @@ export function BranchTreeView({
             </div>
           )
         }
+        if (row.kind === "worktrees-notice") {
+          return (
+            <div key={row.id} {...rowProps} aria-label={row.label}>
+              {row.notice === "reading" ? (
+                <Skeleton className="h-4 flex-1" />
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                    {row.label}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    // The row itself takes Enter: one tab stop per row.
+                    tabIndex={-1}
+                    onClick={onRetryWorktrees}
+                  >
+                    {t("section.retry")}
+                  </Button>
+                </>
+              )}
+            </div>
+          )
+        }
+        if (row.kind === "worktree") {
+          return (
+            <WorktreeMenu
+              key={row.id}
+              row={row}
+              {...rowProps}
+              aria-label={worktreeLabel(row, t)}
+              aria-current={row.worktree.current ? true : undefined}
+              onDoubleClick={() => {
+                onOpenWorktree(row.worktree.path)
+              }}
+            >
+              <WorktreeRowContent row={row} />
+            </WorktreeMenu>
+          )
+        }
         return (
           <BranchMenu
             key={row.id}
@@ -268,6 +343,16 @@ function rowLabel(row: BranchRow, t: Translate): string {
     return remoteBranchLabel(row.branch)
   }
   return [row.branch.name, ...localStatus(row.branch, t)].join(", ")
+}
+
+/** The folder, its branch and what it is, for a screen reader. */
+function worktreeLabel({ worktree }: WorktreeRow, t: Translate): string {
+  return [
+    worktree.name,
+    worktree.branch ?? t("worktree.detached"),
+    ...(worktree.main ? [t("worktree.main")] : []),
+    ...(worktree.current ? [t("worktree.current")] : []),
+  ].join(", ")
 }
 
 function localStatus(branch: LocalBranch, t: Translate): readonly string[] {
@@ -352,6 +437,59 @@ function BranchRowContent({ row }: { readonly row: BranchRow }): ReactNode {
           </TooltipTrigger>
           <TooltipContent>{t("status.gone")}</TooltipContent>
         </Tooltip>
+      )}
+    </>
+  )
+}
+
+function WorktreeRowContent({ row }: { readonly row: WorktreeRow }): ReactNode {
+  const { t } = useTranslation("branches")
+  const { path, branch, main, current } = row.worktree
+  const Icon = current ? CheckIcon : TreePineIcon
+  return (
+    <>
+      <Icon
+        aria-hidden
+        className={cn(
+          "size-3.5 shrink-0",
+          current ? "text-primary" : "text-muted-foreground"
+        )}
+      />
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate",
+                current && "font-semibold"
+              )}
+            />
+          }
+        >
+          {row.label}
+        </TooltipTrigger>
+        <TooltipContent>{path}</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              aria-hidden
+              className={cn(
+                "max-w-[50%] shrink truncate text-xs text-muted-foreground",
+                branch === null && "italic"
+              )}
+            />
+          }
+        >
+          {branch ?? t("worktree.detached")}
+        </TooltipTrigger>
+        <TooltipContent>{branch ?? t("worktree.detached")}</TooltipContent>
+      </Tooltip>
+      {main && (
+        <Badge aria-hidden variant="outline" className="h-4 px-1.5">
+          {t("worktree.main")}
+        </Badge>
       )}
     </>
   )

@@ -1,3 +1,6 @@
+import { folderNameOf, type Worktree } from "@/modules/repositories"
+import type { BranchName } from "@/shared/domain"
+
 import {
   remoteBranchesByRemote,
   remoteBranchLabel,
@@ -13,7 +16,54 @@ import {
 
 /** What a row of the sidebar's tree opens and closes. */
 export type ParentKind =
-  "local-section" | "remote-section" | "remote" | "folder"
+  "local-section" | "worktrees-section" | "remote-section" | "remote" | "folder"
+
+/** A work tree of the repository shown, as its row in the sidebar shows it. */
+export interface WorktreeEntry {
+  /** Its root. */
+  readonly path: Worktree["path"]
+  /** Its folder's name. */
+  readonly name: string
+  /** The branch checked out there; null when HEAD is detached there. */
+  readonly branch: BranchName | null
+  /** The repository's main work tree, which is never removed. */
+  readonly main: boolean
+  /**
+   * The root of the main work tree, which git runs from to remove a
+   * linked one: never the one removed.
+   */
+  readonly mainPath: Worktree["path"]
+  /** The work tree of the tab shown. */
+  readonly current: boolean
+}
+
+/** The work trees as the sidebar has them: still read, unreadable, or read. */
+export type WorktreesState =
+  | { readonly kind: "reading" }
+  | { readonly kind: "failed" }
+  | { readonly kind: "read"; readonly worktrees: readonly WorktreeEntry[] }
+
+/**
+ * The rows of the work trees git lists, the main one first; `shown` is the
+ * root of the tab shown.
+ */
+export function worktreeEntries(
+  worktrees: readonly Worktree[],
+  shown: Worktree["path"]
+): readonly WorktreeEntry[] {
+  const [first] = worktrees
+  if (first === undefined) {
+    return []
+  }
+  return worktrees.map(({ path, branch }) => ({
+    path,
+    name: folderNameOf(path),
+    branch,
+    main: path === first.path,
+    mainPath: first.path,
+    current: path === shown,
+  }))
+}
 
 /** One row of the tree, flattened, as the keyboard walks it. */
 export type TreeRow =
@@ -39,13 +89,37 @@ export type TreeRow =
       readonly label: string
       readonly branch: RemoteBranch
     }
+  | {
+      readonly kind: "worktree"
+      readonly id: string
+      readonly level: number
+      readonly label: string
+      readonly worktree: WorktreeEntry
+    }
+  | {
+      /** Stands for the work trees while they are read, or unreadable. */
+      readonly kind: "worktrees-notice"
+      readonly id: string
+      readonly level: number
+      readonly label: string
+      readonly notice: "reading" | "failed"
+    }
 
 /** A row of a branch, local or remote. */
-export type BranchRow = Exclude<TreeRow, { readonly kind: "parent" }>
+export type BranchRow = Extract<
+  TreeRow,
+  { readonly kind: "local" } | { readonly kind: "remote" }
+>
+
+/** A row of a work tree. */
+export type WorktreeRow = Extract<TreeRow, { readonly kind: "worktree" }>
 
 export interface SectionLabels {
   readonly local: string
+  readonly worktrees: string
   readonly remote: string
+  readonly worktreesReading: string
+  readonly worktreesFailed: string
 }
 
 interface Walk {
@@ -82,12 +156,78 @@ function walk<Leaf>(
 }
 
 /**
- * The rows the tree shows: Local, then Remote by remote, branches in
- * folders by prefix, what is collapsed left out. A filter keeps only the
- * branches it matches, every folder open, and drops empty sections.
+ * The Worktrees group: shown only when the repository has linked work
+ * trees, as Remote shows only with remote branches. While they are read,
+ * or when they could not be, one row says so, unless a filter is typed.
+ * A filter keeps the work trees whose folder or branch it matches.
+ */
+function worktreeRows(
+  state: WorktreesState,
+  filter: string,
+  isOpen: (id: string) => boolean,
+  labels: SectionLabels
+): readonly TreeRow[] {
+  const filtering = filter.trim() !== ""
+  const id = "worktrees"
+  const section = (expanded: boolean): TreeRow => ({
+    kind: "parent",
+    parent: "worktrees-section",
+    id,
+    level: 1,
+    label: labels.worktrees,
+    expanded,
+  })
+  if (state.kind !== "read") {
+    if (filtering) {
+      return []
+    }
+    const notice: TreeRow = {
+      kind: "worktrees-notice",
+      id: "worktrees:notice",
+      level: 2,
+      label:
+        state.kind === "reading"
+          ? labels.worktreesReading
+          : labels.worktreesFailed,
+      notice: state.kind,
+    }
+    return isOpen(id) ? [section(true), notice] : [section(false)]
+  }
+  if (state.worktrees.length <= 1) {
+    return []
+  }
+  const shown = state.worktrees.filter(
+    ({ name, branch }) =>
+      matchesFilter(name, filter) ||
+      (branch !== null && matchesFilter(branch, filter))
+  )
+  if (shown.length === 0) {
+    return []
+  }
+  if (!isOpen(id)) {
+    return [section(false)]
+  }
+  return [
+    section(true),
+    ...shown.map((worktree): TreeRow => ({
+      kind: "worktree",
+      id: `worktree:${worktree.path}`,
+      level: 2,
+      label: worktree.name,
+      worktree,
+    })),
+  ]
+}
+
+/**
+ * The rows the tree shows: Local, then the work trees, then Remote by
+ * remote, branches in folders by prefix, what is collapsed left out. A
+ * filter keeps only the branches and work trees it matches, every folder
+ * open, and drops empty sections.
  */
 export function treeRows(
   list: BranchList,
+  worktrees: WorktreesState,
   filter: string,
   collapsed: ReadonlySet<string>,
   labels: SectionLabels
@@ -126,6 +266,7 @@ export function treeRows(
       )
     }
   }
+  rows.push(...worktreeRows(worktrees, filter, isOpen, labels))
   if (remote.length > 0 || (!filtering && list.remote.length > 0)) {
     const id = "remote"
     rows.push({

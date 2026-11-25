@@ -171,6 +171,7 @@ export function removeWorktreeEntries(
     repository: heldIn.repository,
     worktree: heldIn.path,
     branch: name,
+    force: false,
   }
   return [
     {
