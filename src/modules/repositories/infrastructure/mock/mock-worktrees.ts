@@ -152,7 +152,9 @@ export class MockWorktrees implements Worktrees {
     )
   }
 
-  #worktreesOf(repository: RepositoryPath): readonly Worktree[] {
+  #worktreesOf(asked: RepositoryPath): readonly Worktree[] {
+    // git lists every work tree from any of them, the main one first.
+    const repository = this.#mainOf(asked)
     const { head } = this.#world.repository(repository)
     const mainBranch =
       head.kind === "branch"
@@ -167,6 +169,17 @@ export class MockWorktrees implements Worktrees {
       },
       ...(this.#linked.get(repository) ?? []),
     ]
+  }
+
+  /** The main work tree `path` is linked to; itself when it is a main one. */
+  #mainOf(path: RepositoryPath): RepositoryPath {
+    for (const [main, linked] of this.#linked) {
+      if (linked.some((worktree) => worktree.path === path)) {
+        const parsed = parseRepositoryPath(main)
+        if (parsed !== null) return parsed
+      }
+    }
+    return path
   }
 
   /** What the new work tree checks out, refused as git would. */

@@ -105,6 +105,23 @@ describe("MockWorktrees", () => {
     )
   })
 
+  it("lists the same work trees from a linked work tree as from the main one", async () => {
+    const world = new MockGitWorld()
+    const worktrees = new MockWorktrees(new MockMachine(), world, instantClock)
+    const { commit } = canopeeFacts(world)
+    const destination = folder(`${MOCK_PROJECTS}/canopee-arbre`)
+    const added = await worktrees.add({
+      repository: CANOPEE,
+      destination,
+      start: { kind: "detached", commit },
+    })
+    if (!added.ok) throw new Error("fixture")
+
+    expect(await worktrees.list(added.value.path)).toEqual(
+      await worktrees.list(CANOPEE)
+    )
+  })
+
   it("says a branch or a commit that is gone is missing", async () => {
     const worktrees = new MockWorktrees(
       new MockMachine(),
