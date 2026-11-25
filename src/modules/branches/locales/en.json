@@ -72,7 +72,11 @@
     "detached": "HEAD detached at {{sha}}.",
     "operationInProgress": "A {{operation}} is in progress: finish it first.",
     "unnamedOperationInProgress": "An operation is in progress: finish it first.",
-    "unmergedFiles": "Resolve conflicts first."
+    "unmergedFiles": "Resolve conflicts first.",
+    "running": "Checking out {{branch}}…",
+    "runningRemote": "Checking out {{branch}} from {{upstream}}…",
+    "runningCommit": "Checking out commit {{sha}}…",
+    "runningHint": "A checkout can't be interrupted."
   },
   "reset": {
     "soft": "Soft: keep the changes staged",

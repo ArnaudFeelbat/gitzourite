@@ -72,7 +72,11 @@
     "detached": "HEAD détachée sur {{sha}}.",
     "operationInProgress": "Un {{operation}} est en cours : terminez-le d’abord.",
     "unnamedOperationInProgress": "Une opération est en cours : terminez-la d’abord.",
-    "unmergedFiles": "Conflits à résoudre d’abord."
+    "unmergedFiles": "Conflits à résoudre d’abord.",
+    "running": "Checkout de {{branch}}…",
+    "runningRemote": "Checkout de {{branch}} depuis {{upstream}}…",
+    "runningCommit": "Checkout du commit {{sha}}…",
+    "runningHint": "Un checkout ne peut pas être interrompu."
   },
   "reset": {
     "soft": "Soft : garder les changements indexés",

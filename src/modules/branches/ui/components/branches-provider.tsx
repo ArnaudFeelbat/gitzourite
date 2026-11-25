@@ -48,6 +48,10 @@ import {
 } from "../hooks/use-dialog-request"
 import { checkoutFailureText } from "./checkout-failure-text"
 import { showCheckedOut } from "./checkout-outcome"
+import {
+  CheckoutProgressDialog,
+  type RunningCheckout,
+} from "./checkout-progress-dialog"
 import { CreateBranchDialog } from "./create-branch-dialog"
 import { DeleteBranchDialogs } from "./delete-branch-dialogs"
 import { DeleteRemoteBranchDialog } from "./delete-remote-branch-dialog"
@@ -124,6 +128,10 @@ export function BranchesProvider({
   })
   // One checkout at a time, of a branch or a commit: both move HEAD.
   const checkingOut = checkout.isPending || checkoutCommit.isPending
+  const runningCheckout = runningCheckoutOf(
+    checkout.isPending ? checkout.variables : undefined,
+    checkoutCommit.isPending ? checkoutCommit.variables : undefined
+  )
 
   const showResetFailure = (branch: BranchName, error: ResetFailure) => {
     switch (error.kind) {
@@ -378,6 +386,7 @@ export function BranchesProvider({
       >
         {children}
       </BranchCheckoutContext>
+      <CheckoutProgressDialog running={runningCheckout} />
       <CreateBranchDialog dialog={creating} />
       <DeleteBranchDialogs deletion={deletion} />
       <DeleteRemoteBranchDialog dialog={deletingRemote} />
@@ -409,6 +418,20 @@ function requestedTarget(
   return request.kind === "local"
     ? { kind: "local", name }
     : { kind: "remote", remote: request.remote, name }
+}
+
+/** The checkout running, of a branch or a commit; null when none runs. */
+function runningCheckoutOf(
+  branch: OnRepository<CheckoutTarget> | undefined,
+  commit: OnRepository<CommitSha> | undefined
+): RunningCheckout | null {
+  if (branch !== undefined) {
+    return { kind: "branch", target: branch.subject }
+  }
+  if (commit !== undefined) {
+    return { kind: "commit", sha: commit.subject }
+  }
+  return null
 }
 
 /** The toast after a reset: what became of the changes it took off. */
