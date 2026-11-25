@@ -44,8 +44,14 @@ import {
   mockSha,
 } from "./mock-branches"
 
-/** Long enough for the running state of a checkout to be seen. */
+/** Long enough for the running state of an operation to be seen. */
 const MOCK_OPERATION_LATENCY = 250
+
+/**
+ * A checkout of a large work tree takes seconds: long enough, past the
+ * delay before the checkout's progress dialog shows, to see that dialog.
+ */
+const MOCK_CHECKOUT_LATENCY = 1200
 
 function overwriteDetails(
   paths: readonly string[] = ["src/app/app-layout.tsx"]
@@ -143,7 +149,7 @@ export class MockBranchOperations implements BranchOperations {
     path: RepositoryPath,
     target: CheckoutTarget
   ): Promise<Result<CheckedOut, CheckoutFailure>> {
-    await this.#clock.sleep(this.#latency)
+    await this.#clock.sleep(MOCK_CHECKOUT_LATENCY)
     const repository = this.#world.repository(path)
     const blocked = checkoutBlocked(repository)
     if (blocked !== null) {
@@ -177,7 +183,7 @@ export class MockBranchOperations implements BranchOperations {
     path: RepositoryPath,
     sha: CommitSha
   ): Promise<Result<CommitSha, CommitCheckoutFailure>> {
-    await this.#clock.sleep(this.#latency)
+    await this.#clock.sleep(MOCK_CHECKOUT_LATENCY)
     const repository = this.#world.repository(path)
     const blocked = checkoutBlocked(repository)
     if (blocked !== null) {
