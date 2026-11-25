@@ -171,8 +171,11 @@ interface RefColumnProps {
   readonly tips: readonly RefTip[]
   /** The commit's lane colour, which the label and its line take. */
   readonly colour: string
-  /** Checks out the first tip's branch on double click; none when absent. */
-  readonly onCheckout?: (() => void) | undefined
+  /**
+   * What double-clicking a label of `tip` does, checking its branch out;
+   * none for a tip that cannot be.
+   */
+  readonly checkoutOf: (tip: RefTip) => (() => void) | undefined
   /** The lane's branch, shown with the row when the commit has no tip. */
   readonly lane?: LaneLabel | undefined
 }
@@ -183,7 +186,7 @@ interface RefColumnProps {
  * the first tip checks its branch out, as in GitKraken. A commit with no
  * tip shows its lane's branch, faded, while its row is hovered or selected.
  */
-export function RefColumn({ tips, colour, onCheckout, lane }: RefColumnProps) {
+export function RefColumn({ tips, colour, checkoutOf, lane }: RefColumnProps) {
   const { t } = useTranslation("history")
   const describe = useTipDescriptions()
   const [first, ...folded] = tips
@@ -222,7 +225,7 @@ export function RefColumn({ tips, colour, onCheckout, lane }: RefColumnProps) {
               )}
             />
           }
-          onDoubleClick={onCheckout}
+          onDoubleClick={checkoutOf(first)}
         >
           <span aria-hidden className="flex min-w-0 items-center gap-1">
             <TipFace tip={first} />

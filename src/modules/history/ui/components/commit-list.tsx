@@ -513,12 +513,10 @@ export function CommitList({
    */
   const checkoutOf = (
     sha: CommitSha,
-    tip: RefTip | undefined
+    tip: RefTip
   ): (() => void) | undefined => {
     const request =
-      tip === undefined || checkoutBranch === null
-        ? null
-        : tipCheckout(tip, sha, branches, head)
+      checkoutBranch === null ? null : tipCheckout(tip, sha, branches, head)
     return request === null
       ? undefined
       : () => {
@@ -665,7 +663,7 @@ export function CommitList({
                     <RefColumn
                       tips={commitTips}
                       colour={colour}
-                      onCheckout={checkoutOf(commit.sha, commitTips[0])}
+                      checkoutOf={(tip) => checkoutOf(commit.sha, tip)}
                       lane={
                         laneBranch && {
                           tip: laneBranch.tip,
