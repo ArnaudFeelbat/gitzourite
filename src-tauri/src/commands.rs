@@ -92,7 +92,9 @@ pub async fn add_worktree(
 }
 
 /// Removes the work tree at `worktree`, linked to the repository at `path`;
-/// a work tree with modified or untracked files only when `force`.
+/// a work tree with modified or untracked files only when `force`, which
+/// also removes a locked one, or one git will not remove, by deleting its
+/// folder.
 #[tauri::command]
 pub async fn remove_worktree(path: String, worktree: String, force: bool) -> Result<(), GitError> {
     off_main_thread(move || {

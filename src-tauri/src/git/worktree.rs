@@ -1,5 +1,7 @@
 use std::ffi::OsStr;
-use std::path::Path;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -105,14 +107,22 @@ pub fn add(
     repository::inspect(git, destination)
 }
 
-/// Removes the work tree at `worktree`, linked to the repository at `dir`,
-/// with `git worktree remove [--force] -- <worktree>`: its folder goes, its
-/// branch stays. Without `force`, git refuses a work tree with modified or
-/// untracked files (`WorktreeDirty`). The main work tree, a path that is
-/// not a work tree of the repository (`NotFound`) and a locked work tree
-/// are refused even forced.
+/// Removes the work tree at `worktree`, linked to the repository at `dir`:
+/// its folder goes, its branch stays.
+///
+/// Without `force`, runs `git worktree remove -- <worktree>`, which refuses
+/// a work tree with modified or untracked files (`WorktreeDirty`), a locked
+/// one, one holding submodules, the main work tree, and a path that is not
+/// a work tree of the repository (`NotFound`).
+///
+/// With `force`, see `force_remove`: whatever git still refuses, the folder
+/// is deleted and git told to forget it, but only for a linked work tree
+/// that `git worktree list` names.
 pub fn remove(git: &Git, dir: &Path, worktree: &Path, force: bool) -> Result<(), GitError> {
-    let output = git.output(dir, remove_arguments(worktree, force), Reach::Local)?;
+    if force {
+        return force_remove(git, dir, worktree);
+    }
+    let output = git.output(dir, remove_arguments(worktree, false), Reach::Local)?;
     if !output.success {
         return Err(GitError::new(
             remove_failure_kind(&output.stderr),
@@ -123,12 +133,118 @@ pub fn remove(git: &Git, dir: &Path, worktree: &Path, force: bool) -> Result<(),
     Ok(())
 }
 
+/// A forced removal, which must not fail on what a user asking for it
+/// expects gone:
+/// 1. `worktree` must be a linked work tree of the repository, as `git
+///    worktree list` names it (`NotFound` otherwise), and not the main one
+///    nor a folder holding it (`Failed`). Nothing else is ever deleted.
+/// 2. `git worktree remove --force --force`, twice to override a lock.
+/// 3. If git still refuses (submodules, a folder already gone, a folder it
+///    could not delete), the folder is deleted here, its lock dropped, and
+///    `git worktree prune` makes git forget it. A folder that cannot be
+///    deleted fails with the reason and git's stderr in the details.
+fn force_remove(git: &Git, dir: &Path, worktree: &Path) -> Result<(), GitError> {
+    let linked = linked_worktree(git, dir, worktree)?;
+    let output = git.output(dir, remove_arguments(&linked, true), Reach::Local)?;
+    if output.success {
+        return Ok(());
+    }
+    delete_and_forget(git, dir, &linked, &output.stderr)
+}
+
+/// What a forced removal falls back on once git refused it (`refusal` is
+/// its stderr), for older git versions that will not remove a work tree
+/// holding submodules or whose folder is gone, and a folder git could not
+/// delete: the folder `linked` is deleted here, its lock dropped, and `git
+/// worktree prune` forgets it.
+fn delete_and_forget(git: &Git, dir: &Path, linked: &Path, refusal: &str) -> Result<(), GitError> {
+    if let Err(error) = fs::remove_dir_all(linked)
+        && error.kind() != io::ErrorKind::NotFound
+    {
+        return Err(GitError::new(
+            GitErrorKind::Failed,
+            format!("could not delete the folder {}", linked.display()),
+        )
+        .with_details(format!("{error}\n{refusal}")));
+    }
+    // Prune skips a locked work tree; unlocking one that is not locked
+    // fails, which says nothing here.
+    git.output(
+        dir,
+        [
+            OsStr::new("worktree"),
+            OsStr::new("unlock"),
+            OsStr::new("--"),
+            linked.as_os_str(),
+        ],
+        Reach::Local,
+    )?;
+    git.run(dir, ["worktree", "prune"], Reach::Local)?;
+    if find_linked(&list(git, dir)?, linked).is_some() {
+        return Err(GitError::new(
+            GitErrorKind::Failed,
+            format!("git still lists the work tree {}", linked.display()),
+        )
+        .with_details(refusal));
+    }
+    Ok(())
+}
+
+/// The linked work tree of the repository at `dir` that `worktree` names,
+/// as git lists it: the only path a forced removal may delete.
+fn linked_worktree(git: &Git, dir: &Path, worktree: &Path) -> Result<PathBuf, GitError> {
+    let worktrees = list(git, dir)?;
+    let wanted = comparable(worktree);
+    let is_main = worktrees
+        .first()
+        .map(|main| comparable(Path::new(&main.path)))
+        .is_some_and(|main| main.starts_with(&wanted));
+    if is_main {
+        return Err(GitError::new(
+            GitErrorKind::Failed,
+            format!(
+                "{} is the main work tree, or holds it, and is never removed",
+                worktree.display()
+            ),
+        ));
+    }
+    find_linked(&worktrees, worktree).ok_or_else(|| {
+        GitError::new(
+            GitErrorKind::NotFound,
+            format!("{} is not a linked work tree", worktree.display()),
+        )
+    })
+}
+
+/// The linked work tree (any but the first, the main one) at `worktree`,
+/// paths compared once resolved.
+fn find_linked(worktrees: &[Worktree], worktree: &Path) -> Option<PathBuf> {
+    let wanted = comparable(worktree);
+    worktrees
+        .iter()
+        .skip(1)
+        .map(|linked| PathBuf::from(&linked.path))
+        .find(|linked| comparable(linked) == wanted)
+}
+
+/// `path` with its symbolic links resolved, so two spellings of one folder
+/// compare equal; for a folder already gone, its parent resolved.
+fn comparable(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| {
+        match (path.parent().map(fs::canonicalize), path.file_name()) {
+            (Some(Ok(parent)), Some(name)) => parent.join(name),
+            _ => path.to_path_buf(),
+        }
+    })
+}
+
 /// The path comes after `--`, so a folder named like an option stays a
 /// path.
 fn remove_arguments(worktree: &Path, force: bool) -> Vec<&OsStr> {
     let mut arguments = vec![OsStr::new("worktree"), OsStr::new("remove")];
     if force {
-        arguments.push(OsStr::new("--force"));
+        // Twice: once for modified or untracked files, once for a lock.
+        arguments.extend([OsStr::new("--force"), OsStr::new("--force")]);
     }
     arguments.extend([OsStr::new("--"), worktree.as_os_str()]);
     arguments
@@ -398,7 +514,7 @@ mod tests {
         );
         assert_eq!(
             remove_arguments(&worktree, true),
-            ["worktree", "remove", "--force", "--", "/a/-wt"]
+            ["worktree", "remove", "--force", "--force", "--", "/a/-wt"]
                 .map(OsStr::new)
                 .to_vec()
         );
@@ -743,11 +859,118 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (repo, _) = setup(dir.path());
 
-        let error = remove(&git(), &repo, &repo, true).unwrap_err();
+        let forced = remove(&git(), &repo, &repo, true).unwrap_err();
+        let unforced = remove(&git(), &repo, &repo, false).unwrap_err();
+
+        assert_eq!(forced.kind, GitErrorKind::Failed);
+        assert_eq!(unforced.kind, GitErrorKind::Failed);
+        assert!(repo.join(".git").exists());
+        assert!(repo.join("shared.txt").exists());
+    }
+
+    #[test]
+    fn refuses_a_folder_holding_the_main_work_tree_even_forced() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+
+        let error = remove(&git(), &repo, dir.path(), true).unwrap_err();
 
         assert_eq!(error.kind, GitErrorKind::Failed);
-        assert!(error.details.is_some());
         assert!(repo.join(".git").exists());
+    }
+
+    #[test]
+    fn refuses_an_unrelated_folder_even_forced_and_deletes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let elsewhere = dir.path().join("elsewhere");
+        fs::create_dir(&elsewhere).unwrap();
+        fs::write(elsewhere.join("notes.txt"), "keep me").unwrap();
+
+        let error = remove(&git(), &repo, &elsewhere, true).unwrap_err();
+
+        assert_eq!(error.kind, GitErrorKind::NotFound);
+        assert_eq!(
+            fs::read_to_string(elsewhere.join("notes.txt")).unwrap(),
+            "keep me"
+        );
+    }
+
+    #[test]
+    fn removes_a_locked_linked_work_tree_when_forced() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let worktree = linked(&repo, dir.path());
+        git_in(
+            &repo,
+            &["worktree", "lock", "--", worktree.to_str().unwrap()],
+        );
+        fs::write(worktree.join("notes.txt"), "drop me").unwrap();
+
+        assert!(remove(&git(), &repo, &worktree, false).is_err());
+        remove(&git(), &repo, &worktree, true).unwrap();
+
+        assert!(!worktree.exists());
+        assert_eq!(list(&git(), &repo).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn forgets_a_linked_work_tree_whose_folder_was_deleted_when_forced() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let worktree = linked(&repo, dir.path());
+        fs::remove_dir_all(&worktree).unwrap();
+
+        remove(&git(), &repo, &worktree, true).unwrap();
+
+        assert_eq!(list(&git(), &repo).unwrap().len(), 1);
+        assert!(branches::local_branch_exists(&git(), &repo, "feat/x").unwrap());
+    }
+
+    #[test]
+    fn forgets_a_locked_linked_work_tree_whose_folder_was_deleted_when_forced() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let worktree = linked(&repo, dir.path());
+        git_in(
+            &repo,
+            &["worktree", "lock", "--", worktree.to_str().unwrap()],
+        );
+        fs::remove_dir_all(&worktree).unwrap();
+
+        remove(&git(), &repo, &worktree, true).unwrap();
+
+        assert_eq!(list(&git(), &repo).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn removes_a_linked_work_tree_holding_a_submodule_when_forced() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let library_parent = dir.path().join("library-parent");
+        fs::create_dir(&library_parent).unwrap();
+        let library = configured_repository(&library_parent);
+        let worktree = linked(&repo, dir.path());
+        git_in(
+            &worktree,
+            &[
+                "-c",
+                "protocol.file.allow=always",
+                "submodule",
+                "add",
+                "-q",
+                "--",
+                library.to_str().unwrap(),
+                "library",
+            ],
+        );
+        assert!(worktree.join("library").join(".git").exists());
+
+        remove(&git(), &repo, &worktree, true).unwrap();
+
+        assert!(!worktree.exists());
+        assert_eq!(list(&git(), &repo).unwrap().len(), 1);
+        assert!(library.join(".git").exists());
     }
 
     #[test]
@@ -761,6 +984,51 @@ mod tests {
 
         assert_eq!(error.kind, GitErrorKind::NotFound);
         assert!(elsewhere.exists());
+    }
+
+    #[test]
+    fn deletes_and_forgets_a_locked_work_tree_git_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let worktree = linked(&repo, dir.path());
+        git_in(
+            &repo,
+            &["worktree", "lock", "--", worktree.to_str().unwrap()],
+        );
+        fs::write(worktree.join("notes.txt"), "drop me").unwrap();
+
+        delete_and_forget(&git(), &repo, &worktree, "fatal: refused\n").unwrap();
+
+        assert!(!worktree.exists());
+        assert_eq!(list(&git(), &repo).unwrap().len(), 1);
+        assert!(branches::local_branch_exists(&git(), &repo, "feat/x").unwrap());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn says_why_a_folder_it_could_not_delete_stays() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let (repo, _) = setup(dir.path());
+        let holder = dir.path().join("holder");
+        fs::create_dir(&holder).unwrap();
+        let worktree = linked(&repo, &holder);
+        fs::write(worktree.join("notes.txt"), "stuck").unwrap();
+        // A folder whose entries cannot be unlinked: what a file another
+        // program holds, or a permission, does to a deletion.
+        fs::set_permissions(&worktree, fs::Permissions::from_mode(0o555)).unwrap();
+
+        let error = delete_and_forget(&git(), &repo, &worktree, "fatal: refused\n").unwrap_err();
+        fs::set_permissions(&worktree, fs::Permissions::from_mode(0o755)).unwrap();
+
+        assert_eq!(error.kind, GitErrorKind::Failed);
+        assert!(
+            error
+                .details
+                .is_some_and(|details| details.contains("fatal: refused"))
+        );
+        assert_eq!(list(&git(), &repo).unwrap().len(), 2);
     }
 
     #[test]
