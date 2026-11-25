@@ -37,7 +37,9 @@
     "tag": "Tag {{name}}",
     "laneBranch": "Sur la branche {{name}}",
     "laneDetachedHead": "Sur la HEAD détachée",
-    "more": "+{{count}}"
+    "more": "+{{count}}",
+    "showAll": "Afficher les {{total}} branches et tags du commit",
+    "allTips": "Branches et tags du commit"
   },
   "palette": {
     "heading": "Historique",

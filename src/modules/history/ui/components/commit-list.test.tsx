@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -15,6 +16,7 @@ import {
   type CommitMenuActions,
 } from "@/shared/ui/hooks/use-commit-menu-actions"
 import { BranchCheckoutContext } from "@/shared/ui/hooks/use-branch-checkout"
+import { HOVER_OPEN_DELAY_MS } from "@/shared/ui/lib/hover-delay"
 import { giveElementsASize } from "@/test/history"
 
 import {
@@ -22,6 +24,7 @@ import {
   type CommitSha,
   type CommitSummary,
 } from "../../domain/commit"
+import type { BranchesAt, RefTip } from "../../domain/refs"
 import { CommitList, type NextPage } from "./commit-list"
 
 const NO_NEXT_PAGE: NextPage = {
@@ -636,5 +639,211 @@ describe("CommitList's ref column", () => {
       kind: "local",
       name: "feat/graph",
     })
+  })
+})
+
+describe("CommitList's folded tips", () => {
+  const TIPS = new Map<CommitSha, readonly RefTip[]>([
+    [
+      sha(1),
+      [
+        {
+          kind: "branch",
+          name: "main",
+          isHead: true,
+          local: true,
+          remotes: ["origin/main"],
+        },
+        {
+          kind: "branch",
+          name: "feat/graph",
+          isHead: false,
+          local: true,
+          remotes: [],
+        },
+        {
+          kind: "branch",
+          name: "feat/remote",
+          isHead: false,
+          local: false,
+          remotes: ["origin/feat/remote"],
+        },
+        { kind: "tag", name: "v1.0" },
+      ],
+    ],
+  ])
+  const BRANCHES = new Map<CommitSha, BranchesAt>([
+    [
+      sha(1),
+      {
+        local: [
+          {
+            name: "main",
+            isHead: true,
+            upstream: { remote: "origin", name: "main" },
+          },
+          { name: "feat/graph", isHead: false, upstream: null },
+        ],
+        remote: [
+          { remote: "origin", name: "main" },
+          { remote: "origin", name: "feat/remote" },
+        ],
+      },
+    ],
+  ])
+
+  function renderFolded(checkout = vi.fn()) {
+    giveElementsASize()
+    render(
+      <BranchCheckoutContext value={checkout}>
+        <CommitList
+          {...LIST_PROPS}
+          tips={TIPS}
+          branches={BRANCHES}
+          head={{ kind: "branch", name: "main", sha: sha(1) }}
+          selected={sha(1)}
+          onSelect={vi.fn()}
+        />
+      </BranchCheckoutContext>
+    )
+    return checkout
+  }
+
+  function chip(): HTMLElement {
+    return screen.getByRole("button", {
+      name: "Afficher les 4 branches et tags du commit",
+    })
+  }
+
+  function entry(name: string): HTMLElement {
+    return within(
+      screen.getByRole("listbox", { name: "Branches et tags du commit" })
+    ).getByRole("option", { name })
+  }
+
+  /** Opens the list from the keyboard, as Tab then Enter would. */
+  async function openWithKeyboard(): Promise<void> {
+    chip().focus()
+    await userEvent.keyboard("{Enter}")
+    await screen.findByRole("listbox", { name: "Branches et tags du commit" })
+  }
+
+  it("opens on hover after the tooltips' delay, naming every tip", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      renderFolded()
+
+      await user.hover(chip())
+      act(() => {
+        vi.advanceTimersByTime(HOVER_OPEN_DELAY_MS - 100)
+      })
+      expect(
+        screen.queryByRole("listbox", { name: "Branches et tags du commit" })
+      ).not.toBeInTheDocument()
+      act(() => {
+        vi.advanceTimersByTime(100)
+      })
+
+      const list = await screen.findByRole("listbox", {
+        name: "Branches et tags du commit",
+      })
+      expect(within(list).getAllByRole("option")).toHaveLength(4)
+      for (const name of [
+        "HEAD sur la branche main, Branche distante origin/main",
+        "Branche locale feat/graph",
+        "Branche distante origin/feat/remote",
+        "Tag v1.0",
+      ]) {
+        expect(within(list).getByRole("option", { name })).toBeInTheDocument()
+      }
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("opens on a click, leaving the row's selection alone", async () => {
+    giveElementsASize()
+    const onSelect = vi.fn()
+    render(
+      <CommitList
+        {...LIST_PROPS}
+        tips={TIPS}
+        selected={sha(2)}
+        onSelect={onSelect}
+      />
+    )
+
+    await userEvent.click(chip())
+
+    expect(
+      await screen.findByRole("listbox", { name: "Branches et tags du commit" })
+    ).toBeInTheDocument()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it("checks a branch out on a double click of its entry", async () => {
+    const checkout = renderFolded()
+    await openWithKeyboard()
+
+    await userEvent.dblClick(entry("Branche distante origin/feat/remote"))
+
+    expect(checkout).toHaveBeenCalledExactlyOnceWith({
+      kind: "remote",
+      remote: "origin",
+      name: "feat/remote",
+    })
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("listbox", { name: "Branches et tags du commit" })
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  it("does nothing for a tag or the branch checked out", async () => {
+    const checkout = renderFolded()
+    await openWithKeyboard()
+
+    expect(entry("Tag v1.0")).toHaveAttribute("aria-disabled", "true")
+    await userEvent.dblClick(entry("Tag v1.0"))
+    await userEvent.dblClick(
+      entry("HEAD sur la branche main, Branche distante origin/main")
+    )
+
+    expect(checkout).not.toHaveBeenCalled()
+  })
+
+  it("moves among the entries with the arrow keys and checks out on Enter", async () => {
+    const checkout = renderFolded()
+    await openWithKeyboard()
+    await waitFor(() => {
+      expect(
+        entry("HEAD sur la branche main, Branche distante origin/main")
+      ).toHaveFocus()
+    })
+
+    await userEvent.keyboard("{ArrowDown}")
+    expect(entry("Branche locale feat/graph")).toHaveFocus()
+    await userEvent.keyboard("{End}{ArrowUp}{Enter}")
+
+    expect(checkout).toHaveBeenCalledExactlyOnceWith({
+      kind: "remote",
+      remote: "origin",
+      name: "feat/remote",
+    })
+  })
+
+  it("closes on Escape, giving the focus back to the chip", async () => {
+    renderFolded()
+    await openWithKeyboard()
+
+    await userEvent.keyboard("{Escape}")
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("listbox", { name: "Branches et tags du commit" })
+      ).not.toBeInTheDocument()
+    })
+    expect(chip()).toHaveFocus()
   })
 })

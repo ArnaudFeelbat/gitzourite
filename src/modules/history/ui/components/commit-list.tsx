@@ -664,6 +664,7 @@ export function CommitList({
                       tips={commitTips}
                       colour={colour}
                       checkoutOf={(tip) => checkoutOf(commit.sha, tip)}
+                      tabbable={item.index === selectedIndex}
                       lane={
                         laneBranch && {
                           tip: laneBranch.tip,
