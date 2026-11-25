@@ -37,7 +37,7 @@ interface GraphCellProps {
   readonly tipLine: TipLine
 }
 
-export type TipLine = "label" | "lane" | "none"
+type TipLine = "label" | "lane" | "none"
 
 /**
  * One row of the graph: the halves of the lanes that cross it, and the
