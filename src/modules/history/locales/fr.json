@@ -35,6 +35,8 @@
     "worktreeBranch": "Branche {{name}}, checkoutée dans le worktree {{path}}",
     "remoteBranch": "Branche distante {{name}}",
     "tag": "Tag {{name}}",
+    "laneBranch": "Sur la branche {{name}}",
+    "laneDetachedHead": "Sur la HEAD détachée",
     "more": "+{{count}}"
   },
   "palette": {

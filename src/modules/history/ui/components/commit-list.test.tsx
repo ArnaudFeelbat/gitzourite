@@ -14,6 +14,7 @@ import {
   CommitMenuActionsContext,
   type CommitMenuActions,
 } from "@/shared/ui/hooks/use-commit-menu-actions"
+import { BranchCheckoutContext } from "@/shared/ui/hooks/use-branch-checkout"
 import { giveElementsASize } from "@/test/history"
 
 import {
@@ -574,5 +575,66 @@ describe("CommitList's ref column", () => {
     expect(within(first).getByText("+1")).toBeInTheDocument()
     expect(first).toHaveTextContent("Tag v1.0")
     expect(row(2)).not.toHaveTextContent("main")
+  })
+
+  it("names an unlabelled commit's lane branch, which a double click checks out", async () => {
+    giveElementsASize()
+    const checkout = vi.fn()
+    render(
+      <BranchCheckoutContext value={checkout}>
+        <CommitList
+          {...LIST_PROPS}
+          tips={
+            new Map([
+              [
+                sha(1),
+                [
+                  {
+                    kind: "branch",
+                    name: "feat/graph",
+                    isHead: false,
+                    local: true,
+                    remotes: [],
+                  },
+                ],
+              ],
+            ])
+          }
+          laneBranches={
+            new Map(
+              [1, 2].map((digit) => [
+                sha(digit),
+                {
+                  tip: {
+                    kind: "branch",
+                    name: "feat/graph",
+                    isHead: false,
+                    local: true,
+                    remotes: [],
+                  },
+                  at: sha(1),
+                },
+              ])
+            )
+          }
+          selected={null}
+          onSelect={vi.fn()}
+        />
+      </BranchCheckoutContext>
+    )
+
+    // The labelled commit keeps its label, with no lane branch besides.
+    expect(
+      within(row(1)).queryByText("Sur la branche feat/graph")
+    ).not.toBeInTheDocument()
+    const lane = within(row(2)).getByText("Sur la branche feat/graph")
+    expect(within(row(3)).queryByText(/Sur la branche/)).not.toBeInTheDocument()
+
+    await userEvent.dblClick(lane)
+
+    expect(checkout).toHaveBeenCalledExactlyOnceWith({
+      kind: "local",
+      name: "feat/graph",
+    })
   })
 })

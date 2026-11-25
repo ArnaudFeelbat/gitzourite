@@ -16,7 +16,9 @@ import {
   TooltipTrigger,
 } from "@/shared/ui/components/ui/tooltip"
 
+import type { LaneTip } from "../../domain/lane-branch"
 import type { RefTip } from "../../domain/refs"
+import { SHOWN_WITH_ROW } from "./graph-geometry"
 
 /**
  * The column's width. Every row keeps it, labelled or not, so the graph
@@ -95,6 +97,72 @@ function TipFace({ tip }: { readonly tip: RefTip }) {
   }
 }
 
+/** What the lane's branch says, in the tooltip and to a screen reader. */
+function useLaneDescription(): (tip: LaneTip) => string {
+  const { t } = useTranslation("history")
+  return (tip) => {
+    switch (tip.kind) {
+      case "branch":
+        return t("refs.laneBranch", { name: tip.name })
+      case "detached-head":
+        return t("refs.laneDetachedHead")
+      default:
+        return assertNever(tip)
+    }
+  }
+}
+
+/** The branch a commit's lane belongs to, given to an unlabelled commit. */
+export interface LaneLabel {
+  readonly tip: LaneTip
+  /** Checks that branch out on double click; none when absent. */
+  readonly onCheckout?: (() => void) | undefined
+}
+
+/**
+ * The lane's branch on a commit with no label, as GitKraken shows it on
+ * hover: a faded, dashed label with its line, seen only while the pointer
+ * is over the row or the row is selected.
+ */
+function LaneLabelView({
+  lane,
+  colour,
+}: {
+  readonly lane: LaneLabel
+  readonly colour: string
+}) {
+  const description = useLaneDescription()(lane.tip)
+  return (
+    <span className={cn("flex min-w-0 flex-1 items-center", SHOWN_WITH_ROW)}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span
+              style={{
+                borderColor: colour,
+                backgroundColor: `color-mix(in oklch, ${colour} 10%, transparent)`,
+              }}
+              className="flex h-5 min-w-0 items-center gap-1 rounded-sm border border-dashed px-1.5 text-xs opacity-50 [&_svg]:size-3"
+            />
+          }
+          onDoubleClick={lane.onCheckout}
+        >
+          <span aria-hidden className="flex min-w-0 items-center gap-1">
+            <TipFace tip={lane.tip} />
+          </span>
+          <span className="sr-only">{description}</span>
+        </TooltipTrigger>
+        <TooltipContent>{description}</TooltipContent>
+      </Tooltip>
+      <span
+        aria-hidden
+        style={{ borderColor: colour }}
+        className="h-0 min-w-2 flex-1 border-t-2 border-dashed opacity-50"
+      />
+    </span>
+  )
+}
+
 function isHead(tip: RefTip): boolean {
   return tip.kind === "detached-head" || (tip.kind === "branch" && tip.isHead)
 }
@@ -105,19 +173,31 @@ interface RefColumnProps {
   readonly colour: string
   /** Checks out the first tip's branch on double click; none when absent. */
   readonly onCheckout?: (() => void) | undefined
+  /** The lane's branch, shown with the row when the commit has no tip. */
+  readonly lane?: LaneLabel | undefined
 }
 
 /**
  * A commit's branches and tags, left of the graph: the first tip, the rest
  * folded into "+N", and a line running to the commit's node. Double-clicking
- * the first tip checks its branch out, as in GitKraken.
+ * the first tip checks its branch out, as in GitKraken. A commit with no
+ * tip shows its lane's branch, faded, while its row is hovered or selected.
  */
-export function RefColumn({ tips, colour, onCheckout }: RefColumnProps) {
+export function RefColumn({ tips, colour, onCheckout, lane }: RefColumnProps) {
   const { t } = useTranslation("history")
   const describe = useTipDescriptions()
   const [first, ...folded] = tips
   if (first === undefined) {
-    return <div className={cn("shrink-0", REF_COLUMN_WIDTH)} />
+    return (
+      <div
+        className={cn(
+          "flex h-full shrink-0 items-center pl-1",
+          REF_COLUMN_WIDTH
+        )}
+      >
+        {lane !== undefined && <LaneLabelView lane={lane} colour={colour} />}
+      </div>
+    )
   }
   const descriptions = describe(first)
   const foldedDescriptions = folded.flatMap(describe)

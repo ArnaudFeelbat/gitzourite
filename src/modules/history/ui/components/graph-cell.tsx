@@ -1,11 +1,13 @@
 import { LANE_WIDTH } from "../../domain/graph-width"
 import type { GraphRow, GraphSegment } from "../../domain/lane-layout"
-import { ROW_HEIGHT, laneColour } from "./graph-geometry"
+import { ROW_HEIGHT, SHOWN_WITH_ROW, laneColour } from "./graph-geometry"
 
 const NODE_RADIUS = 4.5
 const MERGE_RADIUS = 3.5
 const LINE_WIDTH = 2
 const MIDDLE = ROW_HEIGHT / 2
+/** The lane branch's line, dashed as its label's border. */
+const LANE_LINE_DASHES = "3 2"
 
 function x(column: number): number {
   return column * LANE_WIDTH + LANE_WIDTH / 2
@@ -28,9 +30,14 @@ interface GraphCellProps {
   /** The graph column's width, in pixels: lanes beyond it are clipped. */
   readonly width: number
   readonly isMerge: boolean
-  /** Whether a branch's label stands left of the row: its line runs to the node. */
-  readonly tipLine: boolean
+  /**
+   * What stands left of the row, whose line runs to the node: a branch's
+   * label, the lane's branch shown only with the row, or nothing.
+   */
+  readonly tipLine: TipLine
 }
+
+export type TipLine = "label" | "lane" | "none"
 
 /**
  * One row of the graph: the halves of the lanes that cross it, and the
@@ -64,11 +71,15 @@ export function GraphCell({ row, width, isMerge, tipLine }: GraphCellProps) {
           fill="none"
         />
       ))}
-      {tipLine && (
+      {tipLine !== "none" && (
         <path
           d={`M 0 ${MIDDLE} L ${x(column)} ${MIDDLE}`}
           stroke={colour}
           strokeWidth={LINE_WIDTH}
+          {...(tipLine === "lane" && {
+            strokeDasharray: LANE_LINE_DASHES,
+            className: SHOWN_WITH_ROW,
+          })}
         />
       )}
       <circle

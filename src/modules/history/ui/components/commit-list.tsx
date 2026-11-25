@@ -33,6 +33,7 @@ import {
   type CommitSummary,
 } from "../../domain/commit"
 import { AUTO_GRAPH_WIDTH, graphColumnWidth } from "../../domain/graph-width"
+import type { LaneBranch } from "../../domain/lane-branch"
 import type { GraphLayout } from "../../domain/lane-layout"
 import {
   tipCheckout,
@@ -49,7 +50,7 @@ import {
 } from "../../domain/selection"
 import { useFormatDate } from "@/shared/ui/hooks/use-format-date"
 import { GraphCell, PinnedCell } from "./graph-cell"
-import { ROW_HEIGHT, laneColour } from "./graph-geometry"
+import { COMMIT_ROW_GROUP, ROW_HEIGHT, laneColour } from "./graph-geometry"
 import { GraphWidthHandle } from "./graph-width-handle"
 import type { GraphWidthSetting } from "../hooks/use-graph-width"
 import { REF_COLUMN_WIDTH, RefColumn } from "./ref-column"
@@ -63,6 +64,7 @@ const PREFETCH_ROWS = 40
 const NO_TIPS: readonly RefTip[] = []
 const NO_BRANCHES: BranchesAt = { local: [], remote: [] }
 const NO_BRANCHES_BY_COMMIT: ReadonlyMap<CommitSha, BranchesAt> = new Map()
+const NO_LANE_BRANCHES: ReadonlyMap<CommitSha, LaneBranch> = new Map()
 const NO_PINNED_ROWS: readonly GraphPinnedRow[] = []
 /** Without a setting given, the graph fits its lanes and stays so. */
 const FITTED_GRAPH: GraphWidthSetting = {
@@ -161,6 +163,11 @@ interface CommitListProps {
   /** Null for a search's flat list. */
   readonly layout: GraphLayout | null
   readonly tips: ReadonlyMap<CommitSha, readonly RefTip[]>
+  /**
+   * The branch each commit's lane belongs to, shown on an unlabelled row
+   * while hovered or selected; none in a search's flat list.
+   */
+  readonly laneBranches?: ReadonlyMap<CommitSha, LaneBranch>
   /** The branches on each commit, for the menu; none while unread. */
   readonly branches?: ReadonlyMap<CommitSha, BranchesAt>
   /** What HEAD points at, for the menu; null while unread. */
@@ -203,6 +210,7 @@ export function CommitList({
   commits,
   layout,
   tips,
+  laneBranches = NO_LANE_BRANCHES,
   branches = NO_BRANCHES_BY_COMMIT,
   head = null,
   selected,
@@ -499,16 +507,18 @@ export function CommitList({
     return [commit]
   }
 
-  /** What double-clicking a commit's first label does; nothing for some. */
+  /**
+   * What double-clicking a label for `tip`, which points at `sha`, does;
+   * nothing for some.
+   */
   const checkoutOf = (
     sha: CommitSha,
-    commitTips: readonly RefTip[]
+    tip: RefTip | undefined
   ): (() => void) | undefined => {
-    const [first] = commitTips
     const request =
-      first === undefined || checkoutBranch === null
+      tip === undefined || checkoutBranch === null
         ? null
-        : tipCheckout(first, sha, branches, head)
+        : tipCheckout(tip, sha, branches, head)
     return request === null
       ? undefined
       : () => {
@@ -626,6 +636,10 @@ export function CommitList({
               const commitTips = tips.get(commit.sha) ?? NO_TIPS
               const graphRow = layout?.rows[item.index - pinnedCount] ?? null
               const colour = laneColour(graphRow?.colour ?? 0)
+              const laneBranch =
+                commitTips.length === 0
+                  ? laneBranches.get(commit.sha)
+                  : undefined
               return (
                 <div
                   key={commit.sha}
@@ -642,6 +656,7 @@ export function CommitList({
                   }}
                   className={cn(
                     "absolute inset-x-0 top-0 flex items-center gap-3 pr-3 text-sm hover:bg-muted/60",
+                    COMMIT_ROW_GROUP,
                     commitSelected && "bg-primary/10 hover:bg-primary/15"
                   )}
                 >
@@ -650,13 +665,25 @@ export function CommitList({
                     <RefColumn
                       tips={commitTips}
                       colour={colour}
-                      onCheckout={checkoutOf(commit.sha, commitTips)}
+                      onCheckout={checkoutOf(commit.sha, commitTips[0])}
+                      lane={
+                        laneBranch && {
+                          tip: laneBranch.tip,
+                          onCheckout: checkoutOf(laneBranch.at, laneBranch.tip),
+                        }
+                      }
                     />
                     <GraphCell
                       row={graphRow}
                       width={graphPixels}
                       isMerge={commit.parents.length > 1}
-                      tipLine={commitTips.length > 0}
+                      tipLine={
+                        commitTips.length > 0
+                          ? "label"
+                          : laneBranch === undefined
+                            ? "none"
+                            : "lane"
+                      }
                     />
                   </span>
                   <span className="flex min-w-0 flex-1 items-center overflow-hidden">

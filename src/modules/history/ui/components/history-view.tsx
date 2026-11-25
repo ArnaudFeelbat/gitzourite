@@ -32,6 +32,7 @@ import {
   type HistoryPage,
   type HistoryQuery,
 } from "../../domain/history-query"
+import { laneBranchByCommit, type LaneBranch } from "../../domain/lane-branch"
 import { layoutGraph } from "../../domain/lane-layout"
 import {
   branchesByCommit,
@@ -260,6 +261,14 @@ function LoadedHistory({
         : tipsByCommit(refs.data, query, worktreesByBranch(worktrees ?? [])),
     [refs.data, query, worktrees]
   )
+  // A search's flat list has no lanes to name.
+  const laneBranches = useMemo(
+    () =>
+      searching
+        ? new Map<CommitSha, LaneBranch>()
+        : laneBranchByCommit(commits, tips),
+    [searching, commits, tips]
+  )
   const branches = useMemo(
     () =>
       refs.data === undefined
@@ -294,6 +303,7 @@ function LoadedHistory({
         commits={commits}
         layout={layout}
         tips={tips}
+        laneBranches={laneBranches}
         branches={branches}
         head={head ?? null}
         selected={selected}

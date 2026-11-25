@@ -2,9 +2,16 @@ import type { CommitSha } from "./commit"
 import type { GraphCommit } from "./lane-layout"
 import type { RefTip } from "./refs"
 
+/** A tip that may own a lane: a branch or a detached HEAD, never a tag. */
+export type LaneTip = Exclude<RefTip, { kind: "tag" }>
+
+function ownsLanes(tip: RefTip): tip is LaneTip {
+  return tip.kind !== "tag"
+}
+
 /** The tip whose lane a commit is drawn in, and the commit it points at. */
 export interface LaneBranch {
-  readonly tip: RefTip
+  readonly tip: LaneTip
   /** The tip's own commit: where checking it out reads its branches. */
   readonly at: CommitSha
 }
@@ -16,8 +23,8 @@ export interface LaneBranch {
  * then branches only on remotes) is thus the priority: the label read
  * first owns the lane, and a local branch wins over one only on remotes.
  */
-function laneOwner(tips: readonly RefTip[]): RefTip | undefined {
-  return tips.find((tip) => tip.kind !== "tag")
+function laneOwner(tips: readonly RefTip[]): LaneTip | undefined {
+  return tips.find(ownsLanes)
 }
 
 /**
