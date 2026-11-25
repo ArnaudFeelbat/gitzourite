@@ -5,9 +5,7 @@ import type { Container } from "@/composition/container"
 import { ContainerProvider } from "@/composition/container-provider"
 import { ThemeProvider } from "@/shared/ui/components/theme-provider"
 import { TooltipProvider } from "@/shared/ui/components/ui/tooltip"
-
-/** A tooltip waits this long under the pointer, so passing over a control shows nothing. */
-export const TOOLTIP_OPEN_DELAY_MS = 1000
+import { HOVER_OPEN_DELAY_MS } from "@/shared/ui/lib/hover-delay"
 
 interface AppProvidersProps {
   readonly container: Container
@@ -21,7 +19,7 @@ interface AppProvidersProps {
 export function AppProviders({
   container,
   queryClient,
-  tooltipDelayMs = TOOLTIP_OPEN_DELAY_MS,
+  tooltipDelayMs = HOVER_OPEN_DELAY_MS,
   children,
 }: AppProvidersProps) {
   return (

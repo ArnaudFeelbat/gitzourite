@@ -10,7 +10,9 @@ import {
   TooltipTrigger,
 } from "@/shared/ui/components/ui/tooltip"
 
-import { AppProviders, TOOLTIP_OPEN_DELAY_MS } from "./app-providers"
+import { HOVER_OPEN_DELAY_MS } from "@/shared/ui/lib/hover-delay"
+
+import { AppProviders } from "./app-providers"
 import { createQueryClient } from "./query-client"
 import { instantMocks } from "@/test/render-app"
 
@@ -39,7 +41,7 @@ describe("AppProviders", () => {
 
     await user.hover(screen.getByRole("button", { name: "Fetch" }))
     act(() => {
-      vi.advanceTimersByTime(TOOLTIP_OPEN_DELAY_MS - 100)
+      vi.advanceTimersByTime(HOVER_OPEN_DELAY_MS - 100)
     })
     expect(screen.queryByText("Fetch every remote")).not.toBeInTheDocument()
 
