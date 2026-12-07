@@ -19,8 +19,6 @@ export interface StashOperationsFixture {
   readonly clean: RepositoryPath
   /** A repository with an operation stopped on conflicts. */
   readonly stopped: RepositoryPath
-  /** A repository with no stash. */
-  readonly empty: RepositoryPath
   /** A stash that applies without conflict. */
   readonly applies: StashIn
   /** A stash that conflicts in `file`. */
@@ -103,21 +101,6 @@ export function describeStashOperationsContract(
         })
       })
     }
-
-    it("pops the newest stash when none is named", async () => {
-      const { operations, clean } = createFixture()
-
-      expect(await operations.pop(clean, null)).toMatchObject({ ok: true })
-    })
-
-    it("says there is no stash to pop", async () => {
-      const { operations, empty } = createFixture()
-
-      expect(await operations.pop(empty, null)).toMatchObject({
-        ok: false,
-        error: { kind: "not-found" },
-      })
-    })
 
     it("drops a stash, which is then gone", async () => {
       const { operations, applies } = createFixture()

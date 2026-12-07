@@ -18,7 +18,6 @@ describeStashOperationsContract(() => ({
   dirty: CANOPEE,
   clean: GITZOURITE,
   stopped: fictionalRepository("lanterne"),
-  empty: fictionalRepository("brouillon"),
   applies: {
     repository: GITZOURITE,
     stash: stashSha(seededStashes("gitzourite").feature.sha),

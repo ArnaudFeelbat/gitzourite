@@ -52,7 +52,7 @@ export class TauriStashOperations implements StashOperations {
 
   pop(
     repository: RepositoryPath,
-    sha: CommitSha | null
+    sha: CommitSha
   ): Promise<Result<StashOutcome, StashApplyFailure>> {
     return this.#bringBack("stash_pop", { path: repository, sha })
   }
@@ -73,7 +73,7 @@ export class TauriStashOperations implements StashOperations {
 
   async #bringBack(
     command: "stash_apply" | "stash_pop",
-    args: { readonly path: RepositoryPath; readonly sha: CommitSha | null }
+    args: { readonly path: RepositoryPath; readonly sha: CommitSha }
   ): Promise<Result<StashOutcome, StashApplyFailure>> {
     const outcome = await invokeCommand(command, args, appliedDto)
     return outcome.ok

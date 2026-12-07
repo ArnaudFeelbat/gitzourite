@@ -11,7 +11,6 @@ import { TauriStashOperations } from "./tauri-stash-operations"
 const DIRTY = fictionalRepository("canopee")
 const CLEAN = fictionalRepository("gitzourite")
 const STOPPED = fictionalRepository("lanterne")
-const EMPTY = fictionalRepository("brouillon")
 
 const APPLIES = "a".repeat(40)
 const CONFLICTS = "b".repeat(40)
@@ -36,8 +35,6 @@ function fakeRust(): void {
         return path === DIRTY ? null : refusal("nothing-to-stash")
       case "stash_apply":
       case "stash_pop": {
-        if (sha === null && path === EMPTY) return refusal("not-found")
-        if (sha === null) return { kind: "applied" }
         if (typeof sha !== "string" || !stashes.has(sha)) {
           return refusal("not-found")
         }
@@ -76,7 +73,6 @@ describeStashOperationsContract(() => {
     dirty: DIRTY,
     clean: CLEAN,
     stopped: STOPPED,
-    empty: EMPTY,
     applies: { repository: CLEAN, stash: stashSha(APPLIES) },
     conflicts: {
       repository: CLEAN,
@@ -101,13 +97,13 @@ describe("TauriStashOperations", () => {
 
     await operations.push(CLEAN)
     await operations.apply(CLEAN, stashSha(APPLIES))
-    await operations.pop(CLEAN, null)
+    await operations.pop(CLEAN, stashSha(APPLIES))
     await operations.drop(CLEAN, stashSha(APPLIES))
 
     expect(calls).toEqual([
       { command: "stash_push", args: { path: CLEAN } },
       { command: "stash_apply", args: { path: CLEAN, sha: APPLIES } },
-      { command: "stash_pop", args: { path: CLEAN, sha: null } },
+      { command: "stash_pop", args: { path: CLEAN, sha: APPLIES } },
       { command: "stash_drop", args: { path: CLEAN, sha: APPLIES } },
     ])
   })
@@ -115,7 +111,9 @@ describe("TauriStashOperations", () => {
   it("reads unmerged files left by a stash as a refusal", async () => {
     mockIPC(() => refusal("unmerged-files"))
 
-    expect(await new TauriStashOperations().pop(CLEAN, null)).toEqual({
+    expect(
+      await new TauriStashOperations().pop(CLEAN, stashSha(APPLIES))
+    ).toEqual({
       ok: false,
       error: { kind: "unmerged-files", details: null },
     })

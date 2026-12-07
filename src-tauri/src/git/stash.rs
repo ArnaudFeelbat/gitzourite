@@ -172,16 +172,10 @@ pub fn apply(git: &Git, dir: &Path, sha: &str) -> Result<Applied, GitError> {
     apply_entry(git, dir, &entry)
 }
 
-/// Applies the stash `sha`, or the newest one when `None`, then drops it,
-/// as `git stash pop` does; one that conflicts is kept.
-pub fn pop(git: &Git, dir: &Path, sha: Option<&str>) -> Result<Applied, GitError> {
-    let entry = match sha {
-        Some(sha) => find(git, dir, sha)?,
-        None => entries(git, dir)?
-            .into_iter()
-            .next()
-            .ok_or_else(|| GitError::new(GitErrorKind::NotFound, "there is no stash"))?,
-    };
+/// Applies the stash `sha`, then drops it, as `git stash pop` does; one
+/// that conflicts is kept.
+pub fn pop(git: &Git, dir: &Path, sha: &str) -> Result<Applied, GitError> {
+    let entry = find(git, dir, sha)?;
     operation::require_idle(git, dir)?;
     let applied = apply_entry(git, dir, &entry)?;
     if applied == Applied::Applied {
@@ -504,12 +498,12 @@ mod tests {
     }
 
     #[test]
-    fn pops_the_newest_stash_back_and_drops_it() {
+    fn pops_a_stash_back_and_drops_it() {
         let (_dir, repo) = setup();
         let older = stash_work(&repo, "older\n", "older\n");
-        stash_work(&repo, "newer\n", "newer\n");
+        let newer = stash_work(&repo, "newer\n", "newer\n");
 
-        let popped = pop(&git(), &repo, None).unwrap();
+        let popped = pop(&git(), &repo, &newer).unwrap();
 
         assert_eq!(popped, Applied::Applied);
         assert_eq!(read(&repo, "shared.txt"), "newer\n");
@@ -536,7 +530,7 @@ mod tests {
         // Read in the UI as stash@{0}, then another push makes it stash@{1}.
         let newer = stash_work(&repo, "newer\n", "newer\n");
 
-        let popped = pop(&git(), &repo, Some(&named)).unwrap();
+        let popped = pop(&git(), &repo, &named).unwrap();
 
         assert_eq!(popped, Applied::Applied);
         assert_eq!(read(&repo, "shared.txt"), "named\n");
@@ -570,7 +564,7 @@ mod tests {
             GitErrorKind::NotFound
         );
         assert_eq!(
-            pop(&git(), &repo, None).unwrap_err().kind,
+            pop(&git(), &repo, &sha).unwrap_err().kind,
             GitErrorKind::NotFound
         );
         assert_eq!(
@@ -585,19 +579,19 @@ mod tests {
         let sha = stash_work(&repo, "stashed\n", "new\n");
         commit_file(&repo, "shared.txt", "committed since\n", "since");
 
-        let popped = pop(&git(), &repo, Some(&sha)).unwrap();
+        let popped = pop(&git(), &repo, &sha).unwrap();
 
         let Applied::Conflicted { conflicts } = popped else {
             panic!("the pop did not stop on its conflict");
         };
         assert_eq!(conflicts.len(), 1);
         assert_eq!(conflicts[0].path, "shared.txt");
-        assert_eq!(shas(&repo), [sha]);
+        assert_eq!(shas(&repo), [sha.as_str()]);
         // No operation to continue or abort: the conflicts are resolved by hand.
         assert_eq!(operation::state(&git(), &repo).unwrap(), State::Idle);
         // Nothing is started on top of unmerged files.
         assert_eq!(
-            pop(&git(), &repo, None).unwrap_err().kind,
+            pop(&git(), &repo, &sha).unwrap_err().kind,
             GitErrorKind::UnmergedFiles
         );
     }
@@ -608,7 +602,7 @@ mod tests {
         let sha = stash_work(&repo, "stashed\n", "new\n");
         fs::write(repo.join("shared.txt"), "local\n").unwrap();
 
-        let error = pop(&git(), &repo, None).unwrap_err();
+        let error = pop(&git(), &repo, &sha).unwrap_err();
 
         assert_eq!(error.kind, GitErrorKind::WouldOverwrite);
         assert!(error.details.unwrap().contains("shared.txt"));
@@ -622,7 +616,7 @@ mod tests {
         let sha = stash_work(&repo, "base\n", "stashed\n");
         fs::write(repo.join("new.txt"), "in the way\n").unwrap();
 
-        let error = pop(&git(), &repo, None).unwrap_err();
+        let error = pop(&git(), &repo, &sha).unwrap_err();
 
         assert_eq!(error.kind, GitErrorKind::WouldOverwrite);
         assert_eq!(shas(&repo), [sha]);

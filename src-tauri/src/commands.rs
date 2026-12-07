@@ -299,11 +299,10 @@ pub async fn stash_apply(path: String, sha: String) -> Result<Applied, GitError>
     off_main_thread(move || stash::apply(&Git::locate()?, &PathBuf::from(path), &sha)).await
 }
 
-/// Applies the stash `sha`, or the newest one, and drops it unless it
-/// conflicted.
+/// Applies the stash `sha` and drops it unless it conflicted.
 #[tauri::command]
-pub async fn stash_pop(path: String, sha: Option<String>) -> Result<Applied, GitError> {
-    off_main_thread(move || stash::pop(&Git::locate()?, &PathBuf::from(path), sha.as_deref())).await
+pub async fn stash_pop(path: String, sha: String) -> Result<Applied, GitError> {
+    off_main_thread(move || stash::pop(&Git::locate()?, &PathBuf::from(path), &sha)).await
 }
 
 /// Deletes the stash `sha`.

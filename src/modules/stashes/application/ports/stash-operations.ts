@@ -21,13 +21,10 @@ export interface StashOperations {
     repository: RepositoryPath,
     stash: CommitSha
   ): Promise<Result<StashOutcome, StashApplyFailure>>
-  /**
-   * Applies the stash, or the newest one when null, then drops it; one
-   * that conflicts is kept.
-   */
+  /** Applies the stash, then drops it; one that conflicts is kept. */
   pop(
     repository: RepositoryPath,
-    stash: CommitSha | null
+    stash: CommitSha
   ): Promise<Result<StashOutcome, StashApplyFailure>>
   /** Deletes the stash. */
   drop(
