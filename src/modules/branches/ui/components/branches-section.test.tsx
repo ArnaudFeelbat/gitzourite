@@ -338,10 +338,12 @@ describe("BranchesSection", () => {
   it("says the branches failed, and tries again", async () => {
     const mocks = instantMocks()
     const { catalog } = renderGitzourite(mocks)
+    // Once the first read is done, so the refresh is the one that fails.
+    await within(await tree()).findAllByRole("treeitem")
     const list = vi.spyOn(catalog, "list")
     list.mockRejectedValueOnce(new GatewayError("failed"))
     await userEvent.click(
-      await within(await toolbar()).findByRole("button", { name: "Actualiser" })
+      within(await toolbar()).getByRole("button", { name: "Actualiser" })
     )
 
     await userEvent.click(

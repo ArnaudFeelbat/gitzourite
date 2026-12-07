@@ -36,18 +36,14 @@ describe("ConflictsBanner", () => {
     ).toBeEnabled()
   })
 
-  it("keeps Continue disabled while files are unmerged, saying why", async () => {
+  it("keeps Continue disabled while files are unmerged", async () => {
     renderWithRepository(lanterne)
 
     const resume = within(await banner()).getByRole("button", {
       name: "Continuer",
     })
-    await userEvent.hover(resume)
 
     expect(resume).toHaveAttribute("aria-disabled", "true")
-    expect(
-      await screen.findByText("Marquez d’abord les 3 conflits résolus.")
-    ).toBeInTheDocument()
   })
 
   it("shows files left unmerged with no operation, with nothing to continue", async () => {

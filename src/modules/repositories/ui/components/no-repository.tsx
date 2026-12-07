@@ -16,11 +16,6 @@ import {
   EmptyTitle,
 } from "@/shared/ui/components/ui/empty"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 
 import type { KnownRepository } from "../../domain/repository"
 import { useStartClone } from "../hooks/use-start-clone"
@@ -82,29 +77,22 @@ export function NoRepository({ recents }: NoRepositoryProps) {
             <ul className="flex flex-col">
               {recents.map((recent) => (
                 <li key={recent.path}>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          disabled={open.isPending}
-                          className="h-auto w-full justify-start py-1.5"
-                          onClick={() => {
-                            open.mutate({ kind: "recent", recent })
-                          }}
-                        >
-                          <HistoryIcon />
-                          <span className="flex min-w-0 flex-col items-start">
-                            <span>{recent.name}</span>
-                            <span className="w-full truncate text-xs font-normal text-muted-foreground">
-                              {recent.path}
-                            </span>
-                          </span>
-                        </Button>
-                      }
-                    />
-                    <TooltipContent>{recent.path}</TooltipContent>
-                  </Tooltip>
+                  <Button
+                    variant="ghost"
+                    disabled={open.isPending}
+                    className="h-auto w-full justify-start py-1.5"
+                    onClick={() => {
+                      open.mutate({ kind: "recent", recent })
+                    }}
+                  >
+                    <HistoryIcon />
+                    <span className="flex min-w-0 flex-col items-start">
+                      <span>{recent.name}</span>
+                      <span className="w-full truncate text-xs font-normal text-muted-foreground">
+                        {recent.path}
+                      </span>
+                    </span>
+                  </Button>
                 </li>
               ))}
             </ul>

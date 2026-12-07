@@ -175,22 +175,18 @@ describe("PullToolbarAction", () => {
     ).toBeInTheDocument()
   })
 
-  it("stays disabled while a cherry-pick is in progress, saying why", async () => {
+  it("stays disabled while a cherry-pick is in progress", async () => {
     renderWithRepository(lanterne)
 
     const button = await pullButton()
-    await userEvent.hover(button)
 
-    expect(
-      await screen.findByText("Un cherry-pick est en cours.")
-    ).toBeInTheDocument()
     expect(button).toHaveAttribute("aria-disabled", "true")
     expect(
       within(await toolbar()).getByRole("button", { name: "Mode de pull" })
     ).toHaveAttribute("aria-disabled", "true")
   })
 
-  it("stays disabled on a branch that tracks nothing, saying why", async () => {
+  it("stays disabled on a branch that tracks nothing", async () => {
     const mocks = instantMocks()
     const repository = mocks.world.repository(gitzourite.path)
     const develop = repository.localBranch("develop")
@@ -199,26 +195,17 @@ describe("PullToolbarAction", () => {
     repository.setHead({ kind: "branch", name: "feat/solo" })
     renderWithRepository(gitzourite, mocks)
 
-    await userEvent.hover(await pullButton())
-
-    expect(
-      await screen.findByText("feat/solo n’a pas d’upstream.")
-    ).toBeInTheDocument()
     expect(await pullButton()).toHaveAttribute("aria-disabled", "true")
   })
 
-  it("stays disabled on a detached HEAD, saying why", async () => {
+  it("stays disabled on a detached HEAD", async () => {
     const mocks = instantMocks()
     const repository = mocks.world.repository(lanterne.path)
     repository.setOperation(null)
     repository.workTree.clearConflicts()
     renderWithRepository(lanterne, mocks)
 
-    await userEvent.hover(await pullButton())
-
-    expect(
-      await screen.findByText("HEAD détachée : rien à puller.")
-    ).toBeInTheDocument()
+    expect(await pullButton()).toHaveAttribute("aria-disabled", "true")
   })
 
   it("pulls in each mode from the palette", async () => {

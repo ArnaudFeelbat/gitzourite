@@ -119,7 +119,7 @@ describe("BranchToolbarActions", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   })
 
-  it("keeps Push disabled on a detached HEAD, saying why", async () => {
+  it("keeps Push disabled on a detached HEAD", async () => {
     renderWithRepository(lanterne)
     await within(await toolbar()).findByRole("button", {
       name: /^HEAD détachée/,
@@ -127,10 +127,6 @@ describe("BranchToolbarActions", () => {
 
     const push = within(await toolbar()).getByRole("button", { name: "Push" })
     expect(push).toHaveAttribute("aria-disabled", "true")
-    await userEvent.hover(push)
-    expect(
-      await screen.findByText(/HEAD détachée : rien à pousser/)
-    ).toBeInTheDocument()
   })
 
   it("says lanterne's remote cannot be reached on Fetch", async () => {

@@ -1,25 +1,11 @@
 import { cn } from "@/shared/ui/lib/utils"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 
 interface TruncatedTextProps {
   readonly text: string
   readonly className?: string
 }
 
-/** Text cut to its box, whose tooltip shows it whole. */
+/** Text cut to its box, on one line; the app shows no tooltips. */
 export function TruncatedText({ text, className }: TruncatedTextProps) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<span className={cn("min-w-0 truncate", className)} />}
-      >
-        {text}
-      </TooltipTrigger>
-      <TooltipContent className="max-w-96 break-words">{text}</TooltipContent>
-    </Tooltip>
-  )
+  return <span className={cn("min-w-0 truncate", className)}>{text}</span>
 }

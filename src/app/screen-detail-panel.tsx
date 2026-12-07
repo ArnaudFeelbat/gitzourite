@@ -3,16 +3,10 @@ import type { KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/ui/components/ui/button"
-import { Kbd } from "@/shared/ui/components/ui/kbd"
 import {
   ResizableHandle,
   ResizablePanel,
 } from "@/shared/ui/components/ui/resizable"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 import type { ScreenHandle } from "@/shared/ui/module"
 
 // In pixels; the graph takes what the side panels leave.
@@ -75,23 +69,14 @@ export function ScreenDetailPanel({
           }}
         >
           <div className="flex shrink-0 justify-end px-1 pt-1">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("shell.closeDetail")}
-                    onClick={panel.close}
-                  />
-                }
-              >
-                <XIcon />
-              </TooltipTrigger>
-              <TooltipContent>
-                {t("shell.closeDetail")} <Kbd>{t("shell.closeDetailKey")}</Kbd>
-              </TooltipContent>
-            </Tooltip>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("shell.closeDetail")}
+              onClick={panel.close}
+            >
+              <XIcon />
+            </Button>
           </div>
           <div className="min-h-0 flex-1">{panel.content}</div>
         </aside>

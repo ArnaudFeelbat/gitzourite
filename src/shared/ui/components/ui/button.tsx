@@ -4,8 +4,8 @@ import { cn } from "cn"
 
 // Patched from the registry: with `focusableWhenDisabled`, Base UI marks a
 // disabled button with `data-disabled` and `aria-disabled` instead of the
-// native attribute, so it keeps focus and its tooltip; the registry styles
-// only `:disabled`. It keeps its pointer events, for the tooltip.
+// native attribute, so it keeps focus; the registry styles only
+// `:disabled`. It keeps its pointer events, for its not-allowed cursor.
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-disabled:cursor-not-allowed data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {

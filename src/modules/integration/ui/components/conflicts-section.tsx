@@ -15,11 +15,6 @@ import { Badge } from "@/shared/ui/components/ui/badge"
 import { Button } from "@/shared/ui/components/ui/button"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import type { Conflict } from "../../domain/operation"
@@ -180,44 +175,30 @@ function ConflictRow({
           {t(`conflicts.kind.${conflict.kind}`)}
         </span>
       </span>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t("conflicts.open", { path: conflict.path })}
-              onClick={() => {
-                actions.openInEditor(conflict.path)
-              }}
-            />
-          }
-        >
-          <SquareArrowOutUpRightIcon />
-        </TooltipTrigger>
-        <TooltipContent>{t("conflicts.openHint")}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t("conflicts.markResolved", { path: conflict.path })}
-              data-conflict-action="mark-resolved"
-              data-conflict-path={conflict.path}
-              disabled={resolving !== null}
-              focusableWhenDisabled
-              onClick={() => {
-                actions.markResolved(conflict.path, onResolved)
-              }}
-            />
-          }
-        >
-          {marking ? <Spinner aria-hidden /> : <CheckIcon />}
-        </TooltipTrigger>
-        <TooltipContent>{t("conflicts.markResolvedHint")}</TooltipContent>
-      </Tooltip>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t("conflicts.open", { path: conflict.path })}
+        onClick={() => {
+          actions.openInEditor(conflict.path)
+        }}
+      >
+        <SquareArrowOutUpRightIcon />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t("conflicts.markResolved", { path: conflict.path })}
+        data-conflict-action="mark-resolved"
+        data-conflict-path={conflict.path}
+        disabled={resolving !== null}
+        focusableWhenDisabled
+        onClick={() => {
+          actions.markResolved(conflict.path, onResolved)
+        }}
+      >
+        {marking ? <Spinner aria-hidden /> : <CheckIcon />}
+      </Button>
     </div>
   )
 }

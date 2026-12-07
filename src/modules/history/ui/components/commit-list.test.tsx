@@ -728,7 +728,7 @@ describe("CommitList's folded tips", () => {
     await screen.findByRole("listbox", { name: "Branches et tags du commit" })
   }
 
-  it("opens on hover after the tooltips' delay, naming every tip", async () => {
+  it("opens on hover after a rest, naming every tip", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

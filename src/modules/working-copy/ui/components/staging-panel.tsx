@@ -26,11 +26,6 @@ import {
 } from "@/shared/ui/components/ui/empty"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 import { useWorkInProgressSections } from "@/shared/ui/hooks/use-work-in-progress-sections"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
@@ -129,31 +124,23 @@ function PanelHeader({ status }: { readonly status: WorkingCopyStatus }) {
   const { t, i18n } = useTranslation("workingCopy")
   const actions = useStagingActions()
   const count = changedFileCount(status)
-  const label = t("panel.discardAll")
   return (
     <div className="flex min-h-9 items-center gap-2 border-b px-2">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={label}
-              disabled={actions.running !== null}
-              focusableWhenDisabled
-              onClick={actions.requestDiscardAll}
-              className="text-destructive hover:text-destructive"
-            >
-              {actions.running?.kind === "discard-all" ? (
-                <Spinner aria-hidden />
-              ) : (
-                <Trash2Icon />
-              )}
-            </Button>
-          }
-        />
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t("panel.discardAll")}
+        disabled={actions.running !== null}
+        focusableWhenDisabled
+        onClick={actions.requestDiscardAll}
+        className="text-destructive hover:text-destructive"
+      >
+        {actions.running?.kind === "discard-all" ? (
+          <Spinner aria-hidden />
+        ) : (
+          <Trash2Icon />
+        )}
+      </Button>
       <p className="text-xs text-muted-foreground">
         {t("wip.summary", {
           count,

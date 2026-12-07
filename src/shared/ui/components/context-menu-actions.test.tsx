@@ -134,24 +134,16 @@ describe("ContextMenuActions", () => {
     expect(run).not.toHaveBeenCalled()
   })
 
-  it("says why an action is disabled in a tooltip on hover, not beneath it", async () => {
+  it("says why an action is disabled to a screen reader, and ignores a click", async () => {
     const run = vi.fn()
     const menu = await openMenu([
       { ...action("Checkout", run), disabledReason: "Already current." },
     ])
     const item = within(menu).getByRole("menuitem", { name: "Checkout" })
-    const tooltip = () =>
-      document.querySelector('[data-slot="tooltip-content"]')
 
     expect(item).toHaveAttribute("aria-disabled", "true")
     expect(item).toHaveAccessibleDescription("Already current.")
-    expect(tooltip()).toBeNull()
 
-    await userEvent.hover(item)
-
-    await waitFor(() => {
-      expect(tooltip()).toHaveTextContent("Already current.")
-    })
     await userEvent.click(item)
     expect(run).not.toHaveBeenCalled()
   })

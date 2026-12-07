@@ -3,11 +3,6 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/shared/ui/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/components/ui/tabs"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 
 import { parseRepositoryPath } from "../../domain/path"
 import {
@@ -49,17 +44,10 @@ export function RepositoryTabs() {
       >
         {tabs.map((tab) => (
           <div key={tab.path} className="group/tab flex items-center">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <TabsTrigger value={tab.path} className="max-w-48 pr-1">
-                    <FolderGit2Icon />
-                    <span className="truncate">{tab.name}</span>
-                  </TabsTrigger>
-                }
-              />
-              <TooltipContent side="bottom">{tab.path}</TooltipContent>
-            </Tooltip>
+            <TabsTrigger value={tab.path} className="max-w-48 pr-1">
+              <FolderGit2Icon />
+              <span className="truncate">{tab.name}</span>
+            </TabsTrigger>
             {/* Out of the tab order: Cmd+W and the palette close the tab
                 shown, and a button inside each tab would double every stop. */}
             <Button

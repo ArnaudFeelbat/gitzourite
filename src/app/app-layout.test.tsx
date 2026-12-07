@@ -1,5 +1,4 @@
 import { screen, within } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import { renderApp } from "@/test/render-app"
@@ -34,16 +33,6 @@ describe("AppLayout with no repository open", () => {
       expect(action).toHaveAttribute("aria-disabled", "true")
       expect(action).not.toHaveAttribute("disabled")
     }
-  })
-
-  it("explains in a tooltip why Pull does nothing yet", async () => {
-    renderApp()
-
-    await userEvent.hover(await screen.findByRole("button", { name: "Pull" }))
-
-    expect(
-      await screen.findByText("Ouvrez d’abord un dépôt.")
-    ).toBeInTheDocument()
   })
 
   it("says the data is fictional when it runs on the mocks", async () => {

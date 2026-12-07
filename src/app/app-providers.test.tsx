@@ -1,53 +1,44 @@
-import { act, render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
 
-import { createContainer } from "@/composition/container"
-import { Button } from "@/shared/ui/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
-
-import { HOVER_OPEN_DELAY_MS } from "@/shared/ui/lib/hover-delay"
+import { createContainer, type Container } from "@/composition/container"
+import { useContainer } from "@/composition/container-context"
 
 import { AppProviders } from "./app-providers"
 import { createQueryClient } from "./query-client"
 import { instantMocks } from "@/test/render-app"
 
+// Harness: says whether it reached the very container and query client given.
+function Probe({
+  container,
+  queryClient,
+}: {
+  readonly container: Container
+  readonly queryClient: QueryClient
+}) {
+  const reachedContainer = useContainer()
+  const reachedQueryClient = useQueryClient()
+  const reached =
+    reachedContainer === container && reachedQueryClient === queryClient
+  return <p>{reached ? "reached" : "missed"}</p>
+}
+
 describe("AppProviders", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-  })
+  it("gives every screen the container and the query client", () => {
+    const container = createContainer(
+      { dataSource: "mock" },
+      {},
+      instantMocks()
+    )
+    const queryClient = createQueryClient()
 
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it("opens a tooltip only after the pointer rests for a second", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(
-      <AppProviders
-        container={createContainer({ dataSource: "mock" }, {}, instantMocks())}
-        queryClient={createQueryClient()}
-      >
-        <Tooltip>
-          <TooltipTrigger render={<Button>Fetch</Button>} />
-          <TooltipContent>Fetch every remote</TooltipContent>
-        </Tooltip>
+      <AppProviders container={container} queryClient={queryClient}>
+        <Probe container={container} queryClient={queryClient} />
       </AppProviders>
     )
 
-    await user.hover(screen.getByRole("button", { name: "Fetch" }))
-    act(() => {
-      vi.advanceTimersByTime(HOVER_OPEN_DELAY_MS - 100)
-    })
-    expect(screen.queryByText("Fetch every remote")).not.toBeInTheDocument()
-
-    act(() => {
-      vi.advanceTimersByTime(100)
-    })
-    expect(await screen.findByText("Fetch every remote")).toBeInTheDocument()
+    expect(screen.getByText("reached")).toBeInTheDocument()
   })
 })

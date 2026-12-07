@@ -3,11 +3,7 @@ import { toast } from "sonner"
 
 import { assertNever, type Result } from "@/shared/domain"
 
-import {
-  continueBlocker,
-  type OngoingOperation,
-  type OperationStatus,
-} from "../../domain/operation"
+import type { OngoingOperation, OperationStatus } from "../../domain/operation"
 import type {
   AbortFailure,
   ContinueFailure,
@@ -43,31 +39,6 @@ export function conflictCountText(
     })
   }
   return t("conflicts.count", { count })
-}
-
-/**
- * Why Continue cannot run now, or null: an action on the operation still
- * running, or what `continueBlocker` says.
- */
-export function continueBlockedText(
-  status: OperationStatus,
-  running: boolean,
-  t: Translate
-): string | null {
-  if (running) {
-    return t("resolve.running")
-  }
-  const blocker = continueBlocker(status)
-  switch (blocker) {
-    case null:
-      return null
-    case "no-operation":
-      return t("resolve.noOperation")
-    case "unmerged-files":
-      return t("resolve.unmerged", { count: status.conflicts.length })
-    default:
-      return assertNever(blocker)
-  }
 }
 
 /** Says in a toast how a continue went. */

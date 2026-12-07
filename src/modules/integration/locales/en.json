@@ -85,14 +85,11 @@
   },
   "pull": {
     "detached": "Detached HEAD: nothing to pull.",
-    "reading": "Reading the branches…",
     "noUpstream": "{{branch}} has no upstream.",
-    "upstreamGone": "{{branch}}’s upstream was deleted.",
     "running": "Pull running.",
     "toolbar": {
       "group": "Pull and its modes",
-      "modes": "Pull mode",
-      "mode": "Mode: {{mode}}"
+      "modes": "Pull mode"
     },
     "command": {
       "merge": "Pull (merge)",
@@ -245,19 +242,14 @@
       "both-modified": "modified on both sides"
     },
     "open": "Open {{path}} in the editor",
-    "openHint": "Open in the editor",
     "openFailed": "Couldn’t open {{path}}.",
     "markResolved": "Mark {{path}} resolved",
-    "markResolvedHint": "Mark resolved",
     "notConflicted": "{{path}} is no longer conflicted."
   },
   "resolve": {
     "continue": "Continue",
     "abort": "Abort",
-    "running": "Action running.",
     "noOperation": "No operation in progress.",
-    "unmerged_one": "Mark the conflict resolved first.",
-    "unmerged_other": "Mark the {{count}} conflicts resolved first.",
     "done": "The {{operation}} is complete.",
     "conflicted_one": "{{operation}} stopped: {{count}} conflict.",
     "conflicted_other": "{{operation}} stopped: {{count}} conflicts.",

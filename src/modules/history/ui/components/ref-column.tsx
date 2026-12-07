@@ -17,11 +17,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/ui/components/ui/popover"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 
 import type { LaneTip } from "../../domain/lane-branch"
 import type { RefTip } from "../../domain/refs"
@@ -33,7 +28,7 @@ import { SHOWN_WITH_ROW } from "./graph-geometry"
  */
 export const REF_COLUMN_WIDTH = "w-32 @2xl:w-44"
 
-/** What a tip is, whole: the tooltip and what a screen reader says. */
+/** What a tip is, whole, as a screen reader says it. */
 function useTipDescriptions(): (tip: RefTip) => readonly string[] {
   const { t } = useTranslation("history")
   return (tip) => {
@@ -104,7 +99,7 @@ function TipFace({ tip }: { readonly tip: RefTip }) {
   }
 }
 
-/** What the lane's branch says, in the tooltip and to a screen reader. */
+/** What the lane's branch says to a screen reader. */
 function useLaneDescription(): (tip: LaneTip) => string {
   const { t } = useTranslation("history")
   return (tip) => {
@@ -141,26 +136,19 @@ function LaneLabelView({
   const description = useLaneDescription()(lane.tip)
   return (
     <span className={cn("flex min-w-0 flex-1 items-center", SHOWN_WITH_ROW)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span
-              style={{
-                borderColor: colour,
-                backgroundColor: `color-mix(in oklch, ${colour} 10%, transparent)`,
-              }}
-              className="flex h-5 min-w-0 items-center gap-1 rounded-sm border border-dashed px-1.5 text-xs opacity-50 [&_svg]:size-3"
-            />
-          }
-          onDoubleClick={lane.onCheckout}
-        >
-          <span aria-hidden className="flex min-w-0 items-center gap-1">
-            <TipFace tip={lane.tip} />
-          </span>
-          <span className="sr-only">{description}</span>
-        </TooltipTrigger>
-        <TooltipContent>{description}</TooltipContent>
-      </Tooltip>
+      <span
+        style={{
+          borderColor: colour,
+          backgroundColor: `color-mix(in oklch, ${colour} 10%, transparent)`,
+        }}
+        className="flex h-5 min-w-0 items-center gap-1 rounded-sm border border-dashed px-1.5 text-xs opacity-50 [&_svg]:size-3"
+        onDoubleClick={lane.onCheckout}
+      >
+        <span aria-hidden className="flex min-w-0 items-center gap-1">
+          <TipFace tip={lane.tip} />
+        </span>
+        <span className="sr-only">{description}</span>
+      </span>
       <span
         aria-hidden
         style={{ borderColor: colour }}
@@ -385,28 +373,16 @@ export function RefColumn({
     <div
       className={cn("flex h-full shrink-0 items-center pl-1", REF_COLUMN_WIDTH)}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={<span {...labelLook(colour, current)} />}
-          onDoubleClick={checkoutOf(first)}
-        >
-          <span aria-hidden className="flex min-w-0 items-center gap-1">
-            <TipFace tip={first} />
+      <span {...labelLook(colour, current)} onDoubleClick={checkoutOf(first)}>
+        <span aria-hidden className="flex min-w-0 items-center gap-1">
+          <TipFace tip={first} />
+        </span>
+        {descriptions.map((description) => (
+          <span key={description} className="sr-only">
+            {description}
           </span>
-          {descriptions.map((description) => (
-            <span key={description} className="sr-only">
-              {description}
-            </span>
-          ))}
-        </TooltipTrigger>
-        <TooltipContent>
-          <ul>
-            {descriptions.map((description) => (
-              <li key={description}>{description}</li>
-            ))}
-          </ul>
-        </TooltipContent>
-      </Tooltip>
+        ))}
+      </span>
       {folded.length > 0 && (
         <TipsPopover
           tips={tips}

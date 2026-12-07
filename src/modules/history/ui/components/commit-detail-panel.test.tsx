@@ -160,8 +160,6 @@ describe("CommitDetailPanel", () => {
 
   it("closes with Escape from inside it", async () => {
     renderSelected(commitTitled("Remove the legacy theme").sha)
-    // Not the close button: its tooltip, open while it has the focus,
-    // takes the first Escape, as a tooltip does.
     const file = await within(await detailPanel()).findByRole("button", {
       name: "Voir le diff de src/index.css",
     })

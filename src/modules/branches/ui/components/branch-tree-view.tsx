@@ -19,11 +19,6 @@ import { assertNever } from "@/shared/domain"
 import { Badge } from "@/shared/ui/components/ui/badge"
 import { Button } from "@/shared/ui/components/ui/button"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 import { cn } from "@/shared/ui/lib/utils"
 
 import {
@@ -382,9 +377,6 @@ function localStatus(branch: LocalBranch, t: Translate): readonly string[] {
 }
 
 function BranchRowContent({ row }: { readonly row: BranchRow }): ReactNode {
-  const { t } = useTranslation("branches")
-  const fullName =
-    row.kind === "local" ? row.branch.name : remoteBranchLabel(row.branch)
   const current = row.kind === "local" && row.branch.isHead
   const Icon = current ? CheckIcon : GitBranchIcon
   const state = row.kind === "local" ? row.branch.upstream?.state : undefined
@@ -397,21 +389,11 @@ function BranchRowContent({ row }: { readonly row: BranchRow }): ReactNode {
           current ? "text-primary" : "text-muted-foreground"
         )}
       />
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span
-              className={cn(
-                "min-w-0 flex-1 truncate",
-                current && "font-semibold"
-              )}
-            />
-          }
-        >
-          {row.label}
-        </TooltipTrigger>
-        <TooltipContent>{fullName}</TooltipContent>
-      </Tooltip>
+      <span
+        className={cn("min-w-0 flex-1 truncate", current && "font-semibold")}
+      >
+        {row.label}
+      </span>
       {state?.kind === "tracking" && state.ahead > 0 && (
         <span
           aria-hidden
@@ -431,12 +413,10 @@ function BranchRowContent({ row }: { readonly row: BranchRow }): ReactNode {
         </span>
       )}
       {state?.kind === "gone" && (
-        <Tooltip>
-          <TooltipTrigger render={<span aria-hidden className="flex" />}>
-            <CloudOffIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          </TooltipTrigger>
-          <TooltipContent>{t("status.gone")}</TooltipContent>
-        </Tooltip>
+        <CloudOffIcon
+          aria-hidden
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
       )}
     </>
   )
@@ -444,7 +424,7 @@ function BranchRowContent({ row }: { readonly row: BranchRow }): ReactNode {
 
 function WorktreeRowContent({ row }: { readonly row: WorktreeRow }): ReactNode {
   const { t } = useTranslation("branches")
-  const { path, branch, main, current } = row.worktree
+  const { branch, main, current } = row.worktree
   const Icon = current ? CheckIcon : TreePineIcon
   return (
     <>
@@ -455,37 +435,20 @@ function WorktreeRowContent({ row }: { readonly row: WorktreeRow }): ReactNode {
           current ? "text-primary" : "text-muted-foreground"
         )}
       />
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span
-              className={cn(
-                "min-w-0 flex-1 truncate",
-                current && "font-semibold"
-              )}
-            />
-          }
-        >
-          {row.label}
-        </TooltipTrigger>
-        <TooltipContent>{path}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span
-              aria-hidden
-              className={cn(
-                "max-w-[50%] shrink truncate text-xs text-muted-foreground",
-                branch === null && "italic"
-              )}
-            />
-          }
-        >
-          {branch ?? t("worktree.detached")}
-        </TooltipTrigger>
-        <TooltipContent>{branch ?? t("worktree.detached")}</TooltipContent>
-      </Tooltip>
+      <span
+        className={cn("min-w-0 flex-1 truncate", current && "font-semibold")}
+      >
+        {row.label}
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "max-w-[50%] shrink truncate text-xs text-muted-foreground",
+          branch === null && "italic"
+        )}
+      >
+        {branch ?? t("worktree.detached")}
+      </span>
       {main && (
         <Badge aria-hidden variant="outline" className="h-4 px-1.5">
           {t("worktree.main")}

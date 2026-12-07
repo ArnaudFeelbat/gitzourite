@@ -22,9 +22,7 @@
     "placeholder": "Message, author or SHA…",
     "clear": "Clear the filter",
     "remotes": "Remote branches",
-    "remotesHint": "Show remote branches",
     "tags": "Tags",
-    "tagsHint": "Show tags",
     "searching": "Search: graph hidden."
   },
   "refs": {

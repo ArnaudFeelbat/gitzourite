@@ -9,11 +9,6 @@ import {
   InputGroupInput,
 } from "@/shared/ui/components/ui/input-group"
 import { Toggle } from "@/shared/ui/components/ui/toggle"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/components/ui/tooltip"
 
 import type { HistoryQuery } from "../../domain/history-query"
 import { useFilterField } from "../hooks/use-filter-focus"
@@ -86,7 +81,6 @@ export function HistoryFilterBar({
       </InputGroup>
       <FilterToggle
         label={t("filter.remotes")}
-        hint={t("filter.remotesHint")}
         pressed={query.remotes}
         onPressedChange={(remotes) => {
           onQueryChange({ ...query, remotes })
@@ -95,7 +89,6 @@ export function HistoryFilterBar({
       />
       <FilterToggle
         label={t("filter.tags")}
-        hint={t("filter.tagsHint")}
         pressed={query.tags}
         onPressedChange={(tags) => {
           onQueryChange({ ...query, tags })
@@ -108,7 +101,6 @@ export function HistoryFilterBar({
 
 interface FilterToggleProps {
   readonly label: string
-  readonly hint: string
   readonly pressed: boolean
   readonly onPressedChange: (pressed: boolean) => void
   readonly icon: ReactNode
@@ -116,29 +108,21 @@ interface FilterToggleProps {
 
 function FilterToggle({
   label,
-  hint,
   pressed,
   onPressedChange,
   icon,
 }: FilterToggleProps) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Toggle
-            variant="outline"
-            size="sm"
-            aria-label={label}
-            pressed={pressed}
-            onPressedChange={onPressedChange}
-          />
-        }
-      >
-        {icon}
-        {/* A narrow panel keeps the icon; the name stays its accessible one. */}
-        <span className="hidden @lg:inline">{label}</span>
-      </TooltipTrigger>
-      <TooltipContent>{hint}</TooltipContent>
-    </Tooltip>
+    <Toggle
+      variant="outline"
+      size="sm"
+      aria-label={label}
+      pressed={pressed}
+      onPressedChange={onPressedChange}
+    >
+      {icon}
+      {/* A narrow panel keeps the icon; the name stays its accessible one. */}
+      <span className="hidden @lg:inline">{label}</span>
+    </Toggle>
   )
 }

@@ -199,10 +199,6 @@
     "authFailed": "Identifiants refusés ou absents.",
     "network": "Dépôt distant injoignable."
   },
-  "toolbar": {
-    "detached": "HEAD détachée : rien à pousser.",
-    "unborn": "Aucun commit."
-  },
   "palette": {
     "heading": "Branches",
     "create": "Créer une branche…",

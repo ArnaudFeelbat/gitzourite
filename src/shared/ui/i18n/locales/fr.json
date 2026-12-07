@@ -12,25 +12,17 @@
   },
   "shell": {
     "mockData": "Données fictives",
-    "mockDataHint": "Hors de Tauri : dépôts fictifs.",
     "sidebar": "Barre latérale",
     "sidebarEmpty": "Aucun dépôt ouvert.",
     "detail": "Détail",
-    "closeDetail": "Fermer le détail",
-    "closeDetailKey": "Échap"
+    "closeDetail": "Fermer le détail"
   },
   "toolbar": {
     "label": "Actions du dépôt",
-    "needsRepository": "Ouvrez d’abord un dépôt.",
     "pull": "Pull",
-    "pullHint": "Intégrer les commits distants",
     "push": "Push",
-    "pushHint": "Envoyer les commits",
-    "branchHint": "Nouvelle branche ici",
     "fetch": "Fetch",
-    "fetchHint": "Récupérer sans intégrer",
     "refresh": "Actualiser",
-    "refreshHint": "Relire le dépôt",
     "commands": "Commandes",
     "branchAction": "Branch"
   },

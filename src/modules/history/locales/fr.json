@@ -22,9 +22,7 @@
     "placeholder": "Message, auteur ou SHA…",
     "clear": "Effacer le filtre",
     "remotes": "Branches distantes",
-    "remotesHint": "Afficher les branches distantes",
     "tags": "Tags",
-    "tagsHint": "Afficher les tags",
     "searching": "Recherche : graphe masqué."
   },
   "refs": {

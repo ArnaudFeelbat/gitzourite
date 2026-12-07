@@ -42,7 +42,6 @@ export function renderApp(
         mocks
       )}
       queryClient={createQueryClient()}
-      tooltipDelayMs={0}
     >
       <RouterProvider router={router} />
     </AppProviders>

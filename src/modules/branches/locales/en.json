@@ -199,10 +199,6 @@
     "authFailed": "Credentials refused or missing.",
     "network": "Remote unreachable."
   },
-  "toolbar": {
-    "detached": "Detached HEAD: nothing to push.",
-    "unborn": "No commit yet."
-  },
   "palette": {
     "heading": "Branches",
     "create": "Create a branch…",

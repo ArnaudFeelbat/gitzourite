@@ -12,25 +12,17 @@
   },
   "shell": {
     "mockData": "Fictional data",
-    "mockDataHint": "Outside Tauri: fictional repositories.",
     "sidebar": "Sidebar",
     "sidebarEmpty": "No repository open.",
     "detail": "Detail",
-    "closeDetail": "Close details",
-    "closeDetailKey": "Esc"
+    "closeDetail": "Close details"
   },
   "toolbar": {
     "label": "Repository actions",
-    "needsRepository": "Open a repository first.",
     "pull": "Pull",
-    "pullHint": "Integrate remote commits",
     "push": "Push",
-    "pushHint": "Send commits",
-    "branchHint": "New branch here",
     "fetch": "Fetch",
-    "fetchHint": "Download without integrating",
     "refresh": "Refresh",
-    "refreshHint": "Reread the repository",
     "commands": "Commands",
     "branchAction": "Branch"
   },

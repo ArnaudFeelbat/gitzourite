@@ -1,9 +1,6 @@
-import { useTranslation } from "react-i18next"
-
 import { headBranch, useBranchList, type BranchName } from "@/modules/branches"
 import { useActiveRepository } from "@/modules/repositories"
 
-import { operationInProgressText } from "../components/operation-text"
 import { useOperationStatus } from "./use-integration"
 
 /** The branch checked out, and the remote branch a pull brings into it. */
@@ -13,63 +10,34 @@ export interface PullTarget {
   readonly name: BranchName
 }
 
-/** What the toolbar's Pull would pull, or why it cannot now. */
+/** What the toolbar's Pull would pull, or that it cannot now. */
 export type PullCurrent =
   | { readonly kind: "ready"; readonly target: PullTarget }
-  | { readonly kind: "blocked"; readonly reason: string }
+  | { readonly kind: "blocked" }
+
+const BLOCKED: PullCurrent = { kind: "blocked" }
 
 /**
  * Whether the branch checked out can be pulled: there must be one, with an
  * upstream still there, and no operation stopped in progress.
  */
 export function usePullCurrent(): PullCurrent {
-  const { t } = useTranslation(["integration", "common"])
   const repository = useActiveRepository()
   const path = repository?.path ?? null
   const status = useOperationStatus(path).data
   const list = useBranchList(path)
-  if (repository === null) {
-    return {
-      kind: "blocked",
-      reason: t("toolbar.needsRepository", { ns: "common" }),
-    }
-  }
-  if (status?.kind === "in-progress") {
-    return {
-      kind: "blocked",
-      reason: operationInProgressText(status.operation, t),
-    }
-  }
-  switch (repository.head.kind) {
-    case "unborn":
-      return { kind: "blocked", reason: t("blocked.unborn") }
-    case "detached":
-      return { kind: "blocked", reason: t("pull.detached") }
-    case "branch":
-      break
-  }
-  if (list.isError) {
-    return { kind: "blocked", reason: t("merge.branchesFailed") }
-  }
-  if (list.data === undefined) {
-    return { kind: "blocked", reason: t("pull.reading") }
+  if (
+    repository === null ||
+    status?.kind === "in-progress" ||
+    repository.head.kind !== "branch" ||
+    list.data === undefined
+  ) {
+    return BLOCKED
   }
   const current = headBranch(list.data)
-  if (current === null) {
-    return { kind: "blocked", reason: t("pull.detached") }
-  }
-  const { upstream } = current
-  if (upstream === null) {
-    return {
-      kind: "blocked",
-      reason: t("pull.noUpstream", { branch: current.name }),
-    }
-  }
-  if (upstream.state.kind === "gone") {
-    return {
-      kind: "blocked",
-      reason: t("pull.upstreamGone", { branch: current.name }),
-    }
+  const upstream = current?.upstream ?? null
+  if (current === null || upstream === null || upstream.state.kind === "gone") {
+    return BLOCKED
   }
   return {
     kind: "ready",

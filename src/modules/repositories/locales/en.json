@@ -20,9 +20,7 @@
   "head": {
     "none": "No branch",
     "reading": "Reading HEAD…",
-    "detached": "Detached HEAD {{sha}}",
-    "detachedHint": "HEAD at {{sha}}, on no branch.",
-    "unbornHint": "{{branch}} has no commit yet."
+    "detached": "Detached HEAD {{sha}}"
   },
   "empty": {
     "title": "No repository open",
