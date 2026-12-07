@@ -141,7 +141,8 @@ Dependencies point inward only, enforced by `no-restricted-imports` in `eslint.c
 - Dark theme by default, light theme equal. Layout like GitKraken: a sidebar (local and remote branches, pull requests), the graph in the middle, the detail panel on the right, panels resizable with `react-resizable-panels`; a toolbar with Pull, Push, Branch, Fetch, Refresh.
 - The graph is a hand-written SVG lane layout (pure, tested in `history/domain`), rendered in virtualized rows with `@tanstack/react-virtual`.
 - shadcn first: use the primitives in `src/shared/ui/components/ui/`; install missing ones with `pnpm dlx shadcn@latest add <name>`. No raw `<button>`, `<input>`, `<dialog>` in feature code.
-- Every state is designed: skeletons while loading, empty states with a next action, error states with retry. An action that takes time shows it runs and cannot be sent twice; a destructive action confirms in an `AlertDialog` naming what it destroys. Truncated text shows the full string in a tooltip.
+- Every state is designed: skeletons while loading, empty states with a next action, error states with retry. An action that takes time shows it runs and cannot be sent twice; a destructive action confirms in an `AlertDialog` naming what it destroys.
+- No tooltips, and no native `title` attribute in their place: truncated text stays truncated, and an icon-only control carries an `aria-label`.
 - Keyboard first: a command palette (Cmd+K) reaches every screen and useful action; dialogs trap and return focus.
 - Markdown (PR descriptions) renders through `react-markdown` + `remark-gfm` with raw HTML disabled. No `dangerouslySetInnerHTML`.
 
