@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest"
 import { cleanup, configure } from "@testing-library/react"
 import i18n from "i18next"
+import { toast } from "sonner"
 import { afterEach, vi } from "vitest"
 
 import "@/app/i18n"
@@ -34,6 +35,10 @@ Element.prototype.getAnimations = () => []
 // its own cleanup. Puts back what a test can leave outside its own render.
 afterEach(async () => {
   cleanup()
+  // sonner keeps its toasts in module state and replays every one not yet
+  // dismissed to the next Toaster: unmounted, the last test's toasts never
+  // time out, so the next test would find them beside its own.
+  toast.dismiss()
   vi.restoreAllMocks()
   await i18n.changeLanguage("fr")
   localStorage.clear()
