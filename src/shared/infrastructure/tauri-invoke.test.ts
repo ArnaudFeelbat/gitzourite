@@ -128,12 +128,14 @@ describe("gatewayErrorOf", () => {
     ["root-commit", "conflict"],
     ["worktree-dirty", "conflict"],
     ["no-upstream", "not-found"],
+    ["not-on-remote", "not-found"],
     ["hook-failed", "rejected"],
     ["invalid-token", "rejected"],
     ["refused-url", "rejected"],
     ["keychain-failed", "failed"],
     ["identity-unknown", "failed"],
     ["invalid-branch-name", "failed"],
+    ["invalid-tag-name", "failed"],
     ["failed", "failed"],
   ] as const)("turns %s into %s", (kind, expected) => {
     const error = gatewayErrorOf({ kind, message: "m", details: null })

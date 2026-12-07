@@ -88,6 +88,11 @@ export interface MockTag {
   readonly target: string
 }
 
+/** A tag as a remote holds it: what a push sent there, or others did. */
+export interface MockRemoteTag extends MockTag {
+  readonly remote: string
+}
+
 /** What a working-copy change is: a commit's kinds, or a file git does not track. */
 export type MockChangeStatus = MockFileStatus | "untracked"
 

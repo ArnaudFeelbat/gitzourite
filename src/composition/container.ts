@@ -19,6 +19,11 @@ import {
   type PullRequestServices,
 } from "@/modules/pull-requests/composition"
 import {
+  createTagServices,
+  type TagOverrides,
+  type TagServices,
+} from "@/modules/tags/composition"
+import {
   createWorkingCopyServices,
   type WorkingCopyOverrides,
   type WorkingCopyServices,
@@ -50,6 +55,7 @@ export interface Container {
   readonly workingCopy: WorkingCopyServices
   readonly integration: IntegrationServices
   readonly pullRequests: PullRequestServices
+  readonly tags: TagServices
 }
 
 /** Lets a test replace any adapter. */
@@ -60,6 +66,7 @@ export interface ContainerOverrides {
   readonly workingCopy?: WorkingCopyOverrides
   readonly integration?: IntegrationOverrides
   readonly pullRequests?: PullRequestOverrides
+  readonly tags?: TagOverrides
 }
 
 export function createContainer(
@@ -94,5 +101,6 @@ export function createContainer(
       overrides.pullRequests,
       mocks
     ),
+    tags: createTagServices(config, overrides.tags, mocks),
   }
 }

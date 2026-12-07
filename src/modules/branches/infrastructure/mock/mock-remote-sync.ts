@@ -70,6 +70,7 @@ export class MockRemoteSync implements RemoteSync {
           repository.deleteRemoteBranch(tracked)
         }
       }
+      repository.followTags(remote)
     }
     return succeed(null)
   }

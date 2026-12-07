@@ -13,6 +13,7 @@ import type {
   MockLocalBranch,
   MockOperation,
   MockRemoteBranch,
+  MockRemoteTag,
   MockSignature,
   MockTag,
   MockWorkingCopySeed,
@@ -33,6 +34,8 @@ export interface MockRepositorySeed {
   readonly tags: readonly MockTag[]
   /** The remotes' own branches: what a fetch would see. */
   readonly remotes: readonly MockRemoteBranch[]
+  /** The remotes' own tags. */
+  readonly remoteTags: readonly MockRemoteTag[]
   /** The remotes' names. */
   readonly remoteNames: readonly string[]
   /** What is staged, changed and unmerged, as it starts. */
@@ -49,6 +52,9 @@ export const MOCK_MAX_DIFF_LINES = 5000
 
 /** A path whose diff fails to read, so the diff's error state can be seen. */
 export const MOCK_UNREADABLE_FILE = "docs/corrompu.md"
+
+/** A tag of every seeded history that was never pushed to `origin`. */
+export const MOCK_LOCAL_ONLY_TAG = "essai-local"
 
 /** The remote every seeded repository was cloned from. */
 const ORIGIN = "origin"
@@ -240,7 +246,10 @@ const seeds = new Map<string, MockRepositorySeed>()
  * What the mocks then answer, so every outcome can be tried in `pnpm dev`:
  * - switching to a branch whose name holds "conflit" would overwrite local
  *   changes;
- * - every fetch, push and pull of `lanterne` finds no network;
+ * - every fetch, push and pull of `lanterne` finds no network, nor does
+ *   deleting a tag on its `origin`;
+ * - every release tag (`v0.1.0`, …) is on `origin` too, `essai-local` only
+ *   here: deleting it on `origin` finds it absent there;
  * - a commit, a squash merge or a continue whose message says "WIP" is
  *   refused by the commit-msg hook;
  * - merging a branch whose name holds "conflit" stops on conflicts in
@@ -446,6 +455,7 @@ function withoutRemotes<
     })),
     remoteBranches: [],
     remotes: [],
+    remoteTags: [],
     remoteNames: [],
   }
 }
@@ -460,6 +470,7 @@ const EMPTY_SEED: Omit<MockRepositorySeed, "workingCopy" | "operation"> = {
   remoteBranches: [],
   tags: [],
   remotes: [],
+  remoteTags: [],
   remoteNames: [],
 }
 
@@ -637,6 +648,11 @@ function simulateHistory(
   }
   remotes.push({ remote: ORIGIN, name: "feat/export-pdf", tip: exported })
   remotes.push({ remote: ORIGIN, name: "develop", tip: develop })
+  // Every release tag was pushed; this one, made where origin/develop is,
+  // never was. Not on HEAD's tip: dropping that commit would leave it in
+  // the graph, held by the tag.
+  const remoteTags = tags.map((tag) => ({ ...tag, remote: ORIGIN }))
+  tags.push({ name: MOCK_LOCAL_ONLY_TAG, target: develop })
   // Local develop is ahead of origin/develop.
   for (let extra = 0; extra < 2; extra += 1) {
     develop = commit(`${random.pick(VERBS)} ${random.pick(TOPICS)}`, [develop])
@@ -691,6 +707,7 @@ function simulateHistory(
     remoteBranches: remotes,
     tags,
     remotes: [...server.values()],
+    remoteTags,
     remoteNames: [ORIGIN],
   }
 }

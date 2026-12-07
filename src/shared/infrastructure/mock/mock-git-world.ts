@@ -6,6 +6,7 @@ import type {
   MockLocalBranch,
   MockOperation,
   MockRemoteBranch,
+  MockRemoteTag,
   MockTag,
 } from "./mock-git-types"
 import { MockWorkTree } from "./mock-work-tree"
@@ -28,8 +29,14 @@ function byName<Ref extends { readonly name: string }>(
   return left.name < right.name ? -1 : left.name > right.name ? 1 : 0
 }
 
-/** A remote branch's short name, `origin/feat/x`, also its sort key. */
-function remoteRefName({ remote, name }: MockRemoteBranch): string {
+/** A remote ref's short name, `origin/feat/x`, also its sort key. */
+function remoteRefName({
+  remote,
+  name,
+}: {
+  readonly remote: string
+  readonly name: string
+}): string {
   return `${remote}/${name}`
 }
 
@@ -55,7 +62,9 @@ export class MockGitRepository {
   readonly #remoteBranches: Map<string, MockRemoteBranch>
   readonly #remotes: Map<string, MockRemoteBranch>
   readonly #remoteNames: readonly string[]
-  readonly #tags: readonly MockTag[]
+  readonly #tags: Map<string, MockTag>
+  // Keyed by "remote/name".
+  readonly #remoteTags: Map<string, MockRemoteTag>
   #operation: MockOperation | null
   /** The index and the work tree. */
   readonly workTree: MockWorkTree
@@ -74,7 +83,10 @@ export class MockGitRepository {
       seed.remotes.map((branch) => [remoteRefName(branch), branch])
     )
     this.#remoteNames = seed.remoteNames
-    this.#tags = [...seed.tags].sort(byName)
+    this.#tags = new Map(seed.tags.map((tag) => [tag.name, tag]))
+    this.#remoteTags = new Map(
+      seed.remoteTags.map((tag) => [remoteRefName(tag), tag])
+    )
     this.workTree = new MockWorkTree(seed.workingCopy)
     this.#operation = seed.operation
   }
@@ -119,11 +131,41 @@ export class MockGitRepository {
   }
 
   remoteBranch(remote: string, name: string): MockRemoteBranch | undefined {
-    return this.#remoteBranches.get(remoteRefName({ remote, name, tip: "" }))
+    return this.#remoteBranches.get(remoteRefName({ remote, name }))
   }
 
   get tags(): readonly MockTag[] {
-    return this.#tags
+    return [...this.#tags.values()].sort(byName)
+  }
+
+  tag(name: string): MockTag | undefined {
+    return this.#tags.get(name)
+  }
+
+  deleteTag(name: string): void {
+    this.#tags.delete(name)
+  }
+
+  /** The tag `name` as the remote `remote` holds it now, if it does. */
+  remoteServerTag(remote: string, name: string): MockRemoteTag | undefined {
+    return this.#remoteTags.get(remoteRefName({ remote, name }))
+  }
+
+  /** Takes a tag off its remote, as a push --delete would. */
+  deleteRemoteServerTag(remote: string, name: string): void {
+    this.#remoteTags.delete(remoteRefName({ remote, name }))
+  }
+
+  /**
+   * Brings in the tags of `remote` missing here, as a fetch does by
+   * following tags: one deleted only here comes back.
+   */
+  followTags(remote: string): void {
+    for (const tag of this.#remoteTags.values()) {
+      if (tag.remote === remote && !this.#tags.has(tag.name)) {
+        this.#tags.set(tag.name, { name: tag.name, target: tag.target })
+      }
+    }
   }
 
   get remoteNames(): readonly string[] {
@@ -141,7 +183,7 @@ export class MockGitRepository {
     remote: string,
     name: string
   ): MockRemoteBranch | undefined {
-    return this.#remotes.get(remoteRefName({ remote, name, tip: "" }))
+    return this.#remotes.get(remoteRefName({ remote, name }))
   }
 
   /** The merge, squash merge or cherry-pick stopped in progress, if any. */
@@ -237,8 +279,9 @@ export class MockGitRepository {
       head,
       localBranches: this.localBranches,
       remoteBranches: this.remoteBranches,
-      tags: this.#tags,
+      tags: this.tags,
       remotes: [...this.#remotes.values()],
+      remoteTags: [...this.#remoteTags.values()],
       remoteNames: this.#remoteNames,
       workingCopy: { staged: [], unstaged: [], conflicted: [] },
       operation: null,

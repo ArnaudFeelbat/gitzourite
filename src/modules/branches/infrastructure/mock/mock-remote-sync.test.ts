@@ -82,6 +82,17 @@ describe("MockRemoteSync", () => {
     ).toMatchObject({ ok: false, error: { kind: "network" } })
   })
 
+  it("brings back with a fetch a tag deleted only here, as git follows tags", async () => {
+    const world = new MockGitWorld()
+    const remotes = new MockRemoteSync(world, instantClock)
+    const repository = world.repository(GITZOURITE)
+    repository.deleteTag("v0.1.0")
+
+    await remotes.fetch(GITZOURITE)
+
+    expect(repository.tag("v0.1.0")).toBeDefined()
+  })
+
   it("deletes a remote branch for good: a fetch does not bring it back", async () => {
     const { remotes, catalog } = setUp()
 

@@ -20,6 +20,8 @@ const COMMAND_FAILURE_KINDS = [
   "would-overwrite",
   "branch-exists",
   "invalid-branch-name",
+  "invalid-tag-name",
+  "not-on-remote",
   "not-fully-merged",
   "current-branch",
   "checked-out-elsewhere",
@@ -165,10 +167,12 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
       return "rejected"
     case "no-remote":
     case "no-upstream":
+    case "not-on-remote":
       return "not-found"
     // keychain-failed: a locked Keychain, or access denied; its own words
     // say which.
     case "invalid-branch-name":
+    case "invalid-tag-name":
     case "identity-unknown":
     case "keychain-failed":
     case "failed":
