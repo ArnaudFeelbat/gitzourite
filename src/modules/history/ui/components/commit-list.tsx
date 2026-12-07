@@ -64,6 +64,8 @@ const PREFETCH_ROWS = 40
 const NO_TIPS: readonly RefTip[] = []
 const NO_BRANCHES: BranchesAt = { local: [], remote: [] }
 const NO_BRANCHES_BY_COMMIT: ReadonlyMap<CommitSha, BranchesAt> = new Map()
+const NO_TAGS: readonly string[] = []
+const NO_TAGS_BY_COMMIT: ReadonlyMap<CommitSha, readonly string[]> = new Map()
 const NO_LANE_BRANCHES: ReadonlyMap<CommitSha, LaneBranch> = new Map()
 const NO_PINNED_ROWS: readonly GraphPinnedRow[] = []
 /** Without a setting given, the graph fits its lanes and stays so. */
@@ -127,10 +129,14 @@ function menuHeadOf(head: HistoryHead | null): CommitMenuHead {
   }
 }
 
-/** The commits of a menu, with their branches, as other modules read them. */
+/**
+ * The commits of a menu, with their branches and tags, as other modules
+ * read them.
+ */
 function menuSubjectOf(
   commits: readonly CommitSummary[],
   branches: ReadonlyMap<CommitSha, BranchesAt>,
+  tags: ReadonlyMap<CommitSha, readonly string[]>,
   head: HistoryHead | null
 ): CommitMenuSubject {
   const headSha = head === null || head.kind === "unborn" ? null : head.sha
@@ -145,6 +151,7 @@ function menuSubjectOf(
         isHead: sha === headSha,
         localBranches: local,
         remoteBranches: remote,
+        tags: tags.get(sha) ?? NO_TAGS,
       }
     }),
     head: menuHeadOf(head),
@@ -170,6 +177,8 @@ interface CommitListProps {
   readonly laneBranches?: ReadonlyMap<CommitSha, LaneBranch>
   /** The branches on each commit, for the menu; none while unread. */
   readonly branches?: ReadonlyMap<CommitSha, BranchesAt>
+  /** The tags on each commit, for the menu; none while unread. */
+  readonly tags?: ReadonlyMap<CommitSha, readonly string[]>
   /** What HEAD points at, for the menu; null while unread. */
   readonly head?: HistoryHead | null
   readonly selected: CommitSha | null
@@ -212,6 +221,7 @@ export function CommitList({
   tips,
   laneBranches = NO_LANE_BRANCHES,
   branches = NO_BRANCHES_BY_COMMIT,
+  tags = NO_TAGS_BY_COMMIT,
   head = null,
   selected,
   onSelect,
@@ -479,7 +489,7 @@ export function CommitList({
   const menuActions =
     menuCommits === null
       ? []
-      : contributed(menuSubjectOf(menuCommits, branches, head))
+      : contributed(menuSubjectOf(menuCommits, branches, tags, head))
 
   /** The commits a right click acts on: the selection, or the row alone. */
   const menuCommitsAt = (
@@ -546,7 +556,8 @@ export function CommitList({
             // in it: no menu, and not the webview's either.
             if (
               target === null ||
-              contributed(menuSubjectOf(target, branches, head)).length === 0
+              contributed(menuSubjectOf(target, branches, tags, head))
+                .length === 0
             ) {
               event.preventDefault()
               event.preventBaseUIHandler()

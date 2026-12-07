@@ -35,6 +35,8 @@ interface CommitMenuCommit {
   readonly localBranches: readonly CommitMenuLocalBranch[]
   /** The remote branches the graph labels it with, in refname order. */
   readonly remoteBranches: readonly CommitMenuRemoteBranch[]
+  /** The tags the graph labels it with (`v1.0`), in refname order. */
+  readonly tags: readonly string[]
 }
 
 /**

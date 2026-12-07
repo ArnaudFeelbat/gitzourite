@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { parseCommitSha, type CommitSha } from "./commit"
 import {
   branchesByCommit,
+  tagsByCommit,
   tipCheckout,
   tipsByCommit,
   type RepositoryRefs,
@@ -166,6 +167,25 @@ describe("tipsByCommit", () => {
     )
 
     expect(tips.size).toBe(0)
+  })
+})
+
+describe("tagsByCommit", () => {
+  it("lists the tags on each commit, in refname order", () => {
+    const tags = tagsByCommit(
+      {
+        ...REFS,
+        refs: [...REFS.refs, { kind: "tag", name: "v1.1", target: sha("1") }],
+      },
+      { tags: true }
+    )
+
+    expect(tags.get(sha("1"))).toEqual(["v1.0", "v1.1"])
+    expect(tags.has(sha("2"))).toBe(false)
+  })
+
+  it("lists none while the history hides tags", () => {
+    expect(tagsByCommit(REFS, { tags: false }).size).toBe(0)
   })
 })
 

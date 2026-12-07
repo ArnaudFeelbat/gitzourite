@@ -245,6 +245,27 @@ export function branchesByCommit(
 }
 
 /**
+ * The tags pointing at each commit that has any, in refname order: what a
+ * commit's menu may act on. Only when the history follows tags, as the
+ * graph labels them only then.
+ */
+export function tagsByCommit(
+  { refs }: RepositoryRefs,
+  visibility: Pick<RefVisibility, "tags">
+): ReadonlyMap<CommitSha, readonly string[]> {
+  const tags = new Map<CommitSha, string[]>()
+  if (!visibility.tags) {
+    return tags
+  }
+  for (const ref of refs) {
+    if (ref.kind === "tag") {
+      tags.set(ref.target, [...(tags.get(ref.target) ?? []), ref.name])
+    }
+  }
+  return tags
+}
+
+/**
  * What double-clicking a label checks out: a local branch, or a remote one
  * through the local branch tracking it.
  */

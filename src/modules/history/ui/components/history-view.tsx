@@ -36,6 +36,7 @@ import { laneBranchByCommit, type LaneBranch } from "../../domain/lane-branch"
 import { layoutGraph } from "../../domain/lane-layout"
 import {
   branchesByCommit,
+  tagsByCommit,
   tipsByCommit,
   type BranchesAt,
   type RefTip,
@@ -276,6 +277,13 @@ function LoadedHistory({
         : branchesByCommit(refs.data, query),
     [refs.data, query]
   )
+  const tags = useMemo(
+    () =>
+      refs.data === undefined
+        ? new Map<CommitSha, readonly string[]>()
+        : tagsByCommit(refs.data, query),
+    [refs.data, query]
+  )
   return (
     <>
       {searching && (
@@ -305,6 +313,7 @@ function LoadedHistory({
         tips={tips}
         laneBranches={laneBranches}
         branches={branches}
+        tags={tags}
         head={head ?? null}
         selected={selected}
         onSelect={onSelect}

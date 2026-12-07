@@ -438,7 +438,7 @@ describe("CommitList's context menu", () => {
     ).toBeInTheDocument()
   })
 
-  it("tells the modules each commit's branches, and where HEAD is", async () => {
+  it("tells the modules each commit's branches and tags, and where HEAD is", async () => {
     const actions = vi.fn<CommitMenuActions>(() => [
       {
         kind: "action",
@@ -471,6 +471,7 @@ describe("CommitList's context menu", () => {
               ],
             ])
           }
+          tags={new Map([[sha(2), ["v1.0"]]])}
           head={{ kind: "branch", name: "main", sha: sha(2) }}
           selected={sha(2)}
           onSelect={vi.fn()}
@@ -498,6 +499,7 @@ describe("CommitList's context menu", () => {
             },
           ],
           remoteBranches: [{ remote: "origin", name: "main" }],
+          tags: ["v1.0"],
         },
       ],
     })
@@ -527,6 +529,7 @@ describe("CommitList's context menu", () => {
             isHead: false,
             localBranches: [],
             remoteBranches: [],
+            tags: [],
           }),
         ],
       })
