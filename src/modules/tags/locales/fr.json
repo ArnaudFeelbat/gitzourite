@@ -1,0 +1,45 @@
+{
+  "section": {
+    "label": "Tags",
+    "list": "Tags locaux",
+    "reading": "Lecture des tags…",
+    "empty": "Aucun tag dans ce dépôt.",
+    "failed": "Les tags n’ont pas pu être lus.",
+    "retry": "Réessayer"
+  },
+  "menu": {
+    "label": "Tag {{name}}",
+    "deleteLocal": "Supprimer localement",
+    "deleteOrigin": "Supprimer sur origin",
+    "deleteEverywhere": "Supprimer localement et sur origin",
+    "deleting": "Une suppression de tag est en cours."
+  },
+  "delete": {
+    "title": {
+      "local": "Supprimer le tag {{name}} localement ?",
+      "origin": "Supprimer le tag {{name}} sur origin ?",
+      "everywhere": "Supprimer le tag {{name}} localement et sur origin ?"
+    },
+    "description": {
+      "local": "Le tag est supprimé de ce dépôt seulement. S’il est encore sur origin, le prochain fetch le ramène.",
+      "origin": "Le tag est supprimé sur origin, pour tout le monde. Il reste dans ce dépôt.",
+      "everywhere": "Le tag est supprimé sur origin, pour tout le monde, puis dans ce dépôt."
+    },
+    "cancel": "Annuler",
+    "confirm": "Supprimer",
+    "done": {
+      "local": "Tag {{name}} supprimé localement.",
+      "origin": "Tag {{name}} supprimé sur origin.",
+      "everywhere": "Tag {{name}} supprimé localement et sur origin."
+    },
+    "failure": {
+      "notFound": "Il n’y a plus de tag {{name}} dans ce dépôt.",
+      "notOnOrigin": "origin n’a pas de tag {{name}} : rien n’a été supprimé.",
+      "noRemote": "Ce dépôt n’a pas de remote origin.",
+      "rejected": "origin a refusé de supprimer le tag {{name}}.",
+      "authFailed": "Identifiants refusés ou absents.",
+      "network": "Dépôt distant injoignable."
+    }
+  },
+  "details": "Détails"
+}

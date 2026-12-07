@@ -6,6 +6,7 @@ import { historyLocales } from "@/modules/history/locales"
 import { integrationLocales } from "@/modules/integration/locales"
 import { pullRequestsLocales } from "@/modules/pull-requests/locales"
 import { repositoriesLocales } from "@/modules/repositories/locales"
+import { tagsLocales } from "@/modules/tags/locales"
 import { workingCopyLocales } from "@/modules/working-copy/locales"
 import {
   DEFAULT_LANGUAGE,
@@ -28,6 +29,7 @@ const NAMESPACES = {
   workingCopy: workingCopyLocales,
   integration: integrationLocales,
   pullRequests: pullRequestsLocales,
+  tags: tagsLocales,
 }
 
 type Namespace = keyof typeof NAMESPACES

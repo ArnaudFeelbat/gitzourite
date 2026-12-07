@@ -16,9 +16,10 @@ The folder layout and the coding rules follow Feelbat's `canopee-client`, adapte
   - Pull: the toolbar Pull updates the current branch from its upstream (merge, rebase or fast-forward only); "Pull origin/Y into X" from a branch's context menu. When X is not checked out, only a fast-forward is possible without checking it out.
   - Cherry-pick one or several commits onto the current branch, applied in chronological order; `-x` is an opt-in checkbox.
   - Conflicts: detect the conflicted state, list the conflicted files, open them in the external editor, mark resolved, Continue or Abort. No built-in merge editor in V1.
+- Tags: a sidebar section lists the local tags (origin's are not listed). A tag's menu, in the sidebar or on its commit in the graph, deletes it locally (`git tag -d`), on `origin` (`git push --delete`, only once `ls-remote` shows origin holds it), or both (origin first), each confirmed naming the tag and where it goes.
 - Pull requests (GitHub only in V1): the repository is derived from the `origin` remote. List open PRs in the sidebar; a PR's detail shows title, author, source and target branches, description (markdown), CI checks, review status, mergeability, commits and changed files (with the same diff viewer). Read only: comments and reviews are V2. Merge a PR as a merge commit or a squash (methods the GitHub repository disables are greyed out), with an editable message pre-filled from the title and number, and an opt-in "delete the remote branch" checkbox, unchecked by default.
 
-Out of V1: GitLab, stash, tags management, undo/redo, hunk or line staging, PR comments and reviews, Windows and Linux builds (nothing macOS-only is written, but only macOS is built and checked).
+Out of V1: GitLab, stash, creating or pushing tags and listing origin's, undo/redo, hunk or line staging, PR comments and reviews, Windows and Linux builds (nothing macOS-only is written, but only macOS is built and checked).
 
 ## Workflow
 
@@ -43,7 +44,7 @@ No screen may know whether its data comes from Tauri, a mock, or something that 
 src/
   app/                    Bootstrap only: main.tsx, providers, router, query client, module registry
   composition/            config.ts (environment parsed once), container.ts, container-context.ts, container-provider.tsx
-  modules/<context>/      One capability: repositories, history, branches, working-copy, integration, pull-requests
+  modules/<context>/      One capability: repositories, history, branches, working-copy, integration, pull-requests, tags
     domain/               Entities, value objects, branded ids, pure rules, domain errors
     application/
       ports/              What the module needs from outside, in domain words, plus contract suites

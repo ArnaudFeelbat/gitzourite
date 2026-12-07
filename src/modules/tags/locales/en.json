@@ -1,0 +1,45 @@
+{
+  "section": {
+    "label": "Tags",
+    "list": "Local tags",
+    "reading": "Reading the tags…",
+    "empty": "No tag in this repository.",
+    "failed": "The tags could not be read.",
+    "retry": "Retry"
+  },
+  "menu": {
+    "label": "Tag {{name}}",
+    "deleteLocal": "Delete locally",
+    "deleteOrigin": "Delete on origin",
+    "deleteEverywhere": "Delete locally and on origin",
+    "deleting": "A tag is being deleted."
+  },
+  "delete": {
+    "title": {
+      "local": "Delete the tag {{name}} locally?",
+      "origin": "Delete the tag {{name}} on origin?",
+      "everywhere": "Delete the tag {{name}} locally and on origin?"
+    },
+    "description": {
+      "local": "The tag is deleted from this repository only. If origin still has it, the next fetch brings it back.",
+      "origin": "The tag is deleted on origin, for everyone. It stays in this repository.",
+      "everywhere": "The tag is deleted on origin, for everyone, then in this repository."
+    },
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "done": {
+      "local": "Tag {{name}} deleted locally.",
+      "origin": "Tag {{name}} deleted on origin.",
+      "everywhere": "Tag {{name}} deleted locally and on origin."
+    },
+    "failure": {
+      "notFound": "There is no tag {{name}} in this repository any more.",
+      "notOnOrigin": "origin has no tag {{name}}: nothing was deleted.",
+      "noRemote": "This repository has no origin remote.",
+      "rejected": "origin refused to delete the tag {{name}}.",
+      "authFailed": "Credentials refused or missing.",
+      "network": "Remote unreachable."
+    }
+  },
+  "details": "Details"
+}
