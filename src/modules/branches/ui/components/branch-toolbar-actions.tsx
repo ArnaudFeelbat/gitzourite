@@ -52,7 +52,7 @@ function ToolbarAction({
   )
 }
 
-/** The toolbar's Push, Branch and Fetch, in GitKraken's order. */
+/** The toolbar's Push and Branch, in GitKraken's order. */
 export function BranchToolbarActions() {
   const { t } = useTranslation(["branches", "common"])
   const repository = useActiveRepository()
@@ -84,13 +84,22 @@ export function BranchToolbarActions() {
           }
         }}
       />
-      <ToolbarAction
-        label={t("toolbar.fetch", { ns: "common" })}
-        Icon={CloudDownloadIcon}
-        running={actions.fetching}
-        enabled={repository !== null}
-        onRun={actions.fetch}
-      />
     </>
+  )
+}
+
+/** The toolbar's Fetch, which the automatic fetch shows running too. */
+export function FetchToolbarAction() {
+  const { t } = useTranslation("common")
+  const repository = useActiveRepository()
+  const actions = useBranchActions()
+  return (
+    <ToolbarAction
+      label={t("toolbar.fetch")}
+      Icon={CloudDownloadIcon}
+      running={actions.fetching}
+      enabled={repository !== null}
+      onRun={actions.fetch}
+    />
   )
 }

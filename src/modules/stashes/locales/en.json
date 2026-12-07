@@ -1,0 +1,72 @@
+{
+  "toolbar": {
+    "stash": "Stash",
+    "pop": "Pop"
+  },
+  "section": {
+    "label": "Stashes",
+    "list": "Stashes",
+    "reading": "Reading the stashes…",
+    "empty": "No stash in this repository.",
+    "failed": "The stashes could not be read.",
+    "retry": "Retry"
+  },
+  "menu": {
+    "label": "Actions on {{place}}",
+    "apply": "Apply",
+    "pop": "Pop",
+    "drop": "Drop…",
+    "running": "A stash operation is running."
+  },
+  "palette": {
+    "heading": "Stashes",
+    "stash": "Stash the changes",
+    "pop": "Pop the latest stash ({{place}})"
+  },
+  "drop": {
+    "title": "Drop {{place}}?",
+    "description": "“{{message}}” is deleted with everything it holds. This cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Drop"
+  },
+  "done": {
+    "push": "Changes put aside in a new stash.",
+    "apply": "{{place}} applied; the stash is kept.",
+    "pop": "{{place}} applied, then dropped.",
+    "drop": "{{place}} dropped.",
+    "conflicted_one": "{{place}} applied with a conflict, in {{files}}: resolve it in your editor. The stash is kept.",
+    "conflicted_other": "{{place}} applied with {{formattedCount}} conflicts, in {{files}}: resolve them in your editor. The stash is kept."
+  },
+  "failure": {
+    "nothingToStash": "Nothing to stash: the working copy has no change.",
+    "notFound": "{{place}} no longer exists: it was dropped or applied meanwhile.",
+    "wouldOverwrite": "{{place}} was not applied: local changes would be overwritten. Commit or stash them first.",
+    "unmergedFiles": "Some files are conflicted: resolve them first.",
+    "operationInProgress": "An operation is in progress: continue or abort it first."
+  },
+  "detail": {
+    "label": "Stash",
+    "reading": "Reading the stash…",
+    "place": "Stash",
+    "base": "Base",
+    "selectBase": "Select the base commit {{sha}}",
+    "date": "Date",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "noFiles": "This stash holds no file.",
+    "openDiff": "Show the diff of {{path}}",
+    "binary": "binary",
+    "failed": "The stash’s files could not be read.",
+    "retry": "Retry",
+    "actions": "Stash actions"
+  },
+  "diff": {
+    "back": "Back to the history",
+    "backHint": "Esc",
+    "reading": "Reading the diff…",
+    "failed": "The diff could not be read.",
+    "retry": "Retry",
+    "goneTitle": "This file is no longer in a stash"
+  },
+  "details": "Details"
+}

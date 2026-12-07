@@ -447,6 +447,42 @@ describe("CommitList's stash rows", () => {
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument()
   })
+  it("opens the stash's own menu on a stash alone, from its module", async () => {
+    const pop = vi.fn()
+    giveElementsASize()
+    render(
+      <CommitList
+        {...LIST_PROPS}
+        commits={WITH_STASH}
+        selected={sha(1)}
+        onSelect={vi.fn()}
+        stashOf={(id) =>
+          id === STASH.sha
+            ? {
+                label: "stash@{0}",
+                detailPanel: <p>stash</p>,
+                menuEntries: [
+                  {
+                    kind: "action",
+                    id: "test:pop",
+                    label: "Pop",
+                    icon: CherryIcon,
+                    disabledReason: null,
+                    run: pop,
+                  },
+                ],
+              }
+            : null
+        }
+      />
+    )
+
+    fireEvent.contextMenu(screen.getByRole("option", { name: /^Stash/ }))
+
+    const menu = await screen.findByRole("menu", { name: "stash@{0}" })
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Pop" }))
+    expect(pop).toHaveBeenCalledOnce()
+  })
 })
 
 describe("CommitList's context menu", () => {

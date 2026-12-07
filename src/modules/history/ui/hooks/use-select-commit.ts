@@ -4,7 +4,7 @@ import type { RepositoryPath } from "@/modules/repositories"
 
 import type { CommitSha } from "../../domain/commit"
 import { focusGraphState } from "./graph-focus"
-import { withSelection } from "./history-search"
+import { selectionFromSearch, withSelection } from "./history-search"
 
 interface SelectCommitOptions {
   /** Also hand the graph the keyboard, as once an operation ends. */
@@ -42,4 +42,34 @@ export function useFocusGraph(): () => void {
       state: focusGraphState,
     })
   }
+}
+
+/**
+ * Moves the graph's selection off a row that is gone, onto `next`, and
+ * hands the graph the keyboard: what a module does once a row it removed
+ * (a stash dropped) may have been selected. Any other selection stays.
+ */
+export function useReplaceSelection(): (
+  repository: RepositoryPath,
+  gone: CommitSha,
+  next: CommitSha
+) => void {
+  const [, setSearch] = useSearchParams()
+  return (repository, gone, next) => {
+    setSearch(
+      (current) =>
+        selectionFromSearch(current, repository) === gone
+          ? withSelection(current, repository, next)
+          : current,
+      { replace: true, state: focusGraphState }
+    )
+  }
+}
+
+/** The commit selected in the graph of `repository`, if any. */
+export function useSelectedCommit(
+  repository: RepositoryPath | null
+): CommitSha | null {
+  const [search] = useSearchParams()
+  return repository === null ? null : selectionFromSearch(search, repository)
 }

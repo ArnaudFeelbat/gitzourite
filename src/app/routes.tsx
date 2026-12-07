@@ -10,6 +10,7 @@ import { AppLayout } from "./app-layout"
 import { BranchMenuActionsProvider } from "./branch-menu-actions-provider"
 import { CommitMenuActionsProvider } from "./commit-menu-actions-provider"
 import { GraphPinnedRowsProvider } from "./graph-pinned-rows-provider"
+import { GraphStashesProvider } from "./graph-stashes-provider"
 import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
 import { ReloadRepositoryProvider } from "./reload-repository-provider"
@@ -28,17 +29,19 @@ export function createAppRoutes(): RouteObject[] {
         <ReloadRepositoryProvider>
           <ModuleProviders>
             <GraphPinnedRowsProvider>
-              <BranchMenuActionsProvider>
-                <CommitMenuActionsProvider>
-                  <WorkInProgressSectionsProvider>
-                    <AppLayout />
-                    {/* Inside every module's provider: a toast's action
-                        is rendered here, and may reach any module's
-                        context through shared/. */}
-                    <Toaster />
-                  </WorkInProgressSectionsProvider>
-                </CommitMenuActionsProvider>
-              </BranchMenuActionsProvider>
+              <GraphStashesProvider>
+                <BranchMenuActionsProvider>
+                  <CommitMenuActionsProvider>
+                    <WorkInProgressSectionsProvider>
+                      <AppLayout />
+                      {/* Inside every module's provider: a toast's action
+                          is rendered here, and may reach any module's
+                          context through shared/. */}
+                      <Toaster />
+                    </WorkInProgressSectionsProvider>
+                  </CommitMenuActionsProvider>
+                </BranchMenuActionsProvider>
+              </GraphStashesProvider>
             </GraphPinnedRowsProvider>
           </ModuleProviders>
         </ReloadRepositoryProvider>

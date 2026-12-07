@@ -6,6 +6,7 @@ import { historyLocales } from "@/modules/history/locales"
 import { integrationLocales } from "@/modules/integration/locales"
 import { pullRequestsLocales } from "@/modules/pull-requests/locales"
 import { repositoriesLocales } from "@/modules/repositories/locales"
+import { stashesLocales } from "@/modules/stashes/locales"
 import { tagsLocales } from "@/modules/tags/locales"
 import { workingCopyLocales } from "@/modules/working-copy/locales"
 import {
@@ -30,6 +31,7 @@ const NAMESPACES = {
   integration: integrationLocales,
   pullRequests: pullRequestsLocales,
   tags: tagsLocales,
+  stashes: stashesLocales,
 }
 
 type Namespace = keyof typeof NAMESPACES

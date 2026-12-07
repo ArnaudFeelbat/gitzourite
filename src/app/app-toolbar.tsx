@@ -3,13 +3,14 @@ import { useMutation } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { useContainer } from "@/composition/container-context"
-import { BranchToolbarActions } from "@/modules/branches"
+import { BranchToolbarActions, FetchToolbarAction } from "@/modules/branches"
 import { PullToolbarAction } from "@/modules/integration"
 import {
   HeadSelector,
   RepositorySelector,
   useActiveRepository,
 } from "@/modules/repositories"
+import { StashToolbarActions } from "@/modules/stashes"
 import { Badge } from "@/shared/ui/components/ui/badge"
 import { Button } from "@/shared/ui/components/ui/button"
 import { Kbd } from "@/shared/ui/components/ui/kbd"
@@ -38,10 +39,13 @@ export function AppToolbar({ onOpenPalette }: AppToolbarProps) {
         <RepositorySelector />
         <HeadSelector />
         <Separator orientation="vertical" className="mx-1 h-6" />
-        {/* Pull from the integration; Push, Branch and Fetch from the
-            branches module, in GitKraken's order. */}
+        {/* Pull from the integration; Push and Branch from the branches
+            module; Stash and Pop from the stashes, in GitKraken's order;
+            then Fetch. */}
         <PullToolbarAction />
         <BranchToolbarActions />
+        <StashToolbarActions />
+        <FetchToolbarAction />
         <RefreshButton repositoryOpen={repositoryOpen} />
       </div>
       <div className="ml-auto flex items-center gap-2">

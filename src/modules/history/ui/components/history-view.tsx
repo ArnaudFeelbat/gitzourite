@@ -24,6 +24,10 @@ import {
   usePinnedRows,
   type GraphPinnedRow,
 } from "@/shared/ui/hooks/use-graph-pinned-rows"
+import {
+  useGraphStashes,
+  type GraphStash,
+} from "@/shared/ui/hooks/use-graph-stashes"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 
 import type { CommitSha } from "../../domain/commit"
@@ -122,6 +126,7 @@ function HistoryBody({
   const refs = useRepositoryRefs(repository.path)
   const worktrees = useWorktrees(repository.path)
   const invalidate = useInvalidateHistory()
+  const stashes = useGraphStashes()
   // A search lists the commits that match it, and nothing else.
   const pinnedRows = usePinnedRows().filter(
     (row) =>
@@ -200,6 +205,7 @@ function HistoryBody({
       pinnedRows={pinnedRows}
       selectedPinned={pinned}
       onSelectPinned={selectPinned}
+      stashOf={(sha) => stashes(repository.path, sha)}
       focusRequest={focusRequest}
       nextPage={{
         exists: pages.hasNextPage,
@@ -224,6 +230,8 @@ interface LoadedHistoryProps {
   readonly pinnedRows: readonly GraphPinnedRow[]
   readonly selectedPinned: string | null
   readonly onSelectPinned: (id: string) => void
+  /** The stash a row stands for, with its panel and menu; null for a commit. */
+  readonly stashOf: (sha: CommitSha) => GraphStash | null
   readonly focusRequest: string | null
   readonly nextPage: NextPage
 }
@@ -238,6 +246,7 @@ function LoadedHistory({
   pinnedRows,
   selectedPinned,
   onSelectPinned,
+  stashOf,
   focusRequest,
   nextPage,
 }: LoadedHistoryProps) {
@@ -321,6 +330,7 @@ function LoadedHistory({
         selectedPinned={selectedPinned}
         onSelectPinned={onSelectPinned}
         pinnedColumn={pinnedColumn}
+        stashOf={stashOf}
         focusRequest={focusRequest}
         nextPage={nextPage}
         graphWidth={graphWidth}

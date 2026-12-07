@@ -1,9 +1,15 @@
 import { parseCommitSha, type CommitSha } from "@/modules/history"
+import type { KnownRepository } from "@/modules/repositories/domain/repository"
+import type { StashOverrides } from "@/modules/stashes/composition"
+import type { MockEnvironment } from "@/shared/infrastructure/mock/mock-environment"
 import { MockGitWorld } from "@/shared/infrastructure/mock/mock-git-world"
 import type { MockStash } from "@/shared/infrastructure/mock/mock-git-types"
 import { MOCK_STASH_CONFLICT_FILE } from "@/shared/infrastructure/mock/mock-seed"
 
 import { fictionalRepository } from "./branches"
+import { giveElementsASize } from "./history"
+import { instantMocks, renderApp } from "./render-app"
+import { instantRepositories, known } from "./repositories"
 
 /** A commit id a test knows is well formed. */
 export function stashSha(text: string): CommitSha {
@@ -33,4 +39,30 @@ export function seededStashes(name: string): {
     throw new Error(`fixture: ${name} has no seeded stashes`)
   }
   return { feature, main }
+}
+
+/**
+ * The app with `repository` open in a tab, on instant mocks sharing
+ * `mocks`' world, with the stashes' adapters `overrides` replaces.
+ */
+export function renderWithStashes(
+  repository: KnownRepository,
+  overrides: StashOverrides,
+  mocks: MockEnvironment = instantMocks()
+): void {
+  giveElementsASize()
+  renderApp(
+    "/",
+    {
+      repositories: instantRepositories({
+        kept: {
+          tabs: [known(repository)],
+          activePath: repository.path,
+          recents: [],
+        },
+      }),
+      stashes: overrides,
+    },
+    mocks
+  )
 }

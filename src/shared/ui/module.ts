@@ -5,6 +5,7 @@ import type { RouteObject } from "react-router"
 import type { BranchMenuActions } from "./hooks/use-branch-menu-actions"
 import type { CommitMenuActions } from "./hooks/use-commit-menu-actions"
 import type { GraphPinnedRow } from "./hooks/use-graph-pinned-rows"
+import type { GraphStashes } from "./hooks/use-graph-stashes"
 
 /**
  * A letter that, with Cmd (or Ctrl), runs a palette entry from anywhere in
@@ -115,6 +116,12 @@ export interface GitZouriteModule {
    * repository shown. A hook, so the rows follow the module's state.
    */
   readonly useGraphPinnedRows?: () => readonly GraphPinnedRow[]
+  /**
+   * The stashes the module knows, which the graph lists as rows of their
+   * own: their detail panel and their menu. A hook, so they follow the
+   * module's state.
+   */
+  readonly useGraphStashes?: () => GraphStashes
   /**
    * What the module adds to a branch's context menu, after the branches
    * module's own entries. A hook, so the entries follow the module's state;

@@ -25,6 +25,8 @@ import {
 } from "@/shared/ui/hooks/use-commit-menu-actions"
 import { useBranchCheckout } from "@/shared/ui/hooks/use-branch-checkout"
 import type { GraphPinnedRow } from "@/shared/ui/hooks/use-graph-pinned-rows"
+import type { GraphStash } from "@/shared/ui/hooks/use-graph-stashes"
+import type { MenuEntry } from "@/shared/ui/lib/menu-action"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { cn } from "@/shared/ui/lib/utils"
 
@@ -84,6 +86,13 @@ type RowKey = string
 function pinnedKey(id: string): RowKey {
   return `pinned:${id}`
 }
+
+/** What a context menu of the graph acts on. */
+type MenuTarget =
+  | { readonly kind: "commits"; readonly commits: readonly CommitSummary[] }
+  | { readonly kind: "stash"; readonly stash: GraphStash }
+
+const NO_STASH = (): GraphStash | null => null
 
 /** Whether the keys open the context menu, as on a PC. */
 function opensMenu(event: KeyboardEvent): boolean {
@@ -198,6 +207,11 @@ interface CommitListProps {
   readonly onSelectPinned?: (id: string) => void
   /** The graph column of HEAD, where a pinned row's node sits. */
   readonly pinnedColumn?: number
+  /**
+   * The stash a row stands for, whose menu its module gives; null for a
+   * commit, or a stash no module knows, which then opens no menu.
+   */
+  readonly stashOf?: (sha: CommitSha) => GraphStash | null
   /** How wide the graph is, which the line right of it changes. */
   readonly graphWidth?: GraphWidthSetting
 }
@@ -213,6 +227,7 @@ interface CommitListProps {
  * a plain click, a key, or a commit selected elsewhere goes back to one.
  * A right click, Shift+F10 or the menu key opens the menu of the commits
  * selected, with what other modules add; with nothing added, none opens.
+ * On a stash alone, it opens the stash's own menu.
  *
  * The line right of the graph sets how wide it is, for every repository.
  */
@@ -232,6 +247,7 @@ export function CommitList({
   selectedPinned = null,
   onSelectPinned,
   pinnedColumn = 0,
+  stashOf = NO_STASH,
   graphWidth = FITTED_GRAPH,
 }: CommitListProps) {
   const { t } = useTranslation("history")
@@ -484,24 +500,28 @@ export function CommitList({
 
   // What the open menu acts on, read when it opened: a later change of
   // selection does not change what an entry was shown for.
-  const [menuCommits, setMenuCommits] = useState<
-    readonly CommitSummary[] | null
-  >(null)
-  const menuActions =
-    menuCommits === null
-      ? []
-      : contributed(menuSubjectOf(menuCommits, branches, tags, head))
+  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null)
+  const entriesOf = (target: MenuTarget): readonly MenuEntry[] =>
+    target.kind === "stash"
+      ? target.stash.menuEntries
+      : contributed(menuSubjectOf(target.commits, branches, tags, head))
+  const menuActions = menuTarget === null ? [] : entriesOf(menuTarget)
 
   /**
-   * The commits a right click acts on: the selection, or the row alone.
-   * A stash is no commit to act on.
+   * What a right click acts on: the commits selected, or the row alone.
+   * A stash is no commit to act on: alone, its own menu opens; among
+   * commits, it is left out.
    */
-  const menuCommitsAt = (
-    target: EventTarget
-  ): readonly CommitSummary[] | null => {
-    const picked = rowsAt(target)
-    const commitsOnly = picked?.filter(({ kind }) => kind === "commit") ?? []
-    return commitsOnly.length === 0 ? null : commitsOnly
+  const menuTargetAt = (target: EventTarget): MenuTarget | null => {
+    const picked = rowsAt(target) ?? []
+    const commitsOnly = picked.filter(({ kind }) => kind === "commit")
+    if (commitsOnly.length > 0) {
+      return { kind: "commits", commits: commitsOnly }
+    }
+    const [only] = picked
+    const stash =
+      picked.length === 1 && only !== undefined ? stashOf(only.sha) : null
+    return stash === null ? null : { kind: "stash", stash }
   }
   const rowsAt = (target: EventTarget): readonly CommitSummary[] | null => {
     if (openedByKeyboard.current) {
@@ -560,19 +580,15 @@ export function CommitList({
           }
           onKeyDown={onKeyDown}
           onContextMenu={(event) => {
-            const target = menuCommitsAt(event.target)
+            const target = menuTargetAt(event.target)
             // A pinned row, the space below the rows, or a menu with nothing
             // in it: no menu, and not the webview's either.
-            if (
-              target === null ||
-              contributed(menuSubjectOf(target, branches, tags, head))
-                .length === 0
-            ) {
+            if (target === null || entriesOf(target).length === 0) {
               event.preventDefault()
               event.preventBaseUIHandler()
               return
             }
-            setMenuCommits(target)
+            setMenuTarget(target)
           }}
           className="relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
         >
@@ -737,7 +753,11 @@ export function CommitList({
         </ContextMenuTrigger>
         <ContextMenuContent
           aria-label={
-            menuCommits === null ? undefined : menuLabel(menuCommits, t)
+            menuTarget === null
+              ? undefined
+              : menuTarget.kind === "stash"
+                ? menuTarget.stash.label
+                : menuLabel(menuTarget.commits, t)
           }
           className="min-w-52"
         >

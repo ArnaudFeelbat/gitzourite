@@ -13,9 +13,10 @@ import {
 } from "@/modules/repositories"
 
 import type { LastCommit } from "../../domain/commit"
-import type {
-  WorkingCopyStatus,
-  WorkingDiffRequest,
+import {
+  changedFileCount,
+  type WorkingCopyStatus,
+  type WorkingDiffRequest,
 } from "../../domain/working-copy-status"
 import { workingCopyKeys } from "./query-keys"
 
@@ -34,6 +35,17 @@ export function useWorkingCopyStatus(
         ? skipToken
         : () => workingCopy.workingCopy.status(repository),
   })
+}
+
+/**
+ * How many files the working copy of `repository` changes, unmerged ones
+ * included; null while it is unread.
+ */
+export function useChangedFileCount(
+  repository: RepositoryPath | null
+): number | null {
+  const status = useWorkingCopyStatus(repository)
+  return status.data === undefined ? null : changedFileCount(status.data)
 }
 
 /** HEAD's commit, or null on a branch with no commit yet. */

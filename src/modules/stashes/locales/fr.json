@@ -1,0 +1,72 @@
+{
+  "toolbar": {
+    "stash": "Stash",
+    "pop": "Pop"
+  },
+  "section": {
+    "label": "Stashes",
+    "list": "Stashes",
+    "reading": "Lecture des stashes…",
+    "empty": "Aucun stash dans ce dépôt.",
+    "failed": "Les stashes n’ont pas pu être lus.",
+    "retry": "Réessayer"
+  },
+  "menu": {
+    "label": "Actions sur {{place}}",
+    "apply": "Appliquer",
+    "pop": "Pop",
+    "drop": "Supprimer…",
+    "running": "Une opération de stash est en cours."
+  },
+  "palette": {
+    "heading": "Stashes",
+    "stash": "Mettre les modifications de côté (stash)",
+    "pop": "Pop du dernier stash ({{place}})"
+  },
+  "drop": {
+    "title": "Supprimer {{place}} ?",
+    "description": "« {{message}} » est supprimé avec tout ce qu’il garde. Cette action est irréversible.",
+    "cancel": "Annuler",
+    "confirm": "Supprimer"
+  },
+  "done": {
+    "push": "Modifications mises de côté dans un nouveau stash.",
+    "apply": "{{place}} appliqué ; le stash est gardé.",
+    "pop": "{{place}} appliqué puis supprimé.",
+    "drop": "{{place}} supprimé.",
+    "conflicted_one": "{{place}} appliqué avec un conflit, dans {{files}} : résolvez-le dans votre éditeur. Le stash est gardé.",
+    "conflicted_other": "{{place}} appliqué avec {{formattedCount}} conflits, dans {{files}} : résolvez-les dans votre éditeur. Le stash est gardé."
+  },
+  "failure": {
+    "nothingToStash": "Rien à mettre de côté : le working copy n’a aucune modification.",
+    "notFound": "{{place}} n’existe plus : il a été supprimé ou appliqué entre-temps.",
+    "wouldOverwrite": "{{place}} n’a pas été appliqué : des modifications locales seraient écrasées. Commitez-les ou mettez-les de côté d’abord.",
+    "unmergedFiles": "Des fichiers sont en conflit : résolvez-les d’abord.",
+    "operationInProgress": "Une opération est en cours : continuez-la ou annulez-la d’abord."
+  },
+  "detail": {
+    "label": "Stash",
+    "reading": "Lecture du stash…",
+    "place": "Stash",
+    "base": "Base",
+    "selectBase": "Sélectionner le commit de base {{sha}}",
+    "date": "Date",
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers",
+    "noFiles": "Ce stash ne garde aucun fichier.",
+    "openDiff": "Voir le diff de {{path}}",
+    "binary": "binaire",
+    "failed": "Les fichiers du stash n’ont pas pu être lus.",
+    "retry": "Réessayer",
+    "actions": "Actions sur le stash"
+  },
+  "diff": {
+    "back": "Retour à l’historique",
+    "backHint": "Échap",
+    "reading": "Lecture du diff…",
+    "failed": "Le diff n’a pas pu être lu.",
+    "retry": "Réessayer",
+    "goneTitle": "Ce fichier n’est plus dans un stash"
+  },
+  "details": "Détails"
+}
