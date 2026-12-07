@@ -63,6 +63,8 @@ pub enum GitErrorKind {
     NothingToCommit,
     /// An amend on a branch with no commit yet.
     NothingToAmend,
+    /// A stash of a working copy with no change, tracked or untracked.
+    NothingToStash,
     /// A pre-commit, prepare-commit-msg or commit-msg hook refused the
     /// commit; its output is in the details.
     HookFailed,
@@ -302,6 +304,13 @@ mod tests {
             json,
             serde_json::json!(["invalid-tag-name", "not-on-remote"])
         );
+    }
+
+    #[test]
+    fn serializes_the_stash_kind_in_kebab_case() {
+        let json = serde_json::to_value(GitErrorKind::NothingToStash).unwrap();
+
+        assert_eq!(json, serde_json::json!("nothing-to-stash"));
     }
 
     #[test]

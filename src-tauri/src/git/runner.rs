@@ -213,9 +213,11 @@ impl Git {
         .with_details(captured.stderr))
     }
 
-    /// Like `output`, for the one command that refuses literal pathspecs:
-    /// `check-ignore`. The caller makes each path safe from pathspec magic
-    /// itself, by starting it with `./`.
+    /// Like `output`, for the commands that literal pathspecs break:
+    /// `check-ignore` refuses them, and `stash` relies on magic of its own
+    /// (it cleans the stashed untracked files through `:/`). The caller
+    /// makes each path it passes safe from pathspec magic itself, by
+    /// starting it with `./`, or passes none.
     pub fn output_with_magic<I, S>(
         &self,
         dir: &Path,

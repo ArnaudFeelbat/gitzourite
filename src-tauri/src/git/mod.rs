@@ -25,6 +25,7 @@ pub mod reverting;
 pub mod rewriting;
 pub mod runner;
 pub mod staging;
+pub mod stash;
 pub mod status;
 pub mod tags;
 #[cfg(test)]

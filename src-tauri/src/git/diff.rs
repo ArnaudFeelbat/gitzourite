@@ -90,6 +90,18 @@ pub fn read(git: &Git, dir: &Path, text: &str, target: &DiffTarget) -> Result<Fi
         Some(parent) => parent,
         None => empty_tree(git, dir)?,
     };
+    read_between(git, dir, &base, &sha, target)
+}
+
+/// The diff of one file from the tree-ish `base` to the commit `sha`, both
+/// full ids the caller resolved.
+pub fn read_between(
+    git: &Git,
+    dir: &Path,
+    base: &str,
+    sha: &str,
+    target: &DiffTarget,
+) -> Result<FileDiff, GitError> {
     // The user's diff tools and filters would print something else than a
     // diff, or one of another content than the commit's.
     let mut args = vec![
@@ -99,8 +111,8 @@ pub fn read(git: &Git, dir: &Path, text: &str, target: &DiffTarget) -> Result<Fi
         "--no-textconv",
         "-M",
         "-C",
-        &base,
-        &sha,
+        base,
+        sha,
         "--",
     ];
     if let Some(old_path) = &target.old_path {
@@ -184,7 +196,7 @@ fn read_untracked(git: &Git, dir: &Path, path: &str) -> Result<FileDiff, GitErro
 /// The id of the empty tree in this repository's hash (sha-1 or sha-256),
 /// which a root commit is compared against. Hashing nothing as a tree
 /// computes it without writing anything.
-fn empty_tree(git: &Git, dir: &Path) -> Result<String, GitError> {
+pub fn empty_tree(git: &Git, dir: &Path) -> Result<String, GitError> {
     let stdout = git.run(dir, ["hash-object", "-t", "tree", "--stdin"], Reach::Local)?;
     Ok(stdout.trim().to_owned())
 }

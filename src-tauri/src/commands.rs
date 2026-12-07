@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::git::branches::{self, BranchList, BranchStart, CheckedOut, CheckoutTarget};
+use crate::git::changes::ChangedFile;
 use crate::git::cherry_picking;
 use crate::git::commit::{self, CommitDetail};
 use crate::git::committing::{self, CommitMessage, Committed, LastCommit};
@@ -32,6 +33,7 @@ use crate::git::reverting;
 use crate::git::rewriting::{self, RewriteTarget};
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
+use crate::git::stash::{self, Applied, Stash};
 use crate::git::status::{self, WorkingCopyStatus};
 use crate::git::tags::{self, Tag, TagPlace};
 use crate::git::tracking::{self, UpstreamTarget};
@@ -277,6 +279,54 @@ pub async fn force_push_branch(
         remote::force_push(&Git::locate()?, &PathBuf::from(path), &name, &expected)
     })
     .await
+}
+
+/// The stashes of the repository at `path`, newest first.
+#[tauri::command]
+pub async fn list_stashes(path: String) -> Result<Vec<Stash>, GitError> {
+    off_main_thread(move || stash::list(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Stashes every change of the working copy, untracked files included.
+#[tauri::command]
+pub async fn stash_push(path: String) -> Result<(), GitError> {
+    off_main_thread(move || stash::push(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Applies the stash `sha` and keeps it.
+#[tauri::command]
+pub async fn stash_apply(path: String, sha: String) -> Result<Applied, GitError> {
+    off_main_thread(move || stash::apply(&Git::locate()?, &PathBuf::from(path), &sha)).await
+}
+
+/// Applies the stash `sha`, or the newest one, and drops it unless it
+/// conflicted.
+#[tauri::command]
+pub async fn stash_pop(path: String, sha: Option<String>) -> Result<Applied, GitError> {
+    off_main_thread(move || stash::pop(&Git::locate()?, &PathBuf::from(path), sha.as_deref())).await
+}
+
+/// Deletes the stash `sha`.
+#[tauri::command]
+pub async fn stash_drop(path: String, sha: String) -> Result<(), GitError> {
+    off_main_thread(move || stash::drop(&Git::locate()?, &PathBuf::from(path), &sha)).await
+}
+
+/// The files the stash `sha` holds, its untracked ones included.
+#[tauri::command]
+pub async fn stash_files(path: String, sha: String) -> Result<Vec<ChangedFile>, GitError> {
+    off_main_thread(move || stash::files(&Git::locate()?, &PathBuf::from(path), &sha)).await
+}
+
+/// The diff of one file of the stash `sha`.
+#[tauri::command]
+pub async fn stash_file_diff(
+    path: String,
+    sha: String,
+    file: DiffTarget,
+) -> Result<FileDiff, GitError> {
+    off_main_thread(move || stash::file_diff(&Git::locate()?, &PathBuf::from(path), &sha, &file))
+        .await
 }
 
 /// The staged, unstaged and conflicted files of the working copy.

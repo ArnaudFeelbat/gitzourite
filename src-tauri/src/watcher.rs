@@ -30,6 +30,9 @@ const MAX_IGNORE_CHECK: usize = 1000;
 /// shows: objects are only reachable through refs, which change too; the
 /// reflogs follow their refs; lock files come and go around every write.
 const GIT_NOISE_FOLDERS: &[&str] = &["objects", "logs"];
+/// The one reflog that is not noise: it is the stash. Dropping any stash
+/// but the newest rewrites it and leaves `refs/stash` as it was.
+const STASH_REFLOG: &str = "logs/refs/stash";
 const LOCK_SUFFIX: &str = ".lock";
 
 /// One watcher per repository the front end shows, by the path it gave.
@@ -198,6 +201,9 @@ fn classify(path: &Path, places: &Places) -> Place {
 
 /// Whether a path inside the git folder changes nothing the app shows.
 fn is_git_noise(inside: &Path) -> bool {
+    if inside == Path::new(STASH_REFLOG) {
+        return false;
+    }
     let in_noise_folder = inside.components().next().is_some_and(|first| {
         GIT_NOISE_FOLDERS
             .iter()
@@ -292,6 +298,8 @@ mod tests {
         assert_eq!(at("/repo/.git/refs/heads/main"), Place::Git);
         assert_eq!(at("/repo/.git/HEAD"), Place::Git);
         assert_eq!(at("/repo/.git/MERGE_HEAD"), Place::Git);
+        assert_eq!(at("/repo/.git/refs/stash"), Place::Git);
+        assert_eq!(at("/repo/.git/logs/refs/stash"), Place::Git);
         assert_eq!(at("/repo/src/a b.rs"), Place::WorkTree("src/a b.rs".into()));
         assert_eq!(at("/repo/Cargo.lock"), Place::WorkTree("Cargo.lock".into()));
     }
