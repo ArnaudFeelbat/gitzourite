@@ -33,6 +33,7 @@ use crate::git::rewriting::{self, RewriteTarget};
 use crate::git::runner::Git;
 use crate::git::staging::{self, StagingTarget};
 use crate::git::status::{self, WorkingCopyStatus};
+use crate::git::tags::{self, Tag, TagPlace};
 use crate::git::tracking::{self, UpstreamTarget};
 use crate::git::worktree::{self, Worktree, WorktreeStart};
 use crate::github::error::{GitHubError, GitHubErrorKind};
@@ -251,6 +252,18 @@ pub async fn delete_remote_branch(
         remote::delete_remote_branch(&Git::locate()?, &PathBuf::from(path), &remote, &name)
     })
     .await
+}
+
+/// The local tags of the repository at `path`.
+#[tauri::command]
+pub async fn list_tags(path: String) -> Result<Vec<Tag>, GitError> {
+    off_main_thread(move || tags::list(&Git::locate()?, &PathBuf::from(path))).await
+}
+
+/// Deletes the tag `name` locally, on `origin`, or both.
+#[tauri::command]
+pub async fn delete_tag(path: String, name: String, place: TagPlace) -> Result<(), GitError> {
+    off_main_thread(move || tags::delete(&Git::locate()?, &PathBuf::from(path), &name, place)).await
 }
 
 /// Force-pushes `name` provided the remote branch is still at `expected`.

@@ -26,6 +26,7 @@ pub mod rewriting;
 pub mod runner;
 pub mod staging;
 pub mod status;
+pub mod tags;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod tracking;

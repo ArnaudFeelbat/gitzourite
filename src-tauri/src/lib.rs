@@ -50,6 +50,8 @@ pub fn run() -> tauri::Result<()> {
             commands::push_branch,
             commands::force_push_branch,
             commands::delete_remote_branch,
+            commands::list_tags,
+            commands::delete_tag,
             commands::working_copy_status,
             commands::stage_file,
             commands::unstage_file,

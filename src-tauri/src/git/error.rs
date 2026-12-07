@@ -38,6 +38,12 @@ pub enum GitErrorKind {
     BranchExists,
     /// `git check-ref-format --branch` refuses the name.
     InvalidBranchName,
+    /// `git check-ref-format` refuses `refs/tags/<name>`, or the name starts
+    /// with a dash.
+    InvalidTagName,
+    /// What is to be deleted on a remote is not there: a tag the remote
+    /// does not hold.
+    NotOnRemote,
     /// `git branch -d` refused a branch whose commits are not merged.
     NotFullyMerged,
     /// The branch to delete or update is checked out, here or in another
@@ -284,6 +290,17 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&unnamed).unwrap().get("worktree"),
             None
+        );
+    }
+
+    #[test]
+    fn serializes_the_tag_kinds_in_kebab_case() {
+        let json = serde_json::to_value([GitErrorKind::InvalidTagName, GitErrorKind::NotOnRemote])
+            .unwrap();
+
+        assert_eq!(
+            json,
+            serde_json::json!(["invalid-tag-name", "not-on-remote"])
         );
     }
 

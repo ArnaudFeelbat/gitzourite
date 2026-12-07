@@ -9,7 +9,7 @@ use super::runner::{Git, Reach};
 
 const LOCAL_BRANCH_PREFIX: &str = "refs/heads/";
 const REMOTE_BRANCH_PREFIX: &str = "refs/remotes/";
-const TAG_PREFIX: &str = "refs/tags/";
+pub(crate) const TAG_PREFIX: &str = "refs/tags/";
 
 /// Per ref: its full name, the sha it names, the commit an annotated tag
 /// peels to (empty otherwise) and its type, the ref it points to when it is
@@ -112,6 +112,14 @@ pub fn read(git: &Git, dir: &Path) -> Result<RepositoryRefs, GitError> {
         head,
         refs: parse_refs(&stdout, &remotes)?,
     })
+}
+
+/// The tags alone, in refname order, as `read` lists them: one parser for
+/// the graph's labels and the sidebar's tags.
+pub fn read_tags(git: &Git, dir: &Path) -> Result<Vec<Ref>, GitError> {
+    let stdout = git.run(dir, ["for-each-ref", REF_FORMAT, "refs/tags"], Reach::Local)?;
+    // A tag line has no remote branch to split: no remote names are needed.
+    parse_refs(&stdout, &[])
 }
 
 /// HEAD from `symbolic-ref -q HEAD` (the branch it names, if any) and the

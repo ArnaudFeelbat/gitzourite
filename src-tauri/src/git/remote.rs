@@ -7,7 +7,7 @@ use super::error::{GitError, GitErrorKind, classify_stderr};
 use super::runner::{Git, Reach};
 
 /// The remote a branch with no upstream is pushed to.
-const DEFAULT_REMOTE: &str = "origin";
+pub(crate) const DEFAULT_REMOTE: &str = "origin";
 
 /// Never force-pushed, whatever the UI sends: rewriting them on the remote
 /// would rewrite everyone's history.
@@ -155,7 +155,7 @@ pub fn delete_remote_branch(
 /// the remote itself (`[remote rejected]`: a protected branch, its default
 /// branch, a hook) is `rejected` too: there is nothing to force, only the
 /// remote's own words to read.
-fn deletion_failure(stdout: &str, stderr: &str, remote: &str, name: &str) -> GitError {
+pub(crate) fn deletion_failure(stdout: &str, stderr: &str, remote: &str, name: &str) -> GitError {
     let refused: Vec<&str> = stdout
         .lines()
         .filter(|line| line.starts_with(PORCELAIN_FAILED))
