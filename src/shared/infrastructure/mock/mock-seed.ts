@@ -15,9 +15,11 @@ import type {
   MockRemoteBranch,
   MockRemoteTag,
   MockSignature,
+  MockStash,
   MockTag,
   MockWorkingCopySeed,
 } from "./mock-git-types"
+import { freshSha } from "./mock-commits"
 import { seededRandom, seedOf, type Random } from "./mock-random"
 
 /**
@@ -42,6 +44,8 @@ export interface MockRepositorySeed {
   readonly workingCopy: MockWorkingCopySeed
   /** The operation stopped in progress on those unmerged files, if any. */
   readonly operation: MockOperation | null
+  /** The stashes, newest first. */
+  readonly stashes: readonly MockStash[]
 }
 
 /** A diff of lines, as every non-binary mock change has. */
@@ -277,7 +281,18 @@ const seeds = new Map<string, MockRepositorySeed>()
  *   its `origin/` branch fast-forwards it, checked out or not; the second
  *   is ahead of its remote, which has a commit pushed by others since, so
  *   pulling it needs a merge or a rebase, never a fast-forward;
- *   `origin/develop` and the merged branches are up to date.
+ *   `origin/develop` and the merged branches are up to date;
+ * - every repository with a history has two stashes, older than HEAD's
+ *   tip: one on the first feature branch left open (a change to
+ *   `src/app/app-layout.tsx` and an untracked note), one on `main` (a
+ *   change to `package.json` among others);
+ * - applying or popping a stash that changes `package.json` stops on a
+ *   conflict there, with no operation in progress, the stash kept;
+ * - applying or popping a stash over tracked changes to a file it changes,
+ *   or an untracked file where it has one, is refused as would-overwrite,
+ *   git listing them: `canopee`'s stash on its feature branch;
+ * - stashing with nothing to stash says so, as git does; with unmerged
+ *   files, or an operation in progress, it is refused: `lanterne`.
  */
 export function mockSeedNamed(name: string): MockRepositorySeed {
   const existing = seeds.get(name)
@@ -293,9 +308,72 @@ export function mockSeedNamed(name: string): MockRepositorySeed {
     ...local,
     workingCopy: workingCopyOf(name),
     operation: STOPPED_OPERATIONS.has(name) ? stoppedCherryPick(local) : null,
+    stashes: seededStashes(name, local),
   }
   seeds.set(name, seed)
   return seed
+}
+
+/** A stash's file that the history changed since: popping it conflicts there. */
+const MOCK_STASH_CONFLICT_FILE = "package.json"
+
+/** How long after its base each seeded stash was made. */
+const STASH_DELAYS = { feature: 25 * MINUTE, main: 10 * MINUTE } as const
+
+/**
+ * The stashes a history starts with, newest first: work put aside on the
+ * tip of the first feature branch left open, and an idea tried on
+ * `main`'s, as GitKraken's own screenshots show them. Both are older than
+ * HEAD's tip. None without a history.
+ */
+function seededStashes(
+  name: string,
+  {
+    commits,
+    localBranches,
+  }: Omit<MockRepositorySeed, "workingCopy" | "operation" | "stashes">
+): readonly MockStash[] {
+  const random = seededRandom(seedOf(`${name}:stashes`))
+  const commitOf = (tip: string | undefined) =>
+    commits.find(({ sha }) => sha === tip)
+  const feature = localBranches.find(
+    ({ name: branch }) => branch !== "main" && branch !== "develop"
+  )
+  const featureTip = commitOf(feature?.tip)
+  const main = commitOf(localBranches.find((each) => each.name === "main")?.tip)
+  if (feature === undefined || featureTip === undefined || main === undefined) {
+    return []
+  }
+  const after = (date: Date, seconds: number) =>
+    new Date(date.getTime() + seconds * 1000)
+  const onFeature = `WIP on ${feature.name}: ${featureTip.sha.slice(0, 7)} ${featureTip.subject}`
+  const onMain = "On main: essai d’un thème sombre"
+  const stashes: readonly MockStash[] = [
+    {
+      sha: freshSha(commits.length, [featureTip.sha], onFeature),
+      base: featureTip.sha,
+      message: onFeature,
+      date: after(featureTip.committer.date, STASH_DELAYS.feature),
+      changes: [
+        pending(random, "modified", "src/app/app-layout.tsx"),
+        pending(random, "untracked", "notes/à reprendre.md"),
+      ],
+    },
+    {
+      sha: freshSha(commits.length, [main.sha], onMain),
+      base: main.sha,
+      message: onMain,
+      date: after(main.committer.date, STASH_DELAYS.main),
+      changes: [
+        pending(random, "modified", "src/index.css"),
+        pending(random, "modified", MOCK_STASH_CONFLICT_FILE),
+        pending(random, "added", "src/styles/theme-sombre.css"),
+      ],
+    },
+  ]
+  return stashes.toSorted(
+    (one, other) => other.date.getTime() - one.date.getTime()
+  )
 }
 
 /** Repositories that start with a cherry-pick stopped on their conflicts. */
@@ -311,7 +389,10 @@ function stoppedCherryPick({
   head,
   localBranches,
   remoteBranches,
-}: Omit<MockRepositorySeed, "workingCopy" | "operation">): MockOperation {
+}: Omit<
+  MockRepositorySeed,
+  "workingCopy" | "operation" | "stashes"
+>): MockOperation {
   const headSha =
     head.kind === "detached"
       ? head.sha
@@ -445,7 +526,10 @@ const HEADS_BY_NAME = new Map<string, SeededHead>([
 const LOCAL_ONLY: ReadonlySet<string> = new Set(["atelier"])
 
 function withoutRemotes<
-  Seed extends Omit<MockRepositorySeed, "workingCopy" | "operation">,
+  Seed extends Omit<
+    MockRepositorySeed,
+    "workingCopy" | "operation" | "stashes"
+  >,
 >(seed: Seed): Seed {
   return {
     ...seed,
@@ -463,7 +547,10 @@ function withoutRemotes<
 /** How far back a detached HEAD sits. */
 const DETACHED_DEPTH = 40
 
-const EMPTY_SEED: Omit<MockRepositorySeed, "workingCopy" | "operation"> = {
+const EMPTY_SEED: Omit<
+  MockRepositorySeed,
+  "workingCopy" | "operation" | "stashes"
+> = {
   commits: [],
   head: { kind: "unborn", branch: "main" },
   localBranches: [],
@@ -490,7 +577,7 @@ interface Branch {
 function simulateHistory(
   seed: number,
   seededHead: SeededHead
-): Omit<MockRepositorySeed, "workingCopy" | "operation"> {
+): Omit<MockRepositorySeed, "workingCopy" | "operation" | "stashes"> {
   const random = seededRandom(seed)
   const created: MockCommit[] = []
   const tags: MockTag[] = []

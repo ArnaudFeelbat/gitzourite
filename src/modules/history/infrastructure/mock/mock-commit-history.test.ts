@@ -37,6 +37,12 @@ function remoteTip(repository: MockHistory, name: string) {
   return ref.target
 }
 
+function newestStash(repository: MockHistory) {
+  const [stash] = repository.stashes
+  if (stash === undefined) throw new Error("no stash")
+  return { sha: stash.sha, message: stash.subject }
+}
+
 describeCommitHistoryContract(() => {
   const repository = seededHistory(GITZOURITE)
   return {
@@ -49,6 +55,7 @@ describeCommitHistoryContract(() => {
       sha: commitTitled(repository, "Vendor the generated GitHub schema").sha,
     },
     headBranch: "develop",
+    stash: newestStash(repository),
   }
 })
 

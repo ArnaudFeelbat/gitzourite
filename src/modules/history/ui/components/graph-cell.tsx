@@ -4,10 +4,15 @@ import { ROW_HEIGHT, SHOWN_WITH_ROW, laneColour } from "./graph-geometry"
 
 const NODE_RADIUS = 4.5
 const MERGE_RADIUS = 3.5
+/** Half a stash's square side: as wide as a commit's dot. */
+const STASH_HALF_SIDE = 4.5
 const LINE_WIDTH = 2
 const MIDDLE = ROW_HEIGHT / 2
 /** The lane branch's line, dashed as its label's border. */
 const LANE_LINE_DASHES = "3 2"
+/** A stash's lane and node: dashed, in the muted colour, apart from history. */
+const STASH_DASHES = "2 2"
+const STASH_COLOUR = "var(--muted-foreground)"
 
 function x(column: number): number {
   return column * LANE_WIDTH + LANE_WIDTH / 2
@@ -39,9 +44,17 @@ interface GraphCellProps {
 
 type TipLine = "label" | "lane" | "none"
 
+/** How a segment is stroked: its lane's colour, or a stash's dashes. */
+function strokeOf(segment: GraphSegment) {
+  return segment.line === "dashed"
+    ? { stroke: STASH_COLOUR, strokeDasharray: STASH_DASHES }
+    : { stroke: laneColour(segment.colour) }
+}
+
 /**
  * One row of the graph: the halves of the lanes that cross it, and the
- * commit's node. Decorative: the row's text says what the commit is.
+ * commit's node, or a stash's hollow dashed square. Decorative: the row's
+ * text says what the commit is.
  */
 export function GraphCell({ row, width, isMerge, tipLine }: GraphCellProps) {
   const column = row?.column ?? 0
@@ -57,18 +70,18 @@ export function GraphCell({ row, width, isMerge, tipLine }: GraphCellProps) {
         <path
           key={`top-${segment.from}-${segment.to}`}
           d={segmentPath(segment, 0, MIDDLE)}
-          stroke={laneColour(segment.colour)}
           strokeWidth={LINE_WIDTH}
           fill="none"
+          {...strokeOf(segment)}
         />
       ))}
       {row?.bottom.map((segment) => (
         <path
           key={`bottom-${segment.from}-${segment.to}`}
           d={segmentPath(segment, MIDDLE, ROW_HEIGHT)}
-          stroke={laneColour(segment.colour)}
           strokeWidth={LINE_WIDTH}
           fill="none"
+          {...strokeOf(segment)}
         />
       ))}
       {tipLine !== "none" && (
@@ -82,14 +95,28 @@ export function GraphCell({ row, width, isMerge, tipLine }: GraphCellProps) {
           })}
         />
       )}
-      <circle
-        cx={x(column)}
-        cy={MIDDLE}
-        r={isMerge ? MERGE_RADIUS : NODE_RADIUS}
-        fill={isMerge ? "var(--background)" : colour}
-        stroke={colour}
-        strokeWidth={LINE_WIDTH}
-      />
+      {row?.node === "stash" ? (
+        <rect
+          x={x(column) - STASH_HALF_SIDE}
+          y={MIDDLE - STASH_HALF_SIDE}
+          width={STASH_HALF_SIDE * 2}
+          height={STASH_HALF_SIDE * 2}
+          rx={1}
+          fill="var(--background)"
+          stroke={STASH_COLOUR}
+          strokeWidth={LINE_WIDTH}
+          strokeDasharray={STASH_DASHES}
+        />
+      ) : (
+        <circle
+          cx={x(column)}
+          cy={MIDDLE}
+          r={isMerge ? MERGE_RADIUS : NODE_RADIUS}
+          fill={isMerge ? "var(--background)" : colour}
+          stroke={colour}
+          strokeWidth={LINE_WIDTH}
+        />
+      )}
     </svg>
   )
 }

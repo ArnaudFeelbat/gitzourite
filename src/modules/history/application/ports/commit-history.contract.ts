@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { RepositoryPath } from "@/modules/repositories"
 
-import type { CommitSha } from "../../domain/commit"
+import type { CommitSha, CommitSummary } from "../../domain/commit"
 import {
   DEFAULT_HISTORY_QUERY,
   type HistoryQuery,
@@ -21,6 +21,8 @@ export interface CommitHistoryFixture {
   readonly search: { readonly text: string; readonly sha: CommitSha }
   /** The branch HEAD is on in `repository`. */
   readonly headBranch: string
+  /** A stash of `repository`, and the message it shows. */
+  readonly stash: { readonly sha: CommitSha; readonly message: string }
 }
 
 const LOCAL_ONLY: HistoryQuery = {
@@ -67,6 +69,39 @@ export function describeCommitHistoryContract(
       expect(await everything({ ...LOCAL_ONLY, remotes: true })).toContain(
         remoteOnly
       )
+    })
+
+    it("shows a stash as a row on its base alone, above that base", async () => {
+      const { history, repository, stash } = createFixture()
+      const rows: CommitSummary[] = []
+      for (let more = true; more;) {
+        const page = await history.page(
+          repository,
+          DEFAULT_HISTORY_QUERY,
+          rows.length
+        )
+        rows.push(...page.commits)
+        more = page.hasMore
+      }
+
+      const index = rows.findIndex(({ sha }) => sha === stash.sha)
+      const row = rows[index]
+      expect(row).toMatchObject({ kind: "stash", subject: stash.message })
+      expect(row?.parents).toHaveLength(1)
+      const base = rows.findIndex(({ sha }) => sha === row?.parents[0])
+      expect(base).toBeGreaterThan(index)
+    })
+
+    it("searches the commits only, never a stash", async () => {
+      const { history, repository, stash } = createFixture()
+
+      const page = await history.page(
+        repository,
+        { ...DEFAULT_HISTORY_QUERY, text: stash.message },
+        0
+      )
+
+      expect(page.commits.map(({ sha }) => sha)).not.toContain(stash.sha)
     })
 
     it("finds a commit by a word of its message, in any case", async () => {

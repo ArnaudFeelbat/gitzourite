@@ -120,6 +120,22 @@ export interface MockConflict {
   readonly kind: MockConflictKind
 }
 
+/**
+ * Work put aside with `git stash`: its own commit stands on `base`, and it
+ * holds the working copy's changes as they were, untracked files included.
+ */
+export interface MockStash {
+  /** 40 lowercase hex digits: the stash commit's id. */
+  readonly sha: string
+  /** The commit it was stashed on. */
+  readonly base: string
+  /** As git writes it: `WIP on main: 1a2b3c4 subject`, `On main: text`. */
+  readonly message: string
+  readonly date: Date
+  /** What it holds, by path: tracked changes and untracked files. */
+  readonly changes: readonly MockChange[]
+}
+
 /** A working copy as it starts. */
 export interface MockWorkingCopySeed {
   readonly staged: readonly MockChange[]

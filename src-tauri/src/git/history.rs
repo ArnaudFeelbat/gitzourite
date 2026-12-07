@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::commit::{self, CommitSummary};
 use super::error::{GitError, GitErrorKind};
 use super::runner::{Git, Reach};
+use super::stash::{self, Entry};
 
 /// Commits per page: enough to fill a tall window several times over, few
 /// enough that a page reads in a blink on a large repository.
@@ -31,9 +32,36 @@ pub struct HistoryFilter {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryPage {
-    pub commits: Vec<CommitSummary>,
+    pub commits: Vec<HistoryRow>,
     /// Whether a page follows this one.
     pub has_more: bool,
+}
+
+/// What a row of the history stands for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RowKind {
+    Commit,
+    /// A stash entry, drawn off the commit it was stashed on.
+    Stash,
+}
+
+/// A row of the history: a commit's summary, and whether it is a stash's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryRow {
+    #[serde(flatten)]
+    pub commit: CommitSummary,
+    pub kind: RowKind,
+}
+
+impl HistoryRow {
+    fn commit(commit: CommitSummary) -> Self {
+        Self {
+            commit,
+            kind: RowKind::Commit,
+        }
+    }
 }
 
 /// A commit a text search found, with the date it is ordered by.
@@ -48,7 +76,9 @@ struct Match {
 /// The commits are those reachable from the local branches, from the
 /// remote branches and the tags when the filter asks for them, and from
 /// HEAD (a detached HEAD has commits on no branch). Without text, they come
-/// in `--date-order`.
+/// in `--date-order`, each stash among them as a row of its own whose only
+/// parent is its base: the commits git made inside a stash, for its index
+/// and its untracked files, are never rows, and `skip` counts rows.
 ///
 /// With text, a commit matches when any of these holds, case-insensitively
 /// and with the text taken literally:
@@ -71,7 +101,12 @@ pub fn page(
     let refs = log_refs(filter, head.is_some());
     let text = filter.text.trim();
     if text.is_empty() {
-        unfiltered_page(git, dir, &refs, skip)
+        let stashes = if head.is_some() {
+            stash::entries(git, dir)?
+        } else {
+            Vec::new()
+        };
+        unfiltered_page(git, dir, &refs, &stashes, skip)
     } else {
         search_page(git, dir, &refs, text, skip)
     }
@@ -98,21 +133,106 @@ fn unfiltered_page(
     git: &Git,
     dir: &Path,
     refs: &[&str],
+    stashes: &[Entry],
     skip: usize,
 ) -> Result<HistoryPage, GitError> {
-    let skip = format!("--skip={skip}");
-    // One more than a page tells whether another page follows.
-    let count = format!("--max-count={}", PAGE_SIZE + 1);
+    let internal: HashSet<&str> = stashes
+        .iter()
+        .flat_map(|entry| entry.internal().iter().map(String::as_str))
+        .collect();
+    let stash_shas: HashSet<&str> = stashes.iter().map(|entry| entry.sha.as_str()).collect();
+    let mut revisions = refs.to_vec();
+    revisions.extend(stashes.iter().map(|entry| entry.sha.as_str()));
+    let start = if internal.is_empty() {
+        skip
+    } else {
+        walked_position(git, dir, &revisions, &internal, skip)?
+    };
+    let skip = format!("--skip={start}");
+    // One more row than a page tells whether another page follows; the
+    // window also holds room for every internal commit it may leave out.
+    let count = format!("--max-count={}", PAGE_SIZE + 1 + internal.len());
     let mut args = vec!["--date-order", &skip, &count];
-    args.extend(refs);
+    args.extend(&revisions);
     // A file named like a revision (`HEAD`) must not make it ambiguous.
     args.push("--");
-    let mut commits = commit::summaries(git, dir, &args)?;
-    let has_more = commits.len() > PAGE_SIZE;
-    commits.truncate(PAGE_SIZE);
-    Ok(HistoryPage { commits, has_more })
+    let mut rows = rows_of(commit::summaries(git, dir, &args)?, &stash_shas, &internal);
+    let has_more = rows.len() > PAGE_SIZE;
+    rows.truncate(PAGE_SIZE);
+    Ok(HistoryPage {
+        commits: rows,
+        has_more,
+    })
 }
 
+/// How many commits `git log` walks past to show `rows` rows, the internal
+/// commits of the stashes left out: what `--skip` takes. Only ids are read,
+/// and no more than the rows and every internal commit.
+fn walked_position(
+    git: &Git,
+    dir: &Path,
+    revisions: &[&str],
+    internal: &HashSet<&str>,
+    rows: usize,
+) -> Result<usize, GitError> {
+    if rows == 0 {
+        return Ok(0);
+    }
+    let count = format!("--max-count={}", rows + internal.len());
+    let mut args = vec!["rev-list", "--date-order", &count];
+    args.extend(revisions);
+    args.push("--");
+    let walked = git.run(dir, args, Reach::Local)?;
+    Ok(position_after(walked.lines(), internal, rows))
+}
+
+/// The number of `walked` ids to pass over to leave `rows` of them that
+/// are not `internal` behind; all of them when there are fewer.
+fn position_after<'a>(
+    walked: impl Iterator<Item = &'a str>,
+    internal: &HashSet<&str>,
+    rows: usize,
+) -> usize {
+    let mut seen = 0;
+    let mut passed = 0;
+    for sha in walked {
+        if seen == rows {
+            break;
+        }
+        passed += 1;
+        if !internal.contains(sha) {
+            seen += 1;
+        }
+    }
+    passed
+}
+
+/// The rows of `commits`: a stash's own commit keeps only its first
+/// parent, its base, and the commits inside a stash are left out.
+fn rows_of(
+    commits: Vec<CommitSummary>,
+    stashes: &HashSet<&str>,
+    internal: &HashSet<&str>,
+) -> Vec<HistoryRow> {
+    commits
+        .into_iter()
+        .filter(|commit| !internal.contains(commit.sha.as_str()))
+        .map(|mut commit| {
+            if stashes.contains(commit.sha.as_str()) {
+                commit.parents.truncate(1);
+                HistoryRow {
+                    commit,
+                    kind: RowKind::Stash,
+                }
+            } else {
+                HistoryRow::commit(commit)
+            }
+        })
+        .collect()
+}
+
+/// A search lists commits only: a stash is not part of the history it
+/// searches.
 fn search_page(
     git: &Git,
     dir: &Path,
@@ -140,7 +260,10 @@ fn search_page(
     args.extend(shas.iter().map(String::as_str));
     args.push("--");
     Ok(HistoryPage {
-        commits: commit::summaries(git, dir, &args)?,
+        commits: commit::summaries(git, dir, &args)?
+            .into_iter()
+            .map(HistoryRow::commit)
+            .collect(),
         has_more,
     })
 }
@@ -302,6 +425,65 @@ mod tests {
         );
     }
 
+    fn ids(names: &[&'static str]) -> HashSet<&'static str> {
+        names.iter().copied().collect()
+    }
+
+    #[test]
+    fn passes_over_the_internal_commits_to_reach_a_row() {
+        let walked = ["w", "i", "u", "a", "b", "j", "c"];
+        let internal = ids(&["i", "u", "j"]);
+        let at = |rows| position_after(walked.iter().copied(), &internal, rows);
+
+        assert_eq!(at(0), 0);
+        assert_eq!(at(1), 1);
+        assert_eq!(at(2), 4);
+        assert_eq!(at(3), 5);
+        assert_eq!(at(4), 7);
+        assert_eq!(at(9), 7);
+    }
+
+    fn summary(sha: &str, parents: &[&str]) -> CommitSummary {
+        let signature = commit::Signature {
+            name: "Léa".to_owned(),
+            email: "lea@example.com".to_owned(),
+            date: 1,
+        };
+        CommitSummary {
+            sha: sha.to_owned(),
+            parents: parents.iter().map(|&parent| parent.to_owned()).collect(),
+            author: signature.clone(),
+            committer: signature,
+            subject: sha.to_owned(),
+        }
+    }
+
+    #[test]
+    fn keeps_a_stash_on_its_base_and_leaves_out_what_is_inside_it() {
+        let rows = rows_of(
+            vec![
+                summary("w", &["b", "i", "u"]),
+                summary("i", &["b"]),
+                summary("u", &[]),
+                summary("b", &["a"]),
+            ],
+            &ids(&["w"]),
+            &ids(&["i", "u"]),
+        );
+
+        let shapes: Vec<(&str, &[String], RowKind)> = rows
+            .iter()
+            .map(|row| (row.commit.sha.as_str(), &row.commit.parents[..], row.kind))
+            .collect();
+        assert_eq!(
+            shapes,
+            [
+                ("w", &["b".to_owned()][..], RowKind::Stash),
+                ("b", &["a".to_owned()][..], RowKind::Commit),
+            ]
+        );
+    }
+
     #[test]
     fn deserializes_the_filter_from_camel_case() {
         let parsed: HistoryFilter = serde_json::from_value(
@@ -323,6 +505,20 @@ mod tests {
             serde_json::to_value(page).unwrap(),
             serde_json::json!({ "commits": [], "hasMore": true })
         );
+    }
+
+    #[test]
+    fn serializes_a_row_as_its_summary_and_its_kind() {
+        let row = HistoryRow {
+            commit: summary("w", &["b"]),
+            kind: RowKind::Stash,
+        };
+
+        let json = serde_json::to_value(row).unwrap();
+
+        assert_eq!(json["sha"], "w");
+        assert_eq!(json["parents"], serde_json::json!(["b"]));
+        assert_eq!(json["kind"], "stash");
     }
 
     // Integration: real git in temporary folders.
@@ -352,7 +548,7 @@ mod tests {
     fn subjects(page: &HistoryPage) -> Vec<&str> {
         page.commits
             .iter()
-            .map(|commit| commit.subject.as_str())
+            .map(|row| row.commit.subject.as_str())
             .collect()
     }
 
@@ -375,10 +571,13 @@ mod tests {
 
         assert_eq!(first.commits.len(), PAGE_SIZE);
         assert!(first.has_more);
-        assert_eq!(first.commits[0].subject, format!("commit {}", total - 1));
+        assert_eq!(
+            first.commits[0].commit.subject,
+            format!("commit {}", total - 1)
+        );
         assert_eq!(subjects(&second), ["commit 2", "commit 1", "commit 0"]);
         assert!(!second.has_more);
-        assert!(second.commits[2].parents.is_empty());
+        assert!(second.commits[2].commit.parents.is_empty());
     }
 
     #[test]
@@ -438,8 +637,8 @@ mod tests {
                 "root"
             ]
         );
-        assert_eq!(history.commits[0].parents, [merge, two, three]);
-        assert_eq!(history.commits[1].parents, [main, one]);
+        assert_eq!(history.commits[0].commit.parents, [merge, two, three]);
+        assert_eq!(history.commits[1].commit.parents, [main, one]);
     }
 
     #[test]
@@ -556,6 +755,96 @@ mod tests {
         let history = page(&git(), dir.path(), &filter(false, false, &gone), 0).unwrap();
 
         assert!(history.commits.is_empty());
+    }
+
+    fn kinds(page: &HistoryPage) -> Vec<(&str, RowKind)> {
+        page.commits
+            .iter()
+            .map(|row| (row.commit.subject.as_str(), row.kind))
+            .collect()
+    }
+
+    /// Stashes a change to `file` and a new untracked file at `timestamp`.
+    fn stash_at(dir: &Path, timestamp: i64, file: &str) -> String {
+        fs::write(dir.join(file), format!("{timestamp}\n")).unwrap();
+        fs::write(dir.join(format!("untracked-{timestamp}")), "u\n").unwrap();
+        git_at(
+            dir,
+            timestamp,
+            &["stash", "push", "-q", "--include-untracked"],
+        );
+        git_in(dir, &["rev-parse", "refs/stash"]).trim().to_owned()
+    }
+
+    #[test]
+    fn shows_each_stash_as_a_row_on_its_base_in_date_order() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        fs::write(dir.path().join("file"), "start\n").unwrap();
+        git_in(dir.path(), &["add", "file"]);
+        git_at(dir.path(), EPOCH, &["commit", "-q", "-m", "root"]);
+        let root = head(dir.path());
+        let stash = stash_at(dir.path(), EPOCH + MINUTE, "file");
+        commit_at(dir.path(), EPOCH + 2 * MINUTE, "later");
+
+        let history = page(&git(), dir.path(), &everything(), 0).unwrap();
+        let searched = page(&git(), dir.path(), &filter(true, true, "WIP"), 0).unwrap();
+
+        let rows = kinds(&history);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0], ("later", RowKind::Commit));
+        assert!(rows[1].0.starts_with("WIP on main: "));
+        assert_eq!(rows[1].1, RowKind::Stash);
+        assert_eq!(rows[2], ("root", RowKind::Commit));
+        assert_eq!(history.commits[1].commit.sha, stash);
+        assert_eq!(history.commits[1].commit.parents, [root]);
+        assert!(searched.commits.is_empty());
+    }
+
+    #[test]
+    fn pages_rows_past_the_commits_inside_the_stashes() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        fs::write(dir.path().join("file"), "start\n").unwrap();
+        git_in(dir.path(), &["add", "file"]);
+        git_at(dir.path(), EPOCH, &["commit", "-q", "-m", "root"]);
+        let mut time = EPOCH;
+        let mut stashes = Vec::new();
+        for index in 0..PAGE_SIZE + 3 {
+            time += MINUTE;
+            // A stash now and then, its commits interleaved with the rows.
+            if index % 50 == 7 {
+                stashes.push(stash_at(dir.path(), time, "file"));
+                time += MINUTE;
+            }
+            commit_at(dir.path(), time, &format!("commit {index}"));
+        }
+
+        let first = page(&git(), dir.path(), &everything(), 0).unwrap();
+        let second = page(&git(), dir.path(), &everything(), first.commits.len()).unwrap();
+
+        let all: Vec<&str> = first
+            .commits
+            .iter()
+            .chain(&second.commits)
+            .map(|row| row.commit.sha.as_str())
+            .collect();
+        let unique: HashSet<&str> = all.iter().copied().collect();
+        let mut every = vec!["rev-list", "--count", "main"];
+        every.extend(stashes.iter().map(String::as_str));
+        let walked = git_in(dir.path(), &every);
+        assert_eq!(first.commits.len(), PAGE_SIZE);
+        assert!(first.has_more);
+        assert!(!second.has_more);
+        // Every commit of main, the root, and one row per stash.
+        assert_eq!(all.len(), PAGE_SIZE + 3 + 1 + stashes.len());
+        assert_eq!(unique.len(), all.len());
+        // Git walks the stashes' inner commits too, which are no rows.
+        let inner = 2 * stashes.len();
+        assert_eq!(walked.trim().parse::<usize>().unwrap(), all.len() + inner);
+        for stash in &stashes {
+            assert!(unique.contains(stash.as_str()));
+        }
     }
 
     #[test]

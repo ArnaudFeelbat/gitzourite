@@ -1,4 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual"
+import { ArchiveIcon } from "lucide-react"
 import {
   useEffect,
   useEffectEvent,
@@ -491,10 +492,18 @@ export function CommitList({
       ? []
       : contributed(menuSubjectOf(menuCommits, branches, tags, head))
 
-  /** The commits a right click acts on: the selection, or the row alone. */
+  /**
+   * The commits a right click acts on: the selection, or the row alone.
+   * A stash is no commit to act on.
+   */
   const menuCommitsAt = (
     target: EventTarget
   ): readonly CommitSummary[] | null => {
+    const picked = rowsAt(target)
+    const commitsOnly = picked?.filter(({ kind }) => kind === "commit") ?? []
+    return commitsOnly.length === 0 ? null : commitsOnly
+  }
+  const rowsAt = (target: EventTarget): readonly CommitSummary[] | null => {
     if (openedByKeyboard.current) {
       openedByKeyboard.current = false
       const commitsSelected = selectedCommits()
@@ -696,7 +705,16 @@ export function CommitList({
                       }
                     />
                   </span>
-                  <span className="flex min-w-0 flex-1 items-center overflow-hidden">
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                    {commit.kind === "stash" && (
+                      <>
+                        <ArchiveIcon
+                          aria-hidden
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                        />
+                        <span className="sr-only">{`${t("graph.stash")} `}</span>
+                      </>
+                    )}
                     <TruncatedText text={commit.subject} />
                   </span>
                   <TruncatedText

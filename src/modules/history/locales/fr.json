@@ -15,7 +15,8 @@
     "noMatchesTitle": "Aucun résultat",
     "clearFilter": "Effacer le filtre",
     "resize": "Largeur du graphe",
-    "widthNotSaved": "La largeur du graphe n’a pas pu être enregistrée."
+    "widthNotSaved": "La largeur du graphe n’a pas pu être enregistrée.",
+    "stash": "Stash :"
   },
   "filter": {
     "label": "Filtrer les commits",

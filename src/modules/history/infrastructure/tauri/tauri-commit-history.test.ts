@@ -44,6 +44,7 @@ function commit(index: number, subject: string): CommitSummaryDto {
     author: signature,
     committer: signature,
     subject,
+    kind: "commit",
   }
 }
 
@@ -55,6 +56,14 @@ const LOCAL = Array.from({ length: LOCAL_COMMITS }, (_, offset) =>
   )
 )
 const REMOTE_ONLY = commit(LOCAL_COMMITS + 1, "Remote work")
+// Stashed on the fifth commit from the top, shown just above it.
+const STASH_BASE = 4
+const STASH: CommitSummaryDto = {
+  ...commit(LOCAL_COMMITS + 2, "WIP on main: 00000f6 Commit 4"),
+  parents: [shaText(LOCAL_COMMITS - STASH_BASE)],
+  kind: "stash",
+}
+const ROWS = LOCAL.toSpliced(STASH_BASE, 0, STASH)
 const REFS: RepositoryRefsDto = {
   head: { kind: "branch", name: "main", sha: shaText(LOCAL_COMMITS) },
   refs: [
@@ -98,10 +107,16 @@ function fakeRust(): void {
       if (typeof skip !== "number") throw new Error("malformed skip")
       const { remotes, text } = filterOf(args)
       const selected =
-        path !== CANOPEE ? [] : remotes ? [REMOTE_ONLY, ...LOCAL] : LOCAL
-      const matching = selected.filter(({ subject }) =>
-        subject.toLowerCase().includes(text.trim().toLowerCase())
-      )
+        path !== CANOPEE ? [] : remotes ? [REMOTE_ONLY, ...ROWS] : ROWS
+      const searched = text.trim().toLowerCase()
+      // As Rust: a search lists commits only.
+      const matching =
+        searched === ""
+          ? selected
+          : selected.filter(
+              ({ subject, kind }) =>
+                kind === "commit" && subject.toLowerCase().includes(searched)
+            )
       return {
         commits: matching.slice(skip, skip + PAGE_SIZE),
         hasMore: matching.length > skip + PAGE_SIZE,
@@ -133,6 +148,7 @@ describeCommitHistoryContract(() => {
     remoteOnly: sha(LOCAL_COMMITS + 1),
     search: { text: "speed up", sha: sha(LOCAL_COMMITS - 7) },
     headBranch: "main",
+    stash: { sha: sha(LOCAL_COMMITS + 2), message: STASH.subject },
   }
 })
 

@@ -64,8 +64,9 @@ describe("StagingPanel", () => {
     const rows = within(await graph()).getAllByRole("option")
 
     expect(rows[0]).toHaveTextContent("HEAD sur la branche develop")
+    // The pinned row, not a stash's "WIP on …".
     expect(
-      within(await graph()).queryByRole("option", { name: /WIP/ })
+      within(await graph()).queryByRole("option", { name: /^\/\/ WIP/ })
     ).not.toBeInTheDocument()
   })
 

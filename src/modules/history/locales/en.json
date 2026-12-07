@@ -15,7 +15,8 @@
     "noMatchesTitle": "No results",
     "clearFilter": "Clear the filter",
     "resize": "Graph width",
-    "widthNotSaved": "The graph width could not be saved."
+    "widthNotSaved": "The graph width could not be saved.",
+    "stash": "Stash:"
   },
   "filter": {
     "label": "Filter commits",

@@ -1,4 +1,4 @@
-import type { CommitSha } from "./commit"
+import type { CommitSha, RowKind } from "./commit"
 
 /**
  * How many colours the lanes cycle through. The UI maps each index to a CSS
@@ -19,6 +19,12 @@ export type LaneColour = number
 export type SegmentKind = "straight" | "branch-out" | "merge-in"
 
 /**
+ * How a segment is drawn: `solid` for the history, `dashed` for the short
+ * lane joining a stash to its base.
+ */
+export type SegmentLine = "solid" | "dashed"
+
+/**
  * A line inside one row of the graph. Rows are drawn in two halves: a `top`
  * segment runs from column `from` at the row's top edge to column `to` at
  * its middle, where the node is; a `bottom` one from the middle to the
@@ -30,12 +36,17 @@ export interface GraphSegment {
   readonly to: number
   readonly colour: LaneColour
   readonly kind: SegmentKind
+  readonly line: SegmentLine
 }
+
+/** What a row's node stands for: a commit, or a stash entry. */
+export type GraphNode = RowKind
 
 export interface GraphRow {
   /** The node's column. */
   readonly column: number
   readonly colour: LaneColour
+  readonly node: GraphNode
   readonly top: readonly GraphSegment[]
   readonly bottom: readonly GraphSegment[]
 }
@@ -49,14 +60,23 @@ export interface GraphLayout {
 /** What the layout needs of a commit. */
 export interface GraphCommit {
   readonly sha: CommitSha
+  /** A stash's only parent is its base. */
   readonly parents: readonly CommitSha[]
+  readonly kind: GraphNode
 }
 
-/** A column in use: the commit it runs down to, and its colour. */
+/**
+ * A column in use: the commit it runs down to, its colour, and whether it
+ * is a stash's lane, which only ever ends at that stash's base.
+ */
 interface Lane {
   readonly awaits: CommitSha
   readonly colour: LaneColour
+  readonly stash: boolean
 }
+
+/** The colour of a stash's lane, which the UI draws muted whatever it is. */
+const STASH_COLOUR: LaneColour = 0
 
 /**
  * Lays out the graph of `commits`, given in display order (children before
@@ -70,6 +90,13 @@ interface Lane {
  * Columns never move, so a lane is a straight line, and freed columns are
  * reused.
  *
+ * A stash is a short side branch, dashed: its row opens a lane of its own
+ * down to its base, right of the column the base is drawn in, that the
+ * history's lanes never take as theirs. The base's column is known when a
+ * lane already waits for it; otherwise the base will be a tip, and it is
+ * the leftmost free column, which the stash leaves to it. So a stash never
+ * moves the column of its base, and no merge joins a stash's lane.
+ *
  * A row depends only on the rows above it: laying out more commits leaves
  * the first rows as they were, so a next page continues the graph. A
  * parent not loaded yet keeps its lane open to the bottom of the last row.
@@ -79,29 +106,97 @@ interface Lane {
  */
 export function layoutGraph(commits: readonly GraphCommit[]): GraphLayout {
   const lanes: (Lane | null)[] = []
-  // The columns waiting for each commit, so a commit finds its lanes at once.
+  // The history's columns waiting for each commit, so a commit finds its
+  // lanes at once; the stashes' lanes apart, which no commit continues.
   const waiting = new Map<CommitSha, number[]>()
+  const stashesWaiting = new Map<CommitSha, number[]>()
   let coloursUsed = 0
   let columns = 0
 
   const nextColour = (): LaneColour => coloursUsed++ % LANE_COLOUR_COUNT
-  const freeColumn = (): number => {
-    const free = lanes.indexOf(null)
-    return free === -1 ? lanes.length : free
+  const freeColumnFrom = (start: number): number => {
+    for (let column = start; column < lanes.length; column += 1) {
+      if (lanes[column] === null) {
+        return column
+      }
+    }
+    return Math.max(start, lanes.length)
   }
-  const open = (column: number, awaits: CommitSha, colour: LaneColour) => {
-    lanes[column] = { awaits, colour }
-    const columnsWaiting = waiting.get(awaits)
+  const freeColumn = (): number => freeColumnFrom(0)
+  const open = (
+    column: number,
+    awaits: CommitSha,
+    colour: LaneColour,
+    stash = false
+  ) => {
+    // A stash's column may stand past a free one left for its base.
+    while (lanes.length < column) {
+      lanes.push(null)
+    }
+    lanes[column] = { awaits, colour, stash }
+    const byCommit = stash ? stashesWaiting : waiting
+    const columnsWaiting = byCommit.get(awaits)
     if (columnsWaiting === undefined) {
-      waiting.set(awaits, [column])
+      byCommit.set(awaits, [column])
     } else {
       columnsWaiting.push(column)
     }
   }
+  const lineOf = (lane: Lane): SegmentLine => (lane.stash ? "dashed" : "solid")
 
-  const rows = commits.map((commit): GraphRow => {
+  /** The lanes going on down through a row, as its bottom half draws them. */
+  const goingOn = (skipped: ReadonlySet<number>): GraphSegment[] => {
+    const bottom: GraphSegment[] = []
+    lanes.forEach((lane, from) => {
+      if (lane !== null && !skipped.has(from)) {
+        bottom.push({
+          from,
+          to: from,
+          colour: lane.colour,
+          kind: "straight",
+          line: lineOf(lane),
+        })
+      }
+    })
+    return bottom
+  }
+
+  const widen = (row: GraphRow): GraphRow => {
+    const widest = Math.max(
+      row.column,
+      ...row.top.map((segment) => segment.from),
+      ...row.bottom.map((segment) => segment.to)
+    )
+    columns = Math.max(columns, widest + 1)
+    return row
+  }
+
+  const stashRow = (stash: GraphCommit): GraphRow => {
+    const top = goingOn(new Set())
+    const [base] = stash.parents
+    const awaited = base === undefined ? undefined : waiting.get(base)
+    const baseColumn =
+      awaited === undefined || awaited.length === 0
+        ? freeColumn()
+        : Math.min(...awaited)
+    const column = freeColumnFrom(baseColumn + 1)
+    if (base !== undefined) {
+      open(column, base, STASH_COLOUR, true)
+    }
+    return {
+      column,
+      colour: STASH_COLOUR,
+      node: "stash",
+      top,
+      bottom: goingOn(new Set()),
+    }
+  }
+
+  const commitRow = (commit: GraphCommit): GraphRow => {
     const arriving = waiting.get(commit.sha) ?? []
+    const stashes = stashesWaiting.get(commit.sha) ?? []
     waiting.delete(commit.sha)
+    stashesWaiting.delete(commit.sha)
     const column = arriving.length > 0 ? Math.min(...arriving) : freeColumn()
     const colour = lanes[column]?.colour ?? nextColour()
 
@@ -116,9 +211,10 @@ export function layoutGraph(commits: readonly GraphCommit[]): GraphLayout {
         to: arrives ? column : from,
         colour: lane.colour,
         kind: arrives && from !== column ? "branch-out" : "straight",
+        line: lineOf(lane),
       })
     })
-    for (const ended of arriving) {
+    for (const ended of [...arriving, ...stashes]) {
       lanes[ended] = null
     }
 
@@ -148,29 +244,21 @@ export function layoutGraph(commits: readonly GraphCommit[]): GraphLayout {
       }
     }
 
-    const bottom: GraphSegment[] = []
-    lanes.forEach((lane, from) => {
-      if (lane !== null && !opened.has(from)) {
-        bottom.push({ from, to: from, colour: lane.colour, kind: "straight" })
-      }
-    })
+    const bottom = goingOn(opened)
     for (const target of merged) {
       bottom.push({
         from: column,
         to: target.column,
         colour: target.colour,
         kind: "merge-in",
+        line: "solid",
       })
     }
+    return { column, colour, node: "commit", top, bottom }
+  }
 
-    const widest = Math.max(
-      column,
-      ...top.map((segment) => segment.from),
-      ...bottom.map((segment) => segment.to)
-    )
-    columns = Math.max(columns, widest + 1)
-    return { column, colour, top, bottom }
-  })
-
+  const rows = commits.map((commit) =>
+    widen(commit.kind === "stash" ? stashRow(commit) : commitRow(commit))
+  )
   return { rows, columns }
 }

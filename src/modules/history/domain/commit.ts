@@ -24,11 +24,21 @@ export interface Signature {
   readonly date: Date
 }
 
+/**
+ * What a row of the history stands for: a commit, or a stash entry, whose
+ * own commit the history shows on its base alone.
+ */
+export type RowKind = "commit" | "stash"
+
 /** A commit as a row of the history shows it. */
 export interface CommitSummary {
   readonly sha: CommitSha
-  /** The first parent first; none for a root commit. */
+  /**
+   * The first parent first; none for a root commit. A stash's only parent
+   * is its base: the commits git keeps inside a stash are not history.
+   */
   readonly parents: readonly CommitSha[]
+  readonly kind: RowKind
   readonly author: Signature
   readonly committer: Signature
   /** The message's first line. */

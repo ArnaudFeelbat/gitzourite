@@ -1,7 +1,9 @@
 import type { MockGitRepository } from "@/shared/infrastructure/mock/mock-git-world"
+import { MOCK_YOU } from "@/shared/infrastructure/mock/mock-commits"
 import type {
   MockCommit as WorldCommit,
   MockHead,
+  MockStash,
 } from "@/shared/infrastructure/mock/mock-git-types"
 import { assertNever } from "@/shared/domain"
 
@@ -29,6 +31,8 @@ export interface MockCommit extends CommitSummary {
 export interface MockHistory {
   readonly commits: readonly MockCommit[]
   readonly refs: RepositoryRefs
+  /** Its stashes as rows, newest first. */
+  readonly stashes: readonly CommitSummary[]
 }
 
 /** A world's sha, which the world makes well-formed. */
@@ -45,6 +49,20 @@ function commitOf(commit: WorldCommit): MockCommit {
     ...commit,
     sha: mockSha(commit.sha),
     parents: commit.parents.map(mockSha),
+    kind: "commit",
+  }
+}
+
+/** A stash as a row of the history: on its base alone, its message as subject. */
+function stashRowOf({ sha, base, message, date }: MockStash): CommitSummary {
+  const signature = { ...MOCK_YOU, date }
+  return {
+    sha: mockSha(sha),
+    parents: [mockSha(base)],
+    author: signature,
+    committer: signature,
+    subject: message,
+    kind: "stash",
   }
 }
 
@@ -102,10 +120,11 @@ export function mockCommitOf(
   return commit === undefined ? null : commitOf(commit)
 }
 
-/** Every commit of the repository, newest first, and its refs. */
+/** Every commit of the repository, newest first, its refs and its stashes. */
 export function historyOf(repository: MockGitRepository): MockHistory {
   return {
     commits: repository.commits.map(commitOf),
     refs: refsOf(repository),
+    stashes: repository.stashes.map(stashRowOf),
   }
 }

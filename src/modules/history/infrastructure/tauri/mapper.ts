@@ -47,6 +47,7 @@ function commitFromDto(dto: CommitSummaryDto): CommitSummary {
     author: signatureFromDto(dto.author),
     committer: signatureFromDto(dto.committer),
     subject: dto.subject,
+    kind: dto.kind,
   }
 }
 

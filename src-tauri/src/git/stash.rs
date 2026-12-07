@@ -60,6 +60,12 @@ pub struct Entry {
 }
 
 impl Entry {
+    /// The commits git made to keep the index and the untracked files:
+    /// every parent but the base. Nobody but the stash reaches them.
+    pub fn internal(&self) -> &[String] {
+        self.parents.get(1..).unwrap_or_default()
+    }
+
     fn base(&self) -> Result<&str, GitError> {
         self.parents
             .first()
@@ -321,8 +327,10 @@ mod tests {
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].sha, "aaaa");
         assert_eq!(entries[0].parents, ["bbbb", "cccc", "dddd"]);
+        assert_eq!(entries[0].internal(), ["cccc", "dddd"]);
         assert_eq!(entries[0].untracked(), Some("dddd"));
         assert_eq!(entries[1].message, "On feat: idea");
+        assert_eq!(entries[1].internal(), ["1111"]);
         assert_eq!(entries[1].untracked(), None);
         assert!(parse_entries("").unwrap().is_empty());
     }

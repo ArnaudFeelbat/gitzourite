@@ -25,6 +25,7 @@ import {
   type CommitSummary,
 } from "../../domain/commit"
 import type { BranchesAt, RefTip } from "../../domain/refs"
+import { layoutGraph } from "../../domain/lane-layout"
 import { CommitList, type NextPage } from "./commit-list"
 
 const NO_NEXT_PAGE: NextPage = {
@@ -54,6 +55,7 @@ function commit(digit: number): CommitSummary {
     author: signature,
     committer: signature,
     subject: `Commit ${String(digit)}`,
+    kind: "commit",
   }
 }
 
@@ -369,6 +371,83 @@ function renderWithMenu(
   )
   return onSelect
 }
+
+describe("CommitList's stash rows", () => {
+  // A stash on commit 2, newer than it.
+  const STASH: CommitSummary = {
+    ...commit(9),
+    parents: [sha(2)],
+    subject: "WIP on main: 2222222 Commit 2",
+    kind: "stash",
+  }
+  const WITH_STASH = [commit(1), STASH, commit(2)]
+
+  it("says a row is a stash and draws it apart, off its base", () => {
+    giveElementsASize()
+    const { container } = render(
+      <CommitList
+        {...LIST_PROPS}
+        commits={WITH_STASH}
+        layout={layoutGraph(WITH_STASH)}
+        selected={null}
+        onSelect={vi.fn()}
+      />
+    )
+
+    expect(
+      screen.getByRole("option", { name: /^Stash :\s*WIP on main/ })
+    ).toBeInTheDocument()
+    expect(container.querySelectorAll("svg:not(.lucide) rect")).toHaveLength(1)
+    expect(container.querySelectorAll("svg:not(.lucide) circle")).toHaveLength(
+      2
+    )
+  })
+
+  it("leaves a stash out of the commits a menu acts on", async () => {
+    const { actions } = contributor()
+    giveElementsASize()
+    render(
+      <CommitMenuActionsContext value={actions}>
+        <CommitList
+          {...LIST_PROPS}
+          commits={WITH_STASH}
+          selected={sha(1)}
+          onSelect={vi.fn()}
+        />
+      </CommitMenuActionsContext>
+    )
+    const stash = screen.getByRole("option", { name: /^Stash/ })
+    fireEvent.click(stash, { metaKey: true })
+
+    fireEvent.contextMenu(row(1))
+
+    const menu = await screen.findByRole("menu", {
+      name: "Actions sur le commit 1111111",
+    })
+    expect(
+      within(menu).getByRole("menuitem", { name: "Pick Commit 1" })
+    ).toBeInTheDocument()
+  })
+
+  it("opens no commit menu on a stash alone", () => {
+    const { actions } = contributor()
+    giveElementsASize()
+    render(
+      <CommitMenuActionsContext value={actions}>
+        <CommitList
+          {...LIST_PROPS}
+          commits={WITH_STASH}
+          selected={sha(1)}
+          onSelect={vi.fn()}
+        />
+      </CommitMenuActionsContext>
+    )
+
+    fireEvent.contextMenu(screen.getByRole("option", { name: /^Stash/ }))
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+  })
+})
 
 describe("CommitList's context menu", () => {
   it("opens on a right click with the selection's entries, in the graph's order", async () => {

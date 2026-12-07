@@ -24,6 +24,7 @@ function graph(...lines: string[]): GraphCommit[] {
     return {
       sha: sha(name),
       parents: parents === "" ? [] : parents.split(",").map(sha),
+      kind: "commit",
     }
   })
 }

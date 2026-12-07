@@ -62,11 +62,12 @@ export class MockCommitHistory implements CommitHistory {
         details: "fatal: unable to read tree 3f2a9c1 (simulated)",
       })
     }
-    const selected = selectedCommits(
-      historyOf(this.#world.repository(repository)),
-      query
-    )
-    const matching = text === "" ? selected : search(selected, text)
+    const history = historyOf(this.#world.repository(repository))
+    // A search lists commits only, as Rust's does.
+    const matching =
+      text === ""
+        ? withStashes(selectedCommits(history, query, true), history.stashes)
+        : search(selectedCommits(history, query, false), text)
     const page = matching.slice(skip, skip + MOCK_PAGE_SIZE)
     return {
       commits: page.map(summaryOf),
@@ -86,17 +87,20 @@ function summaryOf({
   author,
   committer,
   subject,
-}: MockCommit): CommitSummary {
-  return { sha, parents, author, committer, subject }
+  kind,
+}: CommitSummary): CommitSummary {
+  return { sha, parents, author, committer, subject, kind }
 }
 
 /**
  * The commits reachable from the local branches, HEAD, and the remote
- * branches and tags the query follows, newest first.
+ * branches and tags the query follows, and from the stashes' bases when
+ * they are shown, newest first.
  */
 function selectedCommits(
-  { commits, refs }: MockHistory,
-  query: HistoryQuery
+  { commits, refs, stashes }: MockHistory,
+  query: HistoryQuery,
+  followStashes: boolean
 ): readonly MockCommit[] {
   const bySha = new Map(commits.map((commit) => [commit.sha, commit]))
   const tips = refs.refs
@@ -110,6 +114,9 @@ function selectedCommits(
   if (refs.head.kind !== "unborn") {
     tips.push(refs.head.sha)
   }
+  if (followStashes) {
+    tips.push(...stashes.flatMap(({ parents }) => parents))
+  }
   const reachable = new Set<CommitSha>()
   const pending = [...tips]
   for (let sha = pending.pop(); sha !== undefined; sha = pending.pop()) {
@@ -119,6 +126,34 @@ function selectedCommits(
     }
   }
   return commits.filter(({ sha }) => reachable.has(sha))
+}
+
+/**
+ * The commits with each stash among them, as `--date-order` places it:
+ * before the first commit no newer than it, and always before its base.
+ */
+function withStashes(
+  commits: readonly CommitSummary[],
+  stashes: readonly CommitSummary[]
+): readonly CommitSummary[] {
+  const before = new Map<number, CommitSummary[]>()
+  for (const stash of stashes) {
+    const [base] = stash.parents
+    const found = commits.findIndex(
+      ({ sha, committer }) =>
+        sha === base ||
+        committer.date.getTime() <= stash.committer.date.getTime()
+    )
+    const index = found === -1 ? commits.length : found
+    before.set(index, [...(before.get(index) ?? []), stash])
+  }
+  return [...commits.keys(), commits.length].flatMap((index) => {
+    const commit = commits[index]
+    return [
+      ...(before.get(index) ?? []),
+      ...(commit === undefined ? [] : [commit]),
+    ]
+  })
 }
 
 /** The search semantics of src-tauri/src/git/history.rs. */

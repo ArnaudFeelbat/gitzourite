@@ -7,6 +7,7 @@ import type {
   MockOperation,
   MockRemoteBranch,
   MockRemoteTag,
+  MockStash,
   MockTag,
 } from "./mock-git-types"
 import { MockWorkTree } from "./mock-work-tree"
@@ -66,6 +67,8 @@ export class MockGitRepository {
   // Keyed by "remote/name".
   readonly #remoteTags: Map<string, MockRemoteTag>
   #operation: MockOperation | null
+  // Newest first, as `git stash list`.
+  #stashes: readonly MockStash[]
   /** The index and the work tree. */
   readonly workTree: MockWorkTree
 
@@ -89,6 +92,7 @@ export class MockGitRepository {
     )
     this.workTree = new MockWorkTree(seed.workingCopy)
     this.#operation = seed.operation
+    this.#stashes = seed.stashes
   }
 
   /** Every commit the repository holds, newest first. */
@@ -166,6 +170,24 @@ export class MockGitRepository {
         this.#tags.set(tag.name, { name: tag.name, target: tag.target })
       }
     }
+  }
+
+  /** The stashes, newest first: `stash@{0}` first. */
+  get stashes(): readonly MockStash[] {
+    return this.#stashes
+  }
+
+  stash(sha: string): MockStash | undefined {
+    return this.#stashes.find((stash) => stash.sha === sha)
+  }
+
+  /** A new stash, the newest: the others' places shift by one. */
+  pushStash(stash: MockStash): void {
+    this.#stashes = [stash, ...this.#stashes]
+  }
+
+  dropStash(sha: string): void {
+    this.#stashes = this.#stashes.filter((stash) => stash.sha !== sha)
   }
 
   get remoteNames(): readonly string[] {
@@ -285,6 +307,9 @@ export class MockGitRepository {
       remoteNames: this.#remoteNames,
       workingCopy: { staged: [], unstaged: [], conflicted: [] },
       operation: null,
+      // The stash belongs to the repository, which its work trees share;
+      // the mock copies it, as it copies the refs.
+      stashes: this.#stashes,
     })
   }
 

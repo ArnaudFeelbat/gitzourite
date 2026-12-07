@@ -35,6 +35,7 @@ function commit(digit: number): CommitSummary {
     author: signature,
     committer: signature,
     subject: `Commit ${String(digit)}`,
+    kind: "commit",
   }
 }
 

@@ -9,13 +9,17 @@ const signatureDto = z.object({
 
 export type SignatureDto = z.infer<typeof signatureDto>
 
-/** `CommitSummary` in src-tauri/src/git/commit.rs. */
+/**
+ * `HistoryRow` in src-tauri/src/git/history.rs: `CommitSummary` in
+ * commit.rs, and what the row stands for.
+ */
 const commitSummaryDto = z.object({
   sha: z.string(),
   parents: z.array(z.string()),
   author: signatureDto,
   committer: signatureDto,
   subject: z.string(),
+  kind: z.enum(["commit", "stash"]),
 })
 
 export type CommitSummaryDto = z.infer<typeof commitSummaryDto>

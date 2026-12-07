@@ -20,22 +20,30 @@ function sha(name: string): CommitSha {
   return parsed
 }
 
-/** `"m:a,b"` is commit m with parents a then b. */
+/**
+ * `"m:a,b"` is commit m with parents a then b; `"*s:b"` is a stash s on
+ * its base b.
+ */
 function graph(...lines: string[]): GraphCommit[] {
   return lines.map((line) => {
-    const [name = "", parents = ""] = line.split(":")
+    const stash = line.startsWith("*")
+    const [name = "", parents = ""] = line.replace(/^\*/, "").split(":")
     return {
       sha: sha(name),
       parents: parents === "" ? [] : parents.split(",").map(sha),
+      kind: stash ? "stash" : "commit",
     }
   })
 }
 
-/** A row's lines as `from>to/kind`, ignoring colours. */
+/** A row's lines as `from>to/kind`, ending in `~` when dashed, ignoring colours. */
 function shape(row: GraphRow | undefined) {
   if (row === undefined) throw new Error("no such row")
   const text = (segments: GraphRow["top"]) =>
-    segments.map(({ from, to, kind }) => `${from}>${to}/${kind}`)
+    segments.map(
+      ({ from, to, kind, line }) =>
+        `${from}>${to}/${kind}${line === "dashed" ? "~" : ""}`
+    )
   return { column: row.column, top: text(row.top), bottom: text(row.bottom) }
 }
 
@@ -173,6 +181,81 @@ describe("layoutGraph", () => {
 
     expect(rows.every((row) => row.colour < LANE_COLOUR_COUNT)).toBe(true)
     expect(rows[LANE_COLOUR_COUNT]?.colour).toBe(rows[0]?.colour)
+  })
+
+  it("draws a stash on a branch's tip right of it, the tip in its own column", () => {
+    // The work was stashed on c, the tip of the only branch.
+    const { rows, columns } = layoutGraph(graph("*s:c", "c:b", "b:"))
+
+    expect(rows.map((row) => row.node)).toEqual(["stash", "commit", "commit"])
+    expect(shape(rows[0])).toEqual({
+      column: 1,
+      top: [],
+      bottom: ["1>1/straight~"],
+    })
+    expect(shape(rows[1])).toEqual({
+      column: 0,
+      top: ["1>0/branch-out~"],
+      bottom: ["0>0/straight"],
+    })
+    expect(columns).toBe(2)
+  })
+
+  it("lays the history out as it would without the stash", () => {
+    const history = graph("m:b,f", "f:a", "b:a", "a:")
+    const withStashes = graph("*s:m", "m:b,f", "f:a", "*t:b", "b:a", "a:")
+    const plain = layoutGraph(history).rows.map(shape)
+
+    const stashed = layoutGraph(withStashes).rows.filter(
+      (row) => row.node === "commit"
+    )
+
+    expect(stashed.map((row) => row.column)).toEqual(
+      plain.map((row) => row.column)
+    )
+  })
+
+  it("draws a stash on a commit a lane awaits right of that lane", () => {
+    // c's lane waits for b when the stash on b comes.
+    const { rows } = layoutGraph(graph("c:b", "*s:b", "b:a", "a:"))
+
+    expect(shape(rows[1])).toEqual({
+      column: 1,
+      top: ["0>0/straight"],
+      bottom: ["0>0/straight", "1>1/straight~"],
+    })
+    expect(shape(rows[2]).top).toEqual(["0>0/straight", "1>0/branch-out~"])
+  })
+
+  it("keeps a stash's lane dashed down to its base, past other rows", () => {
+    const { rows } = layoutGraph(graph("*s:a", "c:b", "b:a", "a:"))
+
+    expect(rows[0]?.column).toBe(1)
+    expect(shape(rows[1]).top).toEqual(["1>1/straight~"])
+    expect(shape(rows[2]).bottom).toEqual(["0>0/straight", "1>1/straight~"])
+    expect(shape(rows[3]).top).toEqual(["0>0/straight", "1>0/branch-out~"])
+  })
+
+  it("gives two stashes on one base a column each", () => {
+    const { rows } = layoutGraph(graph("*s:c", "*t:c", "c:"))
+
+    expect(rows.map((row) => row.column)).toEqual([1, 2, 0])
+    expect(shape(rows[2]).top).toEqual(["1>0/branch-out~", "2>0/branch-out~"])
+  })
+
+  it("never lets a merge join a stash's lane", () => {
+    // m merges f while the stash's lane waits for f too.
+    const { rows } = layoutGraph(graph("*s:f", "m:b,f", "f:a", "b:a", "a:"))
+
+    const merge = rows[1]?.bottom.find(({ kind }) => kind === "merge-in")
+    expect(merge?.line).toBe("solid")
+    expect(merge?.to).not.toBe(rows[0]?.column)
+  })
+
+  it("keeps a stash's lane open while its base is not loaded", () => {
+    const { rows } = layoutGraph(graph("c:b", "*s:b"))
+
+    expect(shape(rows[1]).bottom).toEqual(["0>0/straight", "1>1/straight~"])
   })
 
   it("lays out a long history quickly", () => {
