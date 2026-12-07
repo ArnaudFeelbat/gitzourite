@@ -19,6 +19,11 @@ import {
   type PullRequestServices,
 } from "@/modules/pull-requests/composition"
 import {
+  createStashServices,
+  type StashOverrides,
+  type StashServices,
+} from "@/modules/stashes/composition"
+import {
   createTagServices,
   type TagOverrides,
   type TagServices,
@@ -56,6 +61,7 @@ export interface Container {
   readonly integration: IntegrationServices
   readonly pullRequests: PullRequestServices
   readonly tags: TagServices
+  readonly stashes: StashServices
 }
 
 /** Lets a test replace any adapter. */
@@ -67,6 +73,7 @@ export interface ContainerOverrides {
   readonly integration?: IntegrationOverrides
   readonly pullRequests?: PullRequestOverrides
   readonly tags?: TagOverrides
+  readonly stashes?: StashOverrides
 }
 
 export function createContainer(
@@ -102,5 +109,6 @@ export function createContainer(
       mocks
     ),
     tags: createTagServices(config, overrides.tags, mocks),
+    stashes: createStashServices(config, overrides.stashes, mocks),
   }
 }

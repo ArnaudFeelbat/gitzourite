@@ -315,7 +315,7 @@ export function mockSeedNamed(name: string): MockRepositorySeed {
 }
 
 /** A stash's file that the history changed since: popping it conflicts there. */
-const MOCK_STASH_CONFLICT_FILE = "package.json"
+export const MOCK_STASH_CONFLICT_FILE = "package.json"
 
 /** How long after its base each seeded stash was made. */
 const STASH_DELAYS = { feature: 25 * MINUTE, main: 10 * MINUTE } as const

@@ -29,6 +29,7 @@ const COMMAND_FAILURE_KINDS = [
   "protected-branch",
   "nothing-to-commit",
   "nothing-to-amend",
+  "nothing-to-stash",
   "hook-failed",
   "identity-unknown",
   "unmerged-files",
@@ -148,6 +149,7 @@ function gatewayKindOf(kind: CommandFailureKind): GatewayErrorKind {
     case "checked-out-elsewhere":
     case "nothing-to-commit":
     case "nothing-to-amend":
+    case "nothing-to-stash":
     case "unmerged-files":
     case "not-fast-forward":
     case "operation-in-progress":

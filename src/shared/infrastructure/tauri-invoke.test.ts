@@ -116,6 +116,7 @@ describe("gatewayErrorOf", () => {
     ["no-remote", "not-found"],
     ["nothing-to-commit", "conflict"],
     ["nothing-to-amend", "conflict"],
+    ["nothing-to-stash", "conflict"],
     ["unmerged-files", "conflict"],
     ["not-fast-forward", "conflict"],
     ["operation-in-progress", "conflict"],

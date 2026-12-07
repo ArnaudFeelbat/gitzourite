@@ -65,6 +65,22 @@ export const repositoryRefsDto = z.object({
 
 export type RepositoryRefsDto = z.infer<typeof repositoryRefsDto>
 
+/** `ChangedFile` in src-tauri/src/git/changes.rs. */
+export const changedFileDto = z.object({
+  status: z.enum([
+    "added",
+    "modified",
+    "deleted",
+    "renamed",
+    "copied",
+    "type-changed",
+  ]),
+  path: z.string(),
+  oldPath: z.string().nullable(),
+  additions: z.number().int().nullable(),
+  deletions: z.number().int().nullable(),
+})
+
 /** `CommitDetail` in src-tauri/src/git/commit.rs, files from changes.rs. */
 export const commitDetailDto = z.object({
   sha: z.string(),
@@ -72,22 +88,7 @@ export const commitDetailDto = z.object({
   author: signatureDto,
   committer: signatureDto,
   message: z.string(),
-  files: z.array(
-    z.object({
-      status: z.enum([
-        "added",
-        "modified",
-        "deleted",
-        "renamed",
-        "copied",
-        "type-changed",
-      ]),
-      path: z.string(),
-      oldPath: z.string().nullable(),
-      additions: z.number().int().nullable(),
-      deletions: z.number().int().nullable(),
-    })
-  ),
+  files: z.array(changedFileDto),
 })
 
 export type CommitDetailDto = z.infer<typeof commitDetailDto>
