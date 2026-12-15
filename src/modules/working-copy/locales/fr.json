@@ -2,7 +2,10 @@
   "wip": {
     "title": "// WIP",
     "summary_one": "{{formattedCount}} fichier modifié",
-    "summary_other": "{{formattedCount}} fichiers modifiés"
+    "summary_other": "{{formattedCount}} fichiers modifiés",
+    "menu": "Actions sur les modifications en cours",
+    "discardAll": "Jeter toutes les modifications…",
+    "running": "Une opération sur les modifications est en cours."
   },
   "panel": {
     "label": "Modifications en cours",
@@ -23,6 +26,7 @@
     "unstage": "Unstager {{path}}",
     "openDiff": "Voir le diff de {{path}}",
     "renamedFrom": "depuis {{path}}",
+    "discardFile": "Jeter les modifications de {{path}}",
     "discardAll": "Jeter toutes les modifications"
   },
   "status": {
@@ -98,6 +102,13 @@
   },
   "watch": {
     "failed": "Surveillance de {{name}} indisponible : utilisez Actualiser."
+  },
+  "discardFile": {
+    "title": "Jeter les modifications de ce fichier ?",
+    "tracked": "{{path}} revient à ce qui en est stagé, sinon au dernier commit.",
+    "untracked": "{{path}} n’est pas suivi : il est supprimé.",
+    "confirm": "Jeter",
+    "done": "Modifications de {{path}} jetées."
   },
   "discard": {
     "title": "Jeter toutes les modifications ?",

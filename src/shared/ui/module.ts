@@ -6,6 +6,7 @@ import type { BranchMenuActions } from "./hooks/use-branch-menu-actions"
 import type { CommitMenuActions } from "./hooks/use-commit-menu-actions"
 import type { GraphPinnedRow } from "./hooks/use-graph-pinned-rows"
 import type { GraphStashes } from "./hooks/use-graph-stashes"
+import type { MenuEntry } from "./lib/menu-action"
 
 /**
  * A letter that, with Cmd (or Ctrl), runs a palette entry from anywhere in
@@ -112,6 +113,12 @@ export interface GitZouriteModule {
    */
   readonly SidebarSection?: ComponentType
   /**
+   * What the module pins at the foot of the sidebar while a repository is
+   * open, below the scrolling sections, in the registry's order. It renders
+   * nothing when it has nothing to say.
+   */
+  readonly SidebarFooter?: ComponentType
+  /**
    * The rows the module pins above the graph's commits, for the
    * repository shown. A hook, so the rows follow the module's state.
    */
@@ -134,6 +141,12 @@ export interface GitZouriteModule {
    * module adding any, the graph opens no menu.
    */
   readonly useCommitMenuActions?: () => CommitMenuActions
+  /**
+   * What the module adds to the work in progress's menu in the graph, for
+   * the repository shown, before the working copy's own entries. A hook,
+   * so the entries follow the module's state.
+   */
+  readonly useWorkInProgressMenuActions?: () => readonly MenuEntry[]
   /**
    * What the module shows in the work in progress's panel, above the
    * working copy's own lists, for the repository shown. It renders nothing

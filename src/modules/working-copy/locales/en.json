@@ -2,7 +2,10 @@
   "wip": {
     "title": "// WIP",
     "summary_one": "{{formattedCount}} file changed",
-    "summary_other": "{{formattedCount}} files changed"
+    "summary_other": "{{formattedCount}} files changed",
+    "menu": "Work in progress actions",
+    "discardAll": "Discard all changes…",
+    "running": "An operation on the changes is running."
   },
   "panel": {
     "label": "Work in progress",
@@ -23,6 +26,7 @@
     "unstage": "Unstage {{path}}",
     "openDiff": "Show the diff of {{path}}",
     "renamedFrom": "from {{path}}",
+    "discardFile": "Discard the changes to {{path}}",
     "discardAll": "Discard all changes"
   },
   "status": {
@@ -98,6 +102,13 @@
   },
   "watch": {
     "failed": "Can’t watch {{name}}: use Refresh."
+  },
+  "discardFile": {
+    "title": "Discard this file’s changes?",
+    "tracked": "{{path}} goes back to what is staged of it, or else to the last commit.",
+    "untracked": "{{path}} is untracked: it is deleted.",
+    "confirm": "Discard",
+    "done": "Changes to {{path}} discarded."
   },
   "discard": {
     "title": "Discard all changes?",
